@@ -28,21 +28,18 @@
       {
         "iconPath": "images/icon/icon_home.png",
         "selectedIconPath": "images/icon/icon_home_select.png",
-        "selectedColor": "#d81e06",
         "pagePath": "pages/index/index",
         "text": "首页"
       },
       {
         "iconPath": "images/icon/icon_apply.png",
         "selectedIconPath": "images/icon/icon_apply_select.png",
-        "selectedColor": "#d81e06",
         "pagePath": "pages/apply/apply",
         "text": "申请"
       },
       {
         "iconPath": "images/icon/icon_my.png",
         "selectedIconPath": "images/icon/icon_my_select.png",
-        "selectedColor": "#d81e06",
         "pagePath": "pages/userInfo/myInfo",
         "text": "我的"
       }
