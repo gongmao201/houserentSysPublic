@@ -33,10 +33,14 @@ const path={
   getViewApplyByEntity:'applyView/getByEntity',
   findPersonalViewApply:'applyView/findPersonalViewApply',
   findPersonalRentApply:'applyRent/findPersonalRentApply',
+  findViewApplyPage:'applyView/findPage',
+  findRentApplyPage:'applyRent/findPage',
   getViewApply:'applyView/wechatGet',
   saveViewApply:'applyView/save',
   getRentApply:'applyRent/wechatGet',
   saveRentApply:'applyRent/save',
+  deleteViewApply:'applyView/delete',
+  deleteRentApply:'applyRent/delete',
   //支付押金成功
   paySuccess:'applyRent/paySuccess',
 

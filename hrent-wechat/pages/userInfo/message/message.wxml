@@ -1,0 +1,17 @@
+<view class="page">
+  <view class="card" wx:for="{{list}}" wx:key="id" data-index="{{index}}" bindtap="openMessage">
+    <view class="card-title">
+      <text wx:if="{{!item._read}}" class="status">● </text>{{item.title || '系统消息'}}
+    </view>
+    <view class="addr">{{item.text}}</view>
+    <view class="row">
+      <text>{{item._time}}</text>
+      <text class="status gray" wx:if="{{item._read}}">已读</text>
+      <text class="status" wx:else>未读</text>
+    </view>
+    <view class="actions">
+      <button size="mini" type="warn" data-id="{{item.id}}" catchtap="deleteMessage">删除</button>
+    </view>
+  </view>
+  <view class="empty" wx:if="{{!list.length}}">暂无消息</view>
+</view>

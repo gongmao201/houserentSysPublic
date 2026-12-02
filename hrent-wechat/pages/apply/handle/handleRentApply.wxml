@@ -1,0 +1,30 @@
+<view class="page">
+  <view class="card" wx:for="{{list}}" wx:key="id">
+    <view class="house-row" data-house="{{item.houseId}}" bindtap="toHouse">
+      <image class="house-pic" src="{{item._pic}}" mode="aspectFill"></image>
+      <view class="house-main">
+        <view class="house-title">{{item._title}}</view>
+        <view class="house-sub">{{item._addr}}</view>
+        <view class="house-sub">租期：{{item._time}}</view>
+        <view class="house-sub">押金：{{item._deposit}}</view>
+      </view>
+    </view>
+    <view class="row">
+      <text>申请人</text>
+      <text>{{item.applyUserId}}</text>
+    </view>
+    <view class="row">
+      <text>状态</text>
+      <text class="status">{{item._status}}</text>
+    </view>
+    <view class="actions" wx:if="{{item.state == 0}}">
+      <button size="mini" type="primary" data-id="{{item.id}}" data-state="1" bindtap="handle">通过</button>
+      <button size="mini" type="warn" data-id="{{item.id}}" data-state="2" bindtap="handle">拒绝</button>
+    </view>
+    <view class="actions" wx:if="{{item.state == 1}}">
+      <button size="mini" data-id="{{item.id}}" data-state="3" bindtap="handle">押金已付</button>
+      <button size="mini" type="warn" data-id="{{item.id}}" data-state="4" bindtap="handle">押金未付</button>
+    </view>
+  </view>
+  <view class="empty" wx:if="{{!list.length}}">暂无待处理的租房申请</view>
+</view>

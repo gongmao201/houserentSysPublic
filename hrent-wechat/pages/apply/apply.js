@@ -1,0 +1,104 @@
+const app = getApp()
+import api from '../../config/api'
+import path from '../../config/path'
+
+const VIEW_STATUS = {
+  0: '申请中', 1: '已通过', 2: '房东另选时间',
+  3: '已拒绝', 4: '另选被拒', 5: '已结束', 6: '另选通过'
+}
+const RENT_STATUS = {
+  0: '申请中', 1: '房东已通过', 2: '未通过',
+  3: '押金已付', 4: '押金未付', 5: '已完成'
+}
+
+Page({
+  data: {
+    tab: 'view',
+    list: [],
+    isLandlord: false,
+    loading: false
+  },
+
+  onShow() {
+    const user = wx.getStorageSync('loginData') || {}
+    this.setData({ isLandlord: Number(user.role) === 1 })
+    this.loadList()
+  },
+
+  switchTab(e) {
+    const tab = e.currentTarget.dataset.tab
+    if (tab === this.data.tab) return
+    this.setData({ tab, list: [] })
+    this.loadList()
+  },
+
+  loadList() {
+    if (this.data.loading) return
+    this.setData({ loading: true })
+    const isView = this.data.tab === 'view'
+    const url = isView ? path.path.findViewApplyPage : path.path.findRentApplyPage
+    // findPage 的控制器已按角色过滤：租户只看本人申请，房东只看自己房源的申请。
+    // 分页参数走 query，因为该接口用 request 构造 Page。
+    api.post(url + '?pageNo=1&pageSize=20', {}).then(res => {
+      const body = res.data || {}
+      const list = (body.list || []).map(item => this.decorate(item, isView))
+      this.setData({ list, loading: false })
+    }).catch(err => {
+      console.log('load apply failed', err)
+      this.setData({ list: [], loading: false })
+    })
+  },
+
+  decorate(item, isView) {
+    const h = item.houseResource || {}
+    const statusMap = isView ? VIEW_STATUS : RENT_STATUS
+    const addr = [h.province, h.city, h.county, h.address].filter(Boolean).join('')
+    let time = ''
+    if (isView) {
+      time = item.viewTime || item.viewTimeRe || '待房东确认'
+    } else {
+      const start = (item.startTime || '').slice(0, 10)
+      const end = (item.endTime || '').slice(0, 10)
+      time = start && end ? start + ' 至 ' + end : '未填写'
+    }
+    return Object.assign({}, item, {
+      _title: (Number(h.rentType) === 0 ? '整租' : '合租') + ' · ' + (h.houseType || '房源'),
+      _addr: addr || '地址待补充',
+      _time: time,
+      _status: statusMap[item.state] || '状态未知',
+      _gray: Number(item.state) !== 0
+    })
+  },
+
+  cancel(e) {
+    const id = e.currentTarget.dataset.id
+    const isView = this.data.tab === 'view'
+    wx.showModal({
+      title: '取消申请',
+      content: '确定取消这条申请吗？',
+      success: res => {
+        if (!res.confirm) return
+        const url = isView ? path.path.deleteViewApply : path.path.deleteRentApply
+        api.remove(url + '?id=' + id).then(res => {
+          if (!(res.code === '200' || res.code === 200)) {
+            throw new Error((res && res.message) || '取消失败')
+          }
+          wx.showToast({ title: '已取消', icon: 'success' })
+          this.loadList()
+        }).catch(err => {
+          console.log(err)
+          wx.showToast({ title: (err && err.message) || '取消失败', icon: 'none' })
+        })
+      }
+    })
+  },
+
+  toHandleView() {
+    wx.navigateTo({ url: './handle/handleViewApply' })
+  },
+
+  toHandleRent() {
+    wx.navigateTo({ url: './handle/handleRentApply' })
+  }
+})
+

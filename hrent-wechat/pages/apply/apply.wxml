@@ -1,0 +1,30 @@
+<view class="page">
+  <view class="tabs">
+    <view class="tab {{tab === 'view' ? 'active' : ''}}" data-tab="view" bindtap="switchTab">我的看房</view>
+    <view class="tab {{tab === 'rent' ? 'active' : ''}}" data-tab="rent" bindtap="switchTab">我的租房</view>
+  </view>
+
+  <view class="manage" wx:if="{{isLandlord}}">
+    <button size="mini" bindtap="toHandleView">处理看房申请</button>
+    <button size="mini" type="warn" bindtap="toHandleRent">处理租房申请</button>
+  </view>
+
+  <view class="list">
+    <view class="card" wx:for="{{list}}" wx:key="id">
+      <view class="card-title">{{item._title}}</view>
+      <view class="addr">{{item._addr}}</view>
+      <view class="row">
+        <text>{{tab === 'view' ? '看房时间' : '租期'}}</text>
+        <text>{{item._time}}</text>
+      </view>
+      <view class="row">
+        <text>状态</text>
+        <text class="status {{item._gray ? 'gray' : ''}}">{{item._status}}</text>
+      </view>
+      <view class="actions" wx:if="{{item.state == 0 && !isLandlord}}">
+        <button size="mini" type="warn" data-id="{{item.id}}" bindtap="cancel">取消申请</button>
+      </view>
+    </view>
+    <view class="empty" wx:if="{{!list.length}}">暂无{{tab === 'view' ? '看房' : '租房'}}申请</view>
+  </view>
+</view>

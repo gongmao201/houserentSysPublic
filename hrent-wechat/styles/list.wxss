@@ -1,0 +1,152 @@
+/* 公共列表/表单样式：小程序端页面共用，避免每页重复 */
+page {
+  background: #f5f6f8;
+  color: #222;
+  font-size: 28rpx;
+}
+.page {
+  padding: 24rpx;
+  box-sizing: border-box;
+}
+.tabs {
+  display: flex;
+  background: #fff;
+  border-radius: 12rpx;
+  overflow: hidden;
+  margin-bottom: 20rpx;
+}
+.tab {
+  flex: 1;
+  text-align: center;
+  padding: 22rpx 0;
+  color: #666;
+}
+.tab.active {
+  color: #d81e06;
+  font-weight: 600;
+  border-bottom: 4rpx solid #d81e06;
+}
+.card {
+  background: #fff;
+  border-radius: 14rpx;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, .04);
+}
+.card-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  margin-bottom: 12rpx;
+}
+.addr {
+  color: #666;
+  font-size: 24rpx;
+  margin-bottom: 14rpx;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  color: #666;
+  font-size: 25rpx;
+  margin-top: 8rpx;
+}
+.status {
+  color: #d81e06;
+  font-weight: 600;
+}
+.status.gray {
+  color: #999;
+  font-weight: 400;
+}
+.actions {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 18rpx;
+  justify-content: flex-end;
+}
+.actions button {
+  margin: 0;
+  font-size: 24rpx;
+}
+.empty {
+  text-align: center;
+  color: #999;
+  padding: 120rpx 0;
+}
+.manage {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 20rpx;
+}
+.manage button {
+  flex: 1;
+  margin: 0;
+  font-size: 26rpx;
+}
+.form {
+  background: #fff;
+  border-radius: 14rpx;
+  padding: 10rpx 28rpx;
+}
+.field {
+  display: flex;
+  align-items: center;
+  min-height: 96rpx;
+  border-bottom: 1rpx solid #eee;
+}
+.field:last-child {
+  border-bottom: none;
+}
+.field .label {
+  width: 180rpx;
+  color: #555;
+}
+.field input {
+  flex: 1;
+  height: 70rpx;
+}
+.field picker {
+  flex: 1;
+}
+.btn-primary {
+  margin-top: 36rpx;
+  background: #d81e06;
+  color: #fff;
+  border-radius: 44rpx;
+}
+.btn-primary[disabled] {
+  opacity: .6;
+}
+.house-row {
+  display: flex;
+  gap: 20rpx;
+  background: #fff;
+  border-radius: 14rpx;
+  padding: 20rpx;
+  margin-bottom: 18rpx;
+}
+.house-pic {
+  width: 200rpx;
+  height: 150rpx;
+  border-radius: 10rpx;
+  background: #eee;
+  flex-shrink: 0;
+}
+.house-main {
+  flex: 1;
+  min-width: 0;
+}
+.house-title {
+  font-size: 29rpx;
+  font-weight: 600;
+  margin-bottom: 10rpx;
+}
+.house-sub {
+  color: #666;
+  font-size: 24rpx;
+  margin-bottom: 8rpx;
+}
+.house-price {
+  color: #d81e06;
+  font-weight: 600;
+}

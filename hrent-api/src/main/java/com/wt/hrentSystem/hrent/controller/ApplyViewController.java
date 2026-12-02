@@ -3,6 +3,7 @@ package com.wt.hrentSystem.hrent.controller;
 import com.wt.hrentSystem.common.config.ResponseCodeCanstants;
 import com.wt.hrentSystem.common.entity.Page;
 import com.wt.hrentSystem.common.entity.ResponseResult;
+import com.wt.hrentSystem.common.entity.User;
 import com.wt.hrentSystem.common.util.UserUtils;
 import com.wt.hrentSystem.hrent.entity.ApplyView;
 import com.wt.hrentSystem.hrent.service.ApplyViewService;
@@ -47,7 +48,12 @@ public class ApplyViewController {
      */
     @RequestMapping("findPage")
     public ResponseResult<Page> findPage(ApplyView applyView, HttpServletRequest request, HttpServletResponse response){
-        applyView.setCurrentUser(userUtils.getUser(request));
+        User current = userUtils.getUser(request);
+        // 租户只能看本人申请；房东的房源过滤在 mapper 中按 currentUser.role 完成。
+        if (current != null && current.getRole() != null && current.getRole() == 0) {
+            applyView.setApplyUserId(current.getId());
+        }
+        applyView.setCurrentUser(current);
         Page<ApplyView> page = new Page<>(request, response);
         Page<ApplyView> page1 = applyViewService.findPage(page, applyView);
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,page1,"成功");
