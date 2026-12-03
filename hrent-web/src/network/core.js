@@ -78,7 +78,8 @@ function handleAuthCode(body) {
 // 表单实例：添加请求拦截器
 instance.interceptors.request.use(function (config) {
   openLoading('form');
-  config.headers = {DeviceType: 'H5'};
+  // 只补设备标记，不能整体替换 headers（否则冲掉实例上的 Content-Type）
+  config.headers = Object.assign({}, config.headers, {DeviceType: 'H5'});
   if (localStorage.getItem('token')) {
     config.headers.token = localStorage.getItem('token');
   }

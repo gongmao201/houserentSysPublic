@@ -38,6 +38,18 @@ server {
         try_files $uri =404;
     }
 
+    # SSE 流式接口：单独透传，不受全局缓冲与超时约束（docs/05 硬性要求）
+    # ^~ 为最长前缀优先，必须放在 location ^~ /hrent/ 之前才会被优先命中
+    location ^~ /hrent/api/v2/ai/reason/stream {
+        proxy_pass http://127.0.0.1:8888;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";    # 防长连接被提前断开
+        proxy_buffering off;                # 关缓冲，否则流被攒成一次性返回
+        proxy_cache off;
+        proxy_read_timeout 300s;            # docs/05 要求 300s
+        proxy_send_timeout 300s;
+    }
+
     # 后端接口与图片访问：/hrent/** 全部反代到 Spring Boot
     # 必须用 ^~ 前缀：否则上面的正则 location 会优先命中 /hrent/images/*.jpg，
     # 在 dist 目录里找不到文件直接 404，图片永远到不了后端。

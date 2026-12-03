@@ -5,8 +5,8 @@ export const base = {
   //   改动原因见 docs/19 待定项 T-01/T-08。
   baseUrl: "/hrent",
   picLocal: "/hrent/images",
-  //腾讯地图秘钥
-  key: "<YOUR_QQMAP_KEY>",
+  //腾讯地图秘钥：只从构建期环境变量注入（VUE_APP_QQMAP_KEY），代码库永不留真实值
+  key: process.env.VUE_APP_QQMAP_KEY || "<YOUR_QQMAP_KEY>",
   //腾讯地图访问获取位置的接口
   getLocationUrl: "https://apis.map.qq.com/ws/location/v1/ip"
 };

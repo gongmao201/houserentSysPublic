@@ -585,7 +585,31 @@ function Start-WebDev {
     #                  脚本报告的地址就和真实地址不一致。
     $env:NODE_OPTIONS = "--openssl-legacy-provider"
     $env:PORT = [string]$WebPort
-    $env:HRENT_API_BASE = "http://127.0.0.1:" + $Port
+    # 优先尊重外部设置（.env / 会话变量），未设置才兜底本机后端。
+    # 硬赋会把跨机热更指向访问者自己的 127.0.0.1，浏览器表现为 504（代理层 ECONNREFUSED）。
+    if (-not $env:HRENT_API_BASE) {
+        $env:HRENT_API_BASE = "http://127.0.0.1:" + $Port
+    }
+
+    # 启动自检：后端不可达就在启动阶段中止，别让浏览器去吃 504。
+    # 404 也算可达（证明 TCP 与 HTTP 通），只有拿不到任何响应才是不可达。
+    $probe = $env:HRENT_API_BASE + "/hrent/"
+    $apiOk = $false
+    try {
+        $null = Invoke-WebRequest -Uri $probe -Method Get -TimeoutSec 3 -UseBasicParsing
+        $apiOk = $true
+    } catch {
+        if ($_.Exception.Response) { $apiOk = $true }
+    }
+    if ($apiOk) {
+        Write-Ok ("后端连通性自检通过：" + $env:HRENT_API_BASE)
+    } else {
+        Write-Warn ("后端不可达：" + $env:HRENT_API_BASE + " —— 浏览器请求将全部 504")
+        Write-Warn "请先启动后端（start.cmd），或设置 HRENT_API_BASE 指向可用后端"
+        if (-not $env:HRENT_SKIP_API_CHECK) {
+            Die "自检失败已中止。确知后端在别处时，设 HRENT_SKIP_API_CHECK=1 跳过"
+        }
+    }
 
     if (Test-Path -LiteralPath $WebLogFile) {
         Move-Item -LiteralPath $WebLogFile -Destination ($WebLogFile + ".1") -Force -ErrorAction SilentlyContinue

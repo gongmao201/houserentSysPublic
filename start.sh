@@ -680,7 +680,30 @@ start_web_dev() {
 
     if [ -f "$WEB_LOG_FILE" ]; then mv -f "$WEB_LOG_FILE" "$WEB_LOG_FILE.1" 2>/dev/null || true; fi
 
-    info "启动前端开发服务器：端口 $WEB_PORT，/hrent/** 代理到 http://127.0.0.1:${PORT}（首次编译约 30-60 秒）"
+    # 代理目标：外部（.env / 会话）已设置就用外部的，未设置才兜底本机后端。
+    # 硬赋会让跨机热更指向访问者自己的 127.0.0.1，浏览器表现就是 504。
+    local web_api_base="${HRENT_API_BASE:-http://127.0.0.1:${PORT}}"
+    HRENT_API_BASE="$web_api_base"
+
+    # 启动自检：后端不可达就在启动阶段中止，别让浏览器去吃 504。
+    # 404 也算可达（证明 TCP 与 HTTP 通），只有拿不到任何响应才是不可达。
+    if command -v curl >/dev/null 2>&1; then
+        local probe_code
+        probe_code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 "${web_api_base}/hrent/" 2>/dev/null || true)"
+        if [ "$probe_code" = "000" ] || [ -z "$probe_code" ]; then
+            warn "后端不可达：${web_api_base} —— 浏览器请求将全部 504"
+            warn "请先启动后端（./start.sh），或设置 HRENT_API_BASE 指向可用后端"
+            if [ -z "${HRENT_SKIP_API_CHECK:-}" ]; then
+                die "自检失败已中止。确知后端在别处时，设 HRENT_SKIP_API_CHECK=1 跳过"
+            fi
+        else
+            info "后端连通性自检通过：${web_api_base}（HTTP ${probe_code}）"
+        fi
+    else
+        warn "未找到 curl，跳过后端连通性自检"
+    fi
+
+    info "启动前端开发服务器：端口 $WEB_PORT，/hrent/** 代理到 ${web_api_base}（首次编译约 30-60 秒）"
     # 环境变量只作用于这条子 shell，不污染主脚本的 PORT：
     #   NODE_OPTIONS - webpack 3 依赖的 md4 在 Node 17+ 的 OpenSSL 3 中被移除；
     #   PORT         - 固定成刚校验过的端口，否则 portfinder 会静默改用下一个端口。
@@ -690,13 +713,13 @@ start_web_dev() {
         ( cd "$WEB_DIR" && exec nohup env \
             NODE_OPTIONS="--openssl-legacy-provider" \
             PORT="$WEB_PORT" \
-            HRENT_API_BASE="http://127.0.0.1:${PORT}" \
+            HRENT_API_BASE="${HRENT_API_BASE:-http://127.0.0.1:${PORT}}" \
             npm run dev ) >>"$WEB_LOG_FILE" 2>&1 &
     else
         ( cd "$WEB_DIR" && exec env \
             NODE_OPTIONS="--openssl-legacy-provider" \
             PORT="$WEB_PORT" \
-            HRENT_API_BASE="http://127.0.0.1:${PORT}" \
+            HRENT_API_BASE="${HRENT_API_BASE:-http://127.0.0.1:${PORT}}" \
             npm run dev ) >>"$WEB_LOG_FILE" 2>&1 &
     fi
     echo "$!" > "$WEB_PID_FILE"
