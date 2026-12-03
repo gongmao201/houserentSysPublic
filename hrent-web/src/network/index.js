@@ -88,13 +88,14 @@ const network = {
 
 
   housePicUpload(params){
-    return request(POST,path.deleteDict,params)
+    return request(POST,path.housePicUpload,params)
   },
   addHouseResource(params){
     return requestJson(POST,path.addHouse,params)
   },
+  // houseResource/findPage 是 @RequestBody，必须用 JSON 方式提交；表单方式会 400
   findHousePage(params){
-    return request(POST,path.findHousePage,params)
+    return requestJson(POST,path.findHousePage,params)
   },
   findHousePageJson(params){
     return requestJson(POST,path.findHousePage,params)
@@ -111,8 +112,21 @@ const network = {
 
 
 
-  findAllTags(){
-    return request(POST,path.findAllTags)
+  findAllTags(params){
+    return request(POST,path.findAllTags,params)
+  },
+  //标签管理（tag/save、tag/delete 后端用表单参数，不能走 JSON）
+  findTagPage(params){
+    return request(POST,path.findTagPage,params)
+  },
+  saveTag(params){
+    return request(POST,path.saveTag,params)
+  },
+  deleteTag(params){
+    return request(POST,path.deleteTag,params)
+  },
+  getTag(params){
+    return request(POST,path.getTag,params)
   },
 
   findPicPage(params){

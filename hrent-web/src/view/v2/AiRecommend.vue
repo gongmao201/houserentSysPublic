@@ -21,9 +21,12 @@
       </el-form-item>
       <el-form-item>
         <el-button type="primary" :loading="loading" @click="search">获取推荐</el-button>
+        <el-button :loading="streaming" :disabled="!hasResult" @click="enhanceReasons">AI 理由增强（流式）</el-button>
         <el-tag style="margin-left: 12px" v-if="result">模式：{{ result.mode }}</el-tag>
       </el-form-item>
     </el-form>
+
+    <div v-if="streamStatus" class="stream-status">{{ streamStatus }}</div>
 
     <el-alert v-if="notice" :title="notice" type="info" show-icon style="margin-bottom: 12px"></el-alert>
 
@@ -65,11 +68,18 @@ export default {
   data() {
     return {
       loading: false,
+      streaming: false,
+      streamStatus: '',
       budgetYuan: '',
       form: { query: '', filters: { region: '', budgetMax: null, rooms: null, tags: [] }, pageNo: 1, pageSize: 10 },
       result: null,
       notice: ''
     };
+  },
+  computed: {
+    hasResult() {
+      return !!(this.result && this.result.list && this.result.list.length);
+    }
   },
   methods: {
     fen2yuan: fen2yuan,
@@ -111,6 +121,47 @@ export default {
         .then(function () { this.$message.success('埋点已记录：' + action); }.bind(this))
         .catch(this.onError);
     },
+    /**
+     * SSE 理由增强：后端先推 template（模板文案）再推 reason（模型增强文案），
+     * 这里按 houseId 回写到当前结果卡片，流式刷新用户可见的理由。
+     */
+    enhanceReasons() {
+      if (!this.hasResult) { this.$message.warning('请先获取推荐结果'); return; }
+      const list = this.result.list;
+      const byId = {};
+      list.forEach(function (item) { byId[item.houseId] = item; });
+      const ids = list.slice(0, 10).map(function (item) { return item.houseId; });
+      this.streaming = true;
+      this.streamStatus = '已连接，等待模板文案…';
+      v2.reasonStream({ houseIds: ids }, {
+        onEvent: function (name, data) {
+          if (name === 'meta') {
+            this.streamStatus = '共 ' + data.total + ' 条，正在增强…';
+          } else if (name === 'template') {
+            if (byId[data.houseId]) {
+              byId[data.houseId].reason = data.reason;
+              byId[data.houseId].reasonSource = data.source;
+            }
+            this.streamStatus = '模板文案已就绪，等待模型增强…';
+          } else if (name === 'reason') {
+            if (byId[data.houseId]) {
+              byId[data.houseId].reason = data.reason;
+              byId[data.houseId].reasonSource = data.source;
+            }
+          } else if (name === 'done') {
+            this.streamStatus = '流式增强结束：' +
+              (data.mode === 'llm' ? '模型增强' : '规则文案') +
+              '，已增强 ' + (data.enhanced || 0) + ' 条';
+          }
+        }.bind(this)
+      }).then(function () {
+        this.streaming = false;
+      }.bind(this)).catch(function (err) {
+        this.streaming = false;
+        this.streamStatus = '';
+        this.$message.error('流式增强失败：' + ((err && err.message) || '未知错误') + '（不影响已展示的模板文案）');
+      }.bind(this));
+    },
     onError: function (err) { onErr(this, err, 'ai'); }
   }
 };
@@ -123,4 +174,5 @@ export default {
 .price { color: #c0392b; font-size: 18px; margin: 6px 0; }
 .score { color: #888; font-size: 13px; }
 .reason { margin-top: 8px; font-size: 13px; line-height: 1.5; }
+.stream-status { margin: 4px 0 12px; font-size: 12px; color: #0b6ef8; }
 </style>

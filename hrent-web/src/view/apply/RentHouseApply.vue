@@ -10,21 +10,16 @@
           size="mini"
         >
           <el-form-item label="申请时间">
+            <!--申请时间区间由前端过滤（后端 ApplyRentDao 的区间条件写错列名，传后端会 500）-->
             <el-date-picker
               v-model="findRentApply.applyDate"
               type="daterange"
               range-separator="至"
               start-placeholder="开始日期"
               end-placeholder="结束日期"
+              value-format="yyyy-MM-dd HH:mm:ss"
             >
             </el-date-picker>
-          </el-form-item>
-          <el-form-item label="检索输入" label-width="100px">
-            <el-input
-              v-model="findRentApply.condition"
-              clearable
-              placeholder="请输入房源Id或者地址"
-            ></el-input>
           </el-form-item>
           <el-button
             type="primary"
@@ -122,7 +117,8 @@
           background
           layout="total,sizes,prev, pager, next"
           :page-sizes="[10, 20, 30, 40]"
-          :page-size="10"
+          :page-size="rentApplyPage.pageSize"
+          :current-page="rentApplyPage.pageNo"
           :total="rentApplyPage.count"
         ></el-pagination>
       </el-tab-pane>
@@ -274,7 +270,7 @@
                         >已结束</el-tag
                       >
                     </div>
-                    <div class="funBtn">
+                    <div class="funBtn" v-if="canApprove">
                       <el-button
                         type="primary"
                         v-if="handleApply.state == 0"
@@ -304,6 +300,7 @@
 <script>
 import { base } from "../../config";
 import { baseMessage } from "../../network/message";
+import { applyLocalPage } from "../../utils/page";
 
 export default {
   name: "RentHouseApply",
@@ -317,20 +314,61 @@ export default {
         pageSize: 10,
         count: 0
       },
-      findRentApply: {},
+      //后端 findPage 不分页且 count 恒 0（见 utils/page.js），这里保留全量做本地分页
+      allRows: [],
+      findRentApply: {
+        applyDate: ""
+      },
       tabList: [],
       handleApply: {},
       applyUser: {}
     };
   },
+  computed: {
+    //登录用户：优先 Vuex（Header 异步拿到用户后会 commit，能触发重渲染），再回落 localStorage
+    loginUser() {
+      return this.getLoginUser() || {};
+    },
+    //租客(0)看不到审批按钮（通过/拒绝、设置押金），房东(1)/管理员(2)才可以
+    canApprove() {
+      const role = Number(this.loginUser.role);
+      return role === 1 || role === 2;
+    }
+  },
   methods: {
+    //读取登录信息：localStorage 里可能没有 loginData，也可能不是合法 JSON
+    getLoginUser() {
+      const storeUser = (this.$store && this.$store.state.user) || {};
+      if (storeUser && storeUser.id) {
+        return storeUser;
+      }
+      try {
+        const loginData = JSON.parse(localStorage.getItem("loginData") || "{}");
+        if (loginData && loginData.id) {
+          return loginData;
+        }
+        return null;
+      } catch (e) {
+        return null;
+      }
+    },
     sizeChange(val) {
       this.rentApplyPage.pageSize = val;
-      this.findLookApplyByCondition();
+      this.rentApplyPage.pageNo = 1;
+      //本组件没有 findLookApplyByCondition，只有本地切页
+      applyLocalPage(this, {
+        all: this.allRows,
+        page: this.rentApplyPage,
+        listKey: "rentApplyList"
+      });
     },
     currentChange(val) {
       this.rentApplyPage.pageNo = val;
-      this.findRentApplyByCondition();
+      applyLocalPage(this, {
+        all: this.allRows,
+        page: this.rentApplyPage,
+        listKey: "rentApplyList"
+      });
     },
     prevClick(val) {},
     nextClick(val) {},
@@ -349,29 +387,65 @@ export default {
         return "warning-col";
       }
     },
+    //daterange 只选到“日”，结束日期补到当天 23:59:59，否则会漏掉当天数据
+    formatApplyDate(value) {
+      if (!value || value.length !== 2 || !value[0] || !value[1]) {
+        return null;
+      }
+      return {
+        startTime: value[0],
+        endTime: value[1].replace(/ 00:00:00$/, " 23:59:59")
+      };
+    },
     findRentApplyByCondition() {
+      //后端没有 condition 模糊查询分支，这里不再提交该字段
       let params = {
         pageNo: this.rentApplyPage.pageNo,
-        pageSize: this.rentApplyPage.pageSize,
-        condition: this.findRentApply.condition
+        pageSize: this.rentApplyPage.pageSize
       };
-      if (
-        this.findRentApply.applyDate != null &&
-        this.findRentApply.applyDate != ""
-      ) {
-        params["startTime"] = this.findRentApply.applyDate[0];
-        params["endTime"] = this.findRentApply.applyDate[1];
-      }
+      // 申请时间区间改为前端过滤：
+      // ApplyRentDao.xml 的区间条件是 `and a.createDate between ...`，而表里只有 create_time 列，
+      // 一旦把 startTimeApply/endTimeApply 传给后端就会 SQL 报错（Unknown column 'a.createDate'）。
+      // 后端 findPage 本来就返回全量 list，前端按 createDate 过滤即可，逻辑等价且不会 500。
       //向后端发送请求，查询数据
       this.$network
         .findRentApplyPage(params)
         .then(res => {
-          this.rentApplyList = res.data.data.list;
-          this.rentApplyPage.count = res.data.data.count;
+          if (!res.data || res.data.code != "200") {
+            return;
+          }
+          //后端返回的是全量 list 且 count 恒 0，这里落地全量后按时间过滤 + 本地切页
+          const list = (res.data.data && res.data.data.list) || [];
+          this.allRows = this.filterByApplyDate(list);
+          this.rentApplyPage.pageNo = 1;
+          applyLocalPage(this, {
+            all: this.allRows,
+            page: this.rentApplyPage,
+            listKey: "rentApplyList"
+          });
         })
         .catch(err => {
           console.log(err);
         });
+    },
+    /**按申请时间区间（yyyy-MM-dd HH:mm:ss 字符串）过滤，区间为空时不过滤 */
+    filterByApplyDate(list) {
+      const applyDate = this.formatApplyDate(this.findRentApply.applyDate);
+      if (!applyDate) {
+        return list;
+      }
+      const start = new Date(applyDate.startTime).getTime();
+      const end = new Date(applyDate.endTime).getTime();
+      return (list || []).filter(row => {
+        if (!row.createDate) {
+          return false;
+        }
+        const t = new Date(String(row.createDate).replace(/-/g, "/")).getTime();
+        if (isNaN(t)) {
+          return true;
+        }
+        return t >= start && t <= end;
+      });
     },
     edit(row) {
       //修改数据
@@ -383,6 +457,8 @@ export default {
       ];
       this.tableTabsValue = "applyDetail";
       this.handleApply = row;
+      //先清空上一个申请人的数据，避免查询失败时沿用旧值
+      this.applyUser = {};
       //想后端发送请求，把申请人的信息查询出来
       let params = {
         id: row.applyUserId
@@ -390,14 +466,18 @@ export default {
       this.$network
         .getUser(params)
         .then(res => {
-          this.applyUser = res.data.data;
+          //查询失败时 applyUser 可能为空，后面发消息前还要再判空
+          this.applyUser = (res.data && res.data.data) || {};
           //如果是状态为3或4，那么在房东点击过后将这条申请的状态变为已结束
-          if (this.handleApply.state == 3 || this.handleApply.state == 4) {
+          if (row.state == 3 || row.state == 4) {
             //如果是房东点击的，才将状态变为已结束，否则就不改变状态
-            if (
-              row.houseResource.createBy.id ==
-              JSON.parse(localStorage.getItem("loginData")).id
-            ) {
+            const loginUser = this.getLoginUser();
+            //houseResource / createBy 都可能为空，先取值再判断，避免 TypeError
+            const houseOwnerId =
+              row.houseResource && row.houseResource.createBy
+                ? row.houseResource.createBy.id
+                : "";
+            if (loginUser && houseOwnerId && houseOwnerId == loginUser.id) {
               //如果两个用户相同，向后端发送信息，修改申请状态
               let params = {
                 id: row.id,
@@ -428,15 +508,25 @@ export default {
           let params = {
             id: id
           };
-          this.$network.deleteRentApply(params).then(res => {
-            if (res.data.code == "200") {
-              this.$message({
-                message: "删除成功",
-                type: "success"
-              });
-              this.findRentApplyByCondition();
-            }
-          });
+          this.$network
+            .deleteRentApply(params)
+            .then(response => {
+              if (response.data && response.data.code == "200") {
+                this.$message({
+                  message: "删除成功",
+                  type: "success"
+                });
+                this.findRentApplyByCondition();
+              } else {
+                this.$message({
+                  message: "删除失败",
+                  type: "error"
+                });
+              }
+            })
+            .catch(err => {
+              console.log(err);
+            });
         })
         .catch(() => {
           this.$message({
@@ -445,8 +535,39 @@ export default {
           });
         });
     },
-    //通过申请
+    //向申请人发送消息：applyUser 查询失败时 receiverId 为空，只提示、不抛异常
+    sendApplyMessage(title, text) {
+      const receiverId =
+        this.applyUser && this.applyUser.id ? this.applyUser.id : "";
+      if (!receiverId) {
+        this.$message({
+          type: "warning",
+          message: "未获取到申请人信息，消息未发送"
+        });
+        return;
+      }
+      let params = {
+        receiverType: "0",
+        receiverId: receiverId,
+        title: title,
+        text: text,
+        state: 0
+      };
+      //向后端发送请求，增加消息
+      this.$network.addMessage(params).catch(err => {
+        console.log(err);
+      });
+    },
+    //通过申请（同时设置押金）
     adoptApply() {
+      //后端没有角色校验，前端按角色门控，避免租客自己审批自己的申请
+      if (!this.canApprove) {
+        this.$message({
+          type: "warning",
+          message: "只有房东或管理员可以审批申请"
+        });
+        return;
+      }
       this.$prompt("请输入押金（必填）", "提示", {
         confirmButtonText: "确定",
         cancelButtonText: "取消",
@@ -474,28 +595,23 @@ export default {
             };
             this.$network
               .saveRentApply(params)
-              .then(res => {
-                if (res.data.code == "200") {
+              .then(response => {
+                if (!response.data || response.data.code != "200") {
                   this.$message({
-                    message: "操作成功",
-                    type: "success"
+                    message: "操作失败，请稍后重试",
+                    type: "error"
                   });
-                  //向租户发送租房申请通过的消息
-                  let params = {
-                    receiverType: "0",
-                    receiverId: this.applyUser.id,
-                    title: "租房申请通过",
-                    text: baseMessage.rentApplyAdopt(),
-                    state: 0
-                  };
-                  //向后端发送请求，增加消息
-                  this.$network
-                    .addMessage(params)
-                    .then(res => {})
-                    .catch(err => {
-                      console.log(err);
-                    });
+                  return;
                 }
+                this.$message({
+                  message: "操作成功",
+                  type: "success"
+                });
+                //向租户发送租房申请通过的消息
+                this.sendApplyMessage(
+                  "租房申请通过",
+                  baseMessage.rentApplyAdopt()
+                );
                 //退出标签页
                 this.tableTabsValue = "rentApplyList";
                 this.tabList = [];
@@ -504,6 +620,10 @@ export default {
               })
               .catch(err => {
                 console.log(err);
+                this.$message({
+                  message: "操作失败，请稍后重试",
+                  type: "error"
+                });
               });
           }
         })
@@ -516,50 +636,65 @@ export default {
     },
     //拒绝申请
     refuseApply() {
+      if (!this.canApprove) {
+        this.$message({
+          type: "warning",
+          message: "只有房东或管理员可以审批申请"
+        });
+        return;
+      }
       this.$confirm("确定不通过这条申请吗？", "提示", {
         confirmButtonText: "确定",
         cancelButtonText: "取消",
         type: "warning"
-      }).then(res => {
-        //向后端发送请求，修改这条信息的状态
-        let params = {
-          id: this.handleApply.id,
-          state: 2
-        };
-        this.$network
-          .saveRentApply(params)
-          .then(res => {
-            if (res.data.code == "200") {
+      })
+        .then(res => {
+          //向后端发送请求，修改这条信息的状态
+          let params = {
+            id: this.handleApply.id,
+            state: 2
+          };
+          this.$network
+            .saveRentApply(params)
+            .then(response => {
+              //保存失败时不能再给租客发“未通过”消息
+              if (!response.data || response.data.code != "200") {
+                this.$message({
+                  message: "操作失败，请稍后重试",
+                  type: "error"
+                });
+                return;
+              }
               this.$message({
                 message: "操作成功",
                 type: "success"
               });
-            }
-            //向租户发送租房申请通过的消息
-            let params = {
-              receiverType: "0",
-              receiverId: this.applyUser.id,
-              title: "租房申请未通过",
-              text: baseMessage.rentApplyNotAdopt(),
-              state: 0
-            };
-            //向后端发送请求，增加消息
-            this.$network
-              .addMessage(params)
-              .then(res => {})
-              .catch(err => {
-                console.log(err);
+              //向租户发送租房申请未通过的消息
+              this.sendApplyMessage(
+                "租房申请未通过",
+                baseMessage.rentApplyNotAdopt()
+              );
+              //退出标签页
+              this.tableTabsValue = "rentApplyList";
+              this.tabList = [];
+              //重新查询列表数据
+              this.findRentApplyByCondition();
+            })
+            .catch(err => {
+              console.log(err);
+              this.$message({
+                message: "操作失败，请稍后重试",
+                type: "error"
               });
-            //退出标签页
-            this.tableTabsValue = "rentApplyList";
-            this.tabList = [];
-            //重新查询列表数据
-            this.findRentApplyByCondition();
-          })
-          .catch(err => {
-            console.log(err);
+            });
+        })
+        .catch(() => {
+          //点“取消”时 $confirm 会 reject，这里必须吃掉，避免未处理的 Promise
+          this.$message({
+            type: "info",
+            message: "已取消操作"
           });
-      });
+        });
     }
   },
   beforeMount() {

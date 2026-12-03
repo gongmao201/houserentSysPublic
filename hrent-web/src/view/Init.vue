@@ -32,7 +32,7 @@
                 <el-form-item label="用户名：" prop="name" class="is-required">
                   <el-input v-model="person.name" autocomplete="off" maxLength="20"></el-input>
                 </el-form-item>
-                <el-form-item label="登录名：" prop="alias" class="is-required">
+                <el-form-item label="登录名：" prop="loginName" class="is-required">
                   <el-input v-model="person.loginName" autocomplete="off"></el-input>
                 </el-form-item>
                 <el-form-item label="角色：" prop="role" class="is-required">
@@ -114,12 +114,11 @@
               class="messagePage"
               @size-change="sizeChange"
               @current-change="currentChange"
-              @prev-click="prevClick"
-              @next-click="nextClick"
               background
               layout="total,sizes,prev, pager, next"
               :page-sizes="[10, 20, 30, 40]"
-              :page-size="10"
+              :page-size="messagePage.pageSize"
+              :current-page="messagePage.pageNo"
               :total="messagePage.count">
             </el-pagination>
           </div>
@@ -150,6 +149,9 @@ export default {
       },
       currentTab:'未读',
       messageListVisible:false,
+      //消息接口同样不返回 count 也不分页（后端 findPersonalMessagePage 无 LIMIT/count），
+      //这里保留当前 tab 的全量消息做本地分页
+      allMessages: [],
       picLocal:base.picLocal,
       formLabelWidth:"120",
       uploadHead:base.baseUrl+'/user/uploadHead',
@@ -172,7 +174,7 @@ export default {
           {required:true,message:"请输入邮箱",trigger:'blur'},
           {required:true, pattern:/^([a-zA-Z0-9_-])+@([a-zA-Z0-9_-])+(.[a-zA-Z0-9_-])+/, message: "请输入正确格式的邮箱",trigger: 'blur' }
         ],
-        roleId:[
+        role:[
           {required:true,message:"请选择角色",trigger:'change'}
         ],
         sex:[
@@ -183,7 +185,7 @@ export default {
           {required: true,pattern:/^1\d{10}$/, message: "电话号码为11位",trigger: 'blur'}
         ],
         birthday:[
-          {require: true,message:"请选择出生日期",trigger:'change'},
+          {required: true,message:"请选择出生日期",trigger:'change'},
         ]
       },
       roleList:[
@@ -213,7 +215,12 @@ export default {
           state:1
         }
         this.$network.changeMessage(params).then(res=>{
-
+          if(res.data.code=='200'){
+            //已读后从未读列表移除，并刷新顶部未读数
+            this.allMessages = (this.allMessages || []).filter(m => m.id !== item.id);
+            this.applyMessagePage();
+            this.$refs.header.getMessageCount();
+          }
         }).catch(err=>{
           console.log(err)
         })
@@ -221,11 +228,24 @@ export default {
     },
     sizeChange(val){
       this.messagePage.pageSize = val;
-      this.showMessage();
+      this.messagePage.pageNo = 1;
+      this.applyMessagePage();
     },
     currentChange(val){
       this.messagePage.pageNo = val;
-      this.showMessage();
+      this.applyMessagePage();
+    },
+    /**本地分页：后端消息接口不分页且 count 恒 0，这里按 pageNo/pageSize 切片 */
+    applyMessagePage(){
+      const all = this.allMessages || [];
+      const size = this.messagePage.pageSize > 0 ? this.messagePage.pageSize : 10;
+      const maxPage = Math.max(1, Math.ceil(all.length / size));
+      if(this.messagePage.pageNo > maxPage){
+        this.messagePage.pageNo = maxPage;
+      }
+      const start = (this.messagePage.pageNo - 1) * size;
+      this.messageList = all.slice(start, start + size);
+      this.messagePage.count = all.length;
     },
     dialogClose(){
       this.$refs.header.getMessageCount()
@@ -249,55 +269,71 @@ export default {
       if(this.currentTab=='未读'){
         params = {
           state:0,
-          pageNo:this.messagePage.pageNo,
-          pageSize:this.messagePage.pageSize
+          pageNo:1,
+          //后端不认分页参数，一次取回全部后本地切页
+          pageSize:1000
         }
       }else{
         params = {
           state:1,
-          pageNo:this.messagePage.pageNo,
-          pageSize:this.messagePage.pageSize
+          pageNo:1,
+          pageSize:1000
         }
       }
       //想后端发送请求查询消息
       this.$network.findMessage(params).then(res=>{
-        this.messageList = res.data.data.list;
-        this.messagePage.count = res.data.data.count;
+        this.allMessages = (res.data.data && res.data.data.list) || [];
+        this.applyMessagePage();
       }).catch(err=>{
         console.log(err)
       })
 
     },
     showPersonInfo(id){
+      if(!id){
+        this.$message.warning("登录信息尚未加载完成，请稍后再试");
+        return;
+      }
       this.personInfoVisible=true;
       //向后端发送请求，获取用户信息
       let params = {
         id:id
       }
       this.$network.getUser(params).then(res=>{
-        this.person=res.data.data;
-        this.person.role = this.person.role+"";
-        this.person.password = "";
-        this.person.headUrl = this.person.headUrl+"";
-        if(this.person.headUrl==null){
-          this.person.headUrl = '/default/head/head.png';
-          this.orginPicUrl = this.person.headUrl;
-        }else{
-          this.orginPicUrl = this.person.headUrl;
+        const data = res.data && res.data.data;
+        if(!data){
+          this.$message.error(res.data.message || "获取用户信息失败");
+          this.personInfoVisible = false;
+          return;
         }
-        // console.log(this.person)
-        console.log(this.roleList)
+        this.person = data;
+        this.person.role = this.person.role===null||this.person.role===undefined ? '' : this.person.role + "";
+        this.person.password = "";
+        // 先判空再决定头像地址：原实现先 +"" 再判 null，等于永远判不到 null
+        this.person.headUrl = this.person.headUrl || '/default/head/head.png';
+        this.orginPicUrl = this.person.headUrl;
+        //生日回填成 yyyy-MM-dd 字符串，配合 el-date-picker 的 value-format
+        this.person.birthday = this.formatDay(this.person.birthday);
       })
+    },
+    formatDay(value){
+      if(!value){ return ''; }
+      if(typeof value === 'string'){ return value.slice(0,10); }
+      const d = new Date(value);
+      if(isNaN(d.getTime())){ return ''; }
+      const m = d.getMonth()+1;
+      const day = d.getDate();
+      return d.getFullYear()+'-'+(m<10?'0'+m:m)+'-'+(day<10?'0'+day:day);
     },
     updateUser(formName){
       //验证表单合法性
       this.$refs[formName].validate((valid) => {
         if(valid){
           let roleStr = "";
-          //向后端发送请求，修改用户
+          //向后端发送请求，修改用户（角色名取字典的 label，字典项没有 name 字段）
           this.roleList.forEach(i=>{
-            if(i.id==this.person.role){
-              roleStr = i.name;
+            if(i.value==this.person.role){
+              roleStr = i.label;
             }
           })
           //判断用户的头像是否改变
@@ -314,8 +350,11 @@ export default {
             sex:this.person.sex,
             email:this.person.email,
             mobile:this.person.mobile,
-            birthday:new Date(this.person.birthday),
             headUrl:headUrl
+          }
+          //生日统一按 yyyy-MM-dd 字符串提交（后端没有 @DateTimeFormat，Date 对象会绑定失败）
+          if(this.person.birthday){
+            params.birthday = this.formatDay(this.person.birthday);
           }
           this.$network.updateUser(params).then(res=>{
             if(res.data.code=='200'){
@@ -323,6 +362,8 @@ export default {
               this.personInfoVisible=false;
               //修改标题的信息
               this.$refs.header.getLoginData();
+            }else{
+              this.$message.error(res.data.message || "修改失败");
             }
           })
         }
@@ -354,9 +395,6 @@ export default {
     }).catch(err=>{
       console.log(err)
     })
-  },
-  comments:{
-    "Header":Header
   },
   mounted() {
     this.gd=window.innerHeight-60+"px";

@@ -41,6 +41,10 @@ export const path={
 
   //标签
   findAllTags:'tag/findAll',
+  findTagPage:'tag/findPage',
+  saveTag:'tag/save',
+  deleteTag:'tag/delete',
+  getTag:'tag/get',
 
   //图片
   findPicPage:'pic/findPage',

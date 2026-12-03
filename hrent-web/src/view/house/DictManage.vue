@@ -77,7 +77,8 @@
           background
           layout="total,sizes,prev, pager, next"
           :page-sizes="[10, 20, 30, 40]"
-          :page-size="10"
+          :page-size="dictPage.pageSize"
+          :current-page="dictPage.pageNo"
           :total="dictPage.count">
         </el-pagination>
       </el-tab-pane>
@@ -109,6 +110,20 @@
 </template>
 
 <script>
+import { applyLocalPage } from "../../utils/page";
+
+//字典表单的空值：每次返回新对象，避免多个表单共用同一引用
+function emptyDict() {
+  return {
+    id: "",
+    value: "",
+    label: "",
+    type: "",
+    description: "",
+    sort: ""
+  };
+}
+
 export default {
   name: "DictManage",
   data(){
@@ -134,25 +149,10 @@ export default {
           { required: true, message: '请输入字典描述', trigger: 'blur' }
         ],
       },
-      dictEdit:{
-        id:'',
-        value:'',
-        label:'',
-        type:'',
-        description:'',
-        sort:'',
-      },
-      dictEditInit:{
-        id:'',
-        value:'',
-        label:'',
-        type:'',
-        description:'',
-        sort:'',
-      },
+      dictEdit:emptyDict(),
       dictDialogVisible:false,
       dictPage:{
-        count:10,
+        count:0,
         pageSize:10,
         pageNo: 1
       },
@@ -183,26 +183,37 @@ export default {
       ],
       dictList:[
 
-      ]
+      ],
+      //后端 findPage 不分页且 count 恒 0（见 utils/page.js），这里保留全量做本地分页
+      allRows:[]
     }
   },
   methods:{
     cancelEdit(){
       this.dictDialogVisible = false;
-      this.dictEdit = this.dictEditInit;
+      //用新对象重置，避免把同一个引用赋给 dictEdit 后相互污染
+      this.dictEdit = emptyDict();
     },
     editDictCols(formName){
-      this.$refs[formName].validate((valid) => {
-        console.log(this.dictEdit)
+      let form = Array.isArray(this.$refs[formName]) ? this.$refs[formName][0] : this.$refs[formName];
+      if (!form) {
+        return false;
+      }
+      form.validate((valid) => {
         if (valid) {
           let params = this.dictEdit;
           this.$network.editDict(params).then(res=>{
             if(res.data.code=='200'){
               this.$message.success(res.data.message);
+              this.dictEdit = emptyDict();
+              this.dictDialogVisible = false;
+              this.findDictPage();
+            }else{
+              //失败时提示并保持弹窗打开，方便用户修改后重试
+              this.$message.error(res.data.message || '修改字典失败');
             }
-            this.findDictPage();
-            this.dictEdit = this.dictEditInit;
-            this.dictDialogVisible = false;
+          }).catch(err=>{
+            console.log(err);
           })
         } else {
           return false;
@@ -210,13 +221,16 @@ export default {
       });
     },
     edit(row){
+      //整对象重建，保证本次编辑的数据与上一次编辑的数据互不影响
+      this.dictEdit = {
+        id: row.id == null ? '' : row.id,
+        value: row.value == null ? '' : row.value,
+        label: row.label == null ? '' : row.label,
+        type: row.type == null ? '' : row.type,
+        description: row.description == null ? '' : row.description,
+        sort: row.sort == null ? '' : row.sort,
+      };
       this.dictDialogVisible = true;
-      this.dictEdit.id = row.id;
-      this.dictEdit.value  = row.value;
-      this.dictEdit.description = row.description;
-      this.dictEdit.type = row.type;
-      this.dictEdit.sort = row.sort;
-      this.dictEdit.label = row.label;
     },
     deleteUser(id){
       //根据id删除字典值
@@ -237,6 +251,8 @@ export default {
             this.$message.error(res.data.message);
           }
 
+        }).catch(err=>{
+          console.log(err);
         })
 
       })
@@ -270,28 +286,32 @@ export default {
       this.tableTabsValue='addDict';
     },
     addCols(formName){
-      this.$refs[formName][0].validate((valid) => {
+      let form = Array.isArray(this.$refs[formName]) ? this.$refs[formName][0] : this.$refs[formName];
+      if (!form) {
+        return false;
+      }
+      form.validate((valid) => {
         if (valid) {
           let params = this.addDictCols;
-          // let temp = {
-          //   id:1,
-          //   text:2
-          // }
-          // params.assign(temp)
           this.$network.addDict(params).then(res=>{
             if(res.data.code=='200'){
               this.$message.success(res.data.message);
+              this.tabList=[];
+              this.tableTabsValue='dictList';
+              this.findDictPage();
+              this.addDictCols = {
+                value:'',
+                label:'',
+                type:'',
+                description:'',
+                sort:'',
+              }
+            }else{
+              //失败时提示并停留在当前新增页签，避免用户输入丢失
+              this.$message.error(res.data.message || '添加字典失败');
             }
-            this.tabList=[];
-            this.tableTabsValue='dictList';
-            this.findDictPage();
-            this.addDictCols = {
-              value:'',
-              label:'',
-              type:'',
-              description:'',
-              sort:'',
-            }
+          }).catch(err=>{
+            console.log(err);
           })
         } else {
           return false;
@@ -313,21 +333,35 @@ export default {
       //调用后端接口，返回查询的数据
 
     },
+    //本地分页：后端 findPage 不 LIMIT 且 count 恒 0（见 utils/page.js），这里自己切页
+    applyDictPage(){
+      applyLocalPage(this, { all: this.allRows, page: this.dictPage, listKey: "dictList" });
+    },
     sizeChange(val){
       this.dictPage.pageSize = val;
-      this.findDictPage();
+      this.dictPage.pageNo = 1;
+      this.applyDictPage();
     },
     currentChange(val){
       this.dictPage.pageNo = val;
-      this.findDictPage();
+      this.applyDictPage();
     },
-    prevClick(val){
-      this.dictPage.pageNo = val;
-      this.findDictPage();
+    //翻页按钮本身会触发 currentChange，这里只按当前页码重绘，不再发请求
+    prevClick(){
+      this.applyDictPage();
     },
-    nextClick(val){
-      this.dictPage.pageNo = val;
-      this.findDictPage();
+    nextClick(){
+      this.applyDictPage();
+    },
+    //字典类型下拉数据：只在初始化时请求一次，查询/翻页不再重复拉取
+    loadTypes(){
+      this.$network.findDictAllType().then(res=>{
+        if(res.data.code=="200"){
+          this.dictTypeList = res.data.data || [];
+        }
+      }).catch(err=>{
+        console.log(err);
+      })
     },
     findDictPage(){
       let params = {
@@ -338,38 +372,20 @@ export default {
       }
       this.$network.findDictPage(params).then(res=>{
         if(res.data.code=="200"){
-          this.dictList = res.data.data.list;
-          this.dictPage.count = res.data.data.count;
+          //后端返回全量 list 且 count 恒 0，先落地全量再本地切页
+          this.allRows = (res.data.data && res.data.data.list) || [];
+          this.dictPage.pageNo = 1;
+          this.applyDictPage();
         }
-      })
-
-      this.$network.findDictAllType().then(res=>{
-        if(res.data.code=="200"){
-          this.dictTypeList = res.data.data;
-        }
+      }).catch(err=>{
+        console.log(err);
       })
     },
   },
-  beforeMount() {
-  },
   mounted() {
-    //发送请求，查询所有字典
-    let params = {
-      pageNo:1,
-      pageSize:10,
-    }
-    this.$network.findDictPage(params).then(res=>{
-      if(res.data.code=="200"){
-        this.dictList = res.data.data.list;
-        this.dictPage.count = res.data.data.count;
-      }
-    })
-
-    this.$network.findDictAllType().then(res=>{
-      if(res.data.code=="200"){
-        this.dictTypeList = res.data.data;
-      }
-    })
+    //字典类型只拉一次，列表则走本地分页
+    this.loadTypes();
+    this.findDictPage();
   }
 }
 </script>

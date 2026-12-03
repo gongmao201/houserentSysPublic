@@ -11,6 +11,7 @@
         <el-input v-model="targetId" clearable placeholder="房源 ID / 房东 ID"></el-input>
       </el-form-item>
       <el-button type="primary" size="small" :loading="loading" @click="loadSummary">查询评分</el-button>
+      <el-button size="small" v-if="targetType === 'HOUSE'" @click="loadAuditDetail">核验记录</el-button>
     </el-form>
 
     <el-row :gutter="12" v-if="summary">
@@ -48,6 +49,13 @@
       </el-tab-pane>
 
       <el-tab-pane label="回复 / 申诉">
+        <el-alert
+          type="info"
+          :closable="false"
+          show-icon
+          title="仅房源所属房东或管理员可回复/申诉（后端按评价对象归属校验）；每条评价只能回复一次"
+          style="margin-bottom: 10px"
+        ></el-alert>
         <el-form :inline="true" size="small">
           <el-form-item label="评价 ID"><el-input v-model="reviewId"></el-input></el-form-item>
           <el-form-item label="内容"><el-input v-model="opContent"></el-input></el-form-item>
@@ -56,7 +64,7 @@
         </el-form>
       </el-tab-pane>
 
-      <el-tab-pane v-if="isAdmin" label="平台核验（管理员）">
+      <el-tab-pane v-if="isAdminUser()" label="平台核验（管理员）">
         <el-form :inline="true" size="small">
           <el-form-item label="房源 ID"><el-input v-model="auditHouseId"></el-input></el-form-item>
         </el-form>
@@ -66,6 +74,26 @@
         <div style="margin-top: 12px"><el-button type="primary" size="small" @click="submitAudit">提交核验</el-button></div>
       </el-tab-pane>
     </el-tabs>
+
+    <el-dialog title="平台核验记录" :visible.sync="auditDetailVisible" width="560px">
+      <div v-if="auditDetail">
+        <p><b>房源 ID：</b>{{ auditDetail.houseId }}　
+           <b>房源状态：</b>{{ houseStateLabel(auditDetail.houseState) }}</p>
+        <p><b>是否已核验：</b>{{ auditDetail.audited ? '是' : '否' }}　
+           <b>核验分：</b>{{ show(auditDetail.officialScore) }}</p>
+        <p v-if="auditDetail.auditedAt"><b>核验时间：</b>{{ auditDetail.auditedAt }}</p>
+        <el-row v-if="auditDetail.audited" :gutter="8">
+          <el-col :span="12" v-for="k in auditKeys" :key="k" style="margin-bottom: 6px">
+            <i :class="auditDetail.items && auditDetail.items[k] ? 'el-icon-check ok' : 'el-icon-close no'"></i>
+            {{ auditLabels[k] }}
+          </el-col>
+        </el-row>
+        <p class="conclusion">{{ auditDetail.comment }}</p>
+      </div>
+      <div slot="footer">
+        <el-button size="small" @click="auditDetailVisible = false">关闭</el-button>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -88,6 +116,8 @@ export default {
       opContent: '',
       auditHouseId: '',
       auditChecked: [],
+      auditDetailVisible: false,
+      auditDetail: null,
       auditKeys: ['photoReal', 'addressVerified', 'facilityMatch', 'priceReasonable', 'contractUploaded', 'safetyChecked', 'depositRuleClear', 'noComplaint'],
       auditLabels: {
         photoReal: '照片真实', addressVerified: '地址可核验', facilityMatch: '设施一致', priceReasonable: '价格合理',
@@ -95,16 +125,24 @@ export default {
       }
     };
   },
-  computed: {
-    //平台核验仅管理员可见；沿用登录时写入 localStorage 的用户信息（后端 isAdmin：role == 2）
-    isAdmin() {
-      try {
-        const user = JSON.parse(localStorage.getItem('loginData') || '{}');
-        return Number(user && user.role) === 2;
-      } catch (e) { return false; }
-    }
-  },
   methods: {
+    /**
+     * 平台核验仅管理员可见（后端 V2Context.isAdmin：sys_user.role == 2）。
+     * 优先读 Vuex（Header 拿到用户后会 commit，可触发重渲染），再回落 localStorage；
+     * 不能用 computed 缓存 localStorage 的首次空值。
+     */
+    isAdminUser() {
+      const storeUser = (this.$store && this.$store.state.user) || {};
+      if (storeUser && storeUser.id) {
+        return Number(storeUser.role) === 2;
+      }
+      try {
+        const user = JSON.parse(localStorage.getItem('loginData') || '{}') || {};
+        return Number(user.role) === 2;
+      } catch (e) {
+        return false;
+      }
+    },
     show(v) { return (v === null || v === undefined) ? '—' : Number(v).toFixed(1); },
     formatDimensions(d) {
       const keys = Object.keys(d || {});
@@ -120,6 +158,22 @@ export default {
         this.summary = res;
         this.reviews = res.reviews || [];
       }.bind(this)).catch(this.onError).then(function () { this.loading = false; }.bind(this));
+    },
+    /**核验结果回读：房东本人或管理员可看最近一次 8 项明细 */
+    loadAuditDetail() {
+      const houseId = this.targetId || this.auditHouseId;
+      if (!houseId) { this.$message.warning('请先填写房源 ID'); return; }
+      v2.houseAudit(houseId).then(function (res) {
+        this.auditDetail = res;
+        this.auditDetailVisible = true;
+      }.bind(this)).catch(this.onError);
+    },
+    houseStateLabel(state) {
+      const n = Number(state);
+      if (n === 0) { return '审核中'; }
+      if (n === 1) { return '已上架'; }
+      if (n === 2) { return '已租出'; }
+      return '未知';
     },
     submitReview() {
       this.submitting = true;
@@ -163,4 +217,7 @@ export default {
 .v2-page { padding: 12px; }
 .metric-label { color: #888; font-size: 13px; }
 .metric-value { font-size: 24px; font-weight: bold; margin-top: 6px; }
+.ok { color: #22c55e; font-weight: bold; }
+.no { color: #ef4444; font-weight: bold; }
+.conclusion { margin-top: 10px; padding: 8px; background: #f5f7fa; border-radius: 4px; font-size: 13px; }
 </style>

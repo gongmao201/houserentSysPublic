@@ -25,6 +25,14 @@ service.interceptors.request.use(function (config) {
   return Promise.reject(err);
 });
 
+/**把后端统一响应体转成 Error，保留 code/traceId 供页面展示 */
+function toError(body) {
+  const e = new Error((body && body.message) || '请求失败');
+  e.code = body ? body.code : undefined;
+  e.traceId = body ? body.traceId : undefined;
+  return e;
+}
+
 service.interceptors.response.use(function (res) {
   const body = res.data;
   if (!body || typeof body.code === 'undefined') {
@@ -39,12 +47,10 @@ service.interceptors.response.use(function (res) {
   }
   if (body.code === 600 || body.code === '600') {
     localStorage.removeItem('token');
+    localStorage.removeItem('loginData');
     window.location.hash = '#/login';
   }
-  const e = new Error(body.message || '请求失败');
-  e.code = body.code;
-  e.traceId = body.traceId;
-  return Promise.reject(e);
+  return Promise.reject(toError(body));
 }, function (err) {
   return Promise.reject(err);
 });
@@ -90,6 +96,10 @@ function uuid() {
 let repairIdem = null;
 
 export const v2 = {
+  // ---- 认证 ----
+  /**退出登录：把 token 写入后端吊销名单（Redis 不可用时后端返回 revoked=false） */
+  logout: function () { return call('post', '/auth/logout', {}); },
+
   // ---- 评分 ----
   submitReview: function (data) { return call('post', '/rating/submit', data); },
   houseRating: function (id) { return call('get', '/rating/house/' + encodeURIComponent(id)); },
@@ -97,11 +107,17 @@ export const v2 = {
   replyReview: function (id, data) { return call('post', '/rating/' + encodeURIComponent(id) + '/reply', data); },
   appealReview: function (id, data) { return call('post', '/rating/' + encodeURIComponent(id) + '/appeal', data); },
   auditHouse: function (data) { return call('post', '/rating/audit', data); },
+  /**核验结果回读：房东本人或管理员 */
+  houseAudit: function (houseId) { return call('get', '/rating/house/' + encodeURIComponent(houseId) + '/audit'); },
 
   // ---- 租约 ----
   leaseDetail: function (id) { return call('get', '/lease/' + encodeURIComponent(id)); },
   myLeases: function (params) { return call('get', '/lease/mine', params); },
   terminateLease: function (id, data) { return call('post', '/lease/' + encodeURIComponent(id) + '/terminate', data); },
+  /**到期：生效中 → 已到期（仅房东/管理员） */
+  expireLease: function (id, data) { return call('post', '/lease/' + encodeURIComponent(id) + '/expire', data || {}); },
+  /**解约：生效中 → 已解约（必须写原因） */
+  cancelLease: function (id, data) { return call('post', '/lease/' + encodeURIComponent(id) + '/cancel', data); },
 
   // ---- 报修 ----
   createRepair: function (data) {
@@ -116,7 +132,11 @@ export const v2 = {
       if (repairIdem === entry) { repairIdem = null; }
     };
     return call('post', '/repair', data, { headers: { 'Idempotency-Key': entry.key } })
-      .then(function (res) { done(); return res; }, function (err) { done(); return Promise.reject(err); });
+      .then(function (res) { done(); return res; }, function (err) {
+        // 只有拿到后端业务码才换新键；网络错误/超时保留原键，避免“已落库但超时”重试变成重复工单
+        if (err && err.code !== undefined) { done(); }
+        return Promise.reject(err);
+      });
   },
   myRepairs: function (params) { return call('get', '/repair/mine', params); },
   repairDetail: function (id) { return call('get', '/repair/' + encodeURIComponent(id)); },
@@ -131,11 +151,90 @@ export const v2 = {
   billDetail: function (id) { return call('get', '/bill/' + encodeURIComponent(id)); },
   markPaid: function (id, data) { return call('post', '/bill/' + encodeURIComponent(id) + '/mark-paid', data); },
   confirmBill: function (id) { return call('post', '/bill/' + encodeURIComponent(id) + '/confirm', {}); },
+  /**追加费用明细（WATER/ELECTRIC/PROPERTY/OTHER），仅房东/管理员在待缴、逾期阶段可用 */
+  addBillItem: function (id, data) { return call('post', '/bill/' + encodeURIComponent(id) + '/items', data); },
+  /**管理员手动触发月结 + 逾期扫描 */
+  runBillScheduler: function (data) { return call('post', '/bill/scheduler/run', data || {}, { timeout: 60000 }); },
 
   // ---- AI ----
   recommend: function (data) { return call('post', '/ai/recommend', data, { timeout: 20000 }); },
   aiReason: function (data) { return call('post', '/ai/reason', data); },
   aiFeedback: function (data) { return call('post', '/ai/feedback', data); },
+  /**
+   * SSE 理由增强（POST /ai/reason/stream）。EventSource 不支持 POST，
+   * 这里用 fetch + ReadableStream 手工解析 SSE 帧。
+   * handlers.onEvent(name, data) 逐帧回调；返回 Promise，在 done 帧或流结束时 resolve。
+   */
+  reasonStream: function (body, handlers) {
+    const h = handlers || {};
+    const url = base.baseUrl + '/api/v2/ai/reason/stream';
+    const headers = { 'Content-Type': 'application/json;charset=UTF-8' };
+    const token = localStorage.getItem('token');
+    if (token) { headers.token = token; }
+    if (typeof fetch !== 'function' || typeof TextDecoder === 'undefined') {
+      return Promise.reject(new Error('当前浏览器不支持流式读取，请使用 Chrome/Edge 最新版'));
+    }
+    return fetch(url, {
+      method: 'POST',
+      headers: headers,
+      body: JSON.stringify(body || {})
+    }).then(function (res) {
+      const ct = (res.headers.get('content-type') || '').toLowerCase();
+      if (ct.indexOf('text/event-stream') < 0) {
+        // 校验失败等场景后端返回统一 JSON 体，解包后抛出
+        return res.json().then(function (json) {
+          if (json && (json.code === 600 || json.code === '600')) {
+            localStorage.removeItem('token');
+            window.location.hash = '#/login';
+          }
+          throw toError(json);
+        });
+      }
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+      let last = {};
+
+      function dispatch(frame) {
+        let name = 'message';
+        const dataLines = [];
+        frame.split('\n').forEach(function (line) {
+          if (line.indexOf('event:') === 0) {
+            name = line.slice(6).trim();
+          } else if (line.indexOf('data:') === 0) {
+            dataLines.push(line.slice(5).replace(/^ /, ''));
+          }
+        });
+        if (!dataLines.length) { return; }
+        let payload;
+        try {
+          payload = JSON.parse(dataLines.join('\n'));
+        } catch (e) {
+          return;
+        }
+        last = { name: name, data: payload };
+        if (h.onEvent) { h.onEvent(name, payload); }
+      }
+
+      function pump() {
+        return reader.read().then(function (chunk) {
+          if (chunk.done) {
+            return last;
+          }
+          buffer += decoder.decode(chunk.value, { stream: true });
+          buffer = buffer.replace(/\r\n/g, '\n');
+          let idx;
+          while ((idx = buffer.indexOf('\n\n')) >= 0) {
+            const frame = buffer.slice(0, idx);
+            buffer = buffer.slice(idx + 2);
+            if (frame.trim()) { dispatch(frame); }
+          }
+          return pump();
+        });
+      }
+      return pump();
+    });
+  },
 
   // ---- 文件 ----
   upload: function (file) {

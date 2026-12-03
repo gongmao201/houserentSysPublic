@@ -1,282 +1,188 @@
 <template>
   <div class="showData">
-    <el-row :span="24">
-      <div class="houseBaseTitle" style="background: #e5e9f2;height: 40px">
-        房源基本信息
-      </div>
+    <el-row>
+      <div class="houseBaseTitle">房源基本信息</div>
     </el-row>
     <el-row class="houseBase">
       <el-col :span="8">
-        <div id="houseAddress" style="width: 480px;height: 360px"></div>
+        <div id="houseAddress" class="chart"></div>
       </el-col>
       <el-col :span="8">
-        <div id="housePrice" style="width: 480px;height: 360px"></div>
+        <div id="housePrice" class="chart"></div>
       </el-col>
       <el-col :span="8">
-        <div id="houseSize" style="width: 480px;height: 360px"></div>
+        <div id="houseSize" class="chart"></div>
       </el-col>
     </el-row>
-    <el-row :span="24">
-      <div class="houseBaseTitle" style="background: #e5e9f2;height: 40px">
-        交易基本信息
-      </div>
+    <el-row>
+      <div class="houseBaseTitle">交易基本信息</div>
     </el-row>
     <el-row class="tradeInfo">
       <el-col :span="8">
-        <div id="tradeTimeColumn" style="width: 480px;height: 360px"></div>
+        <div id="tradeTimeColumn" class="chart"></div>
       </el-col>
       <el-col :span="8">
-        <div id="tradeTimeLine" style="width: 480px;height: 360px"></div>
+        <div id="tradeTimeLine" class="chart"></div>
       </el-col>
       <el-col :span="8">
-        <div id="tradeTime"></div>
+        <div id="tradeTime" class="chart"></div>
       </el-col>
     </el-row>
-    <!-- <el-row :span="24">
-      <div class="houseBaseTitle" style="background: #e5e9f2;height: 40px">
-        交易量与房源数据的关系
-      </div>
-    </el-row> -->
-    <!-- <el-row class="tradeAndHouse"></el-row> -->
+    <el-empty v-if="!loading && empty" description="暂无统计数据"></el-empty>
   </div>
 </template>
 
 <script>
 import * as echarts from "echarts";
+
+/**
+ * 数据展示页。
+ *
+ * 后端 `sysCommon/getDataCount` 返回：
+ *   addResultList[{name,value}]、priceResultList[{name,value}]、areaResultList[{name,value}]、
+ *   houseRentMonthList[yyyy-MM]、houseRentMonthCountList[int]
+ * 房东角色（role=1）后端只统计自己的房源。
+ */
 export default {
   name: "ShowData",
   data() {
     return {
+      loading: false,
+      empty: false,
+      charts: {},
       dataCount: {
         areaResultList: [],
         priceResultList: [],
-        addResultList: []
+        addResultList: [],
+        houseRentMonthList: [],
+        houseRentMonthCountList: []
       }
     };
   },
   methods: {
-    //获取各种数据量
     getDataCount() {
-      this.$network.getDataCount().then(res => {
-        // this.dataCount.addResultList = JSON.stringify(res.data.addResultList);
-        // this.dataCount.priceResultList = res.data.priceResultList;
-        // this.dataCount.areaResultList = res.data.areaResultList;
-        this.dataCount = res.data.data;
-        this.houseAddress();
-        this.housePrice();
-        this.houseSize();
-        this.tradeTimeColumn();
-        this.tradeTimeLine();
-      });
-    },
-    //房源地址数据
-    houseAddress() {
-      var houseAddress = echarts.init(document.getElementById("houseAddress"));
-      // 指定图表的配置项和数据
-      var option = {
-        title: {
-          text: "房源地址占比"
-        },
-        tooltip: {
-          trigger: "item",
-          formatter: "{a} <br/>{b}: {c} ({d}%)"
-        },
-        series: [
-          {
-            name: "房源地址占比",
-            type: "pie",
-            radius: "50%",
-            data: [
-              { value: 10, name: "武侯区" },
-              { value: 10, name: "高新区" },
-              { value: 2, name: "锦江区" },
-              { value: 2, name: "金牛区" },
-              { value: 1, name: "成华区" },
-              { value: 3, name: "龙泉驿区" },
-              { value: 7, name: "新都区" },
-              { value: 6, name: "郫都区" },
-              { value: 3, name: "温江区" },
-              { value: 5, name: "双流区" },
-              { value: 6, name: "青白江区" },
-              { value: 1, name: "天府新区" }
-            ],
-            data: this.dataCount.addResultList,
-            itemStyle: {
-              emphasis: {
-                shadowBlur: 10,
-                shadowOffsetX: 0,
-                shadowColor: "rgba(0, 0, 0, 0.2)"
-              },
-              normal: {
-                label: {
-                  show: true,
-                  formatter: "{b}"
-                },
-                labelLine: {
-                  show: true,
-                  length: 30
-                }
-              }
-            }
+      this.loading = true;
+      this.$network
+        .getDataCount()
+        .then(res => {
+          const body = (res && res.data) || {};
+          if (body.code != "200" || !body.data) {
+            this.empty = true;
+            this.$message.error(body.message || "统计数据获取失败");
+            return;
           }
-        ]
-      };
-      // 使用刚指定的配置项和数据显示图表。
-      houseAddress.setOption(option);
-    },
-    //房源价格占比
-    housePrice() {
-      var housePrice = echarts.init(document.getElementById("housePrice"));
-      // 指定图表的配置项和数据
-      var option = {
-        title: {
-          text: "房源价格占比(元/月/人)"
-        },
-        tooltip: {
-          trigger: "item",
-          formatter: "{a} <br/>{b}: {c} ({d}%)"
-        },
-        series: [
-          {
-            name: "房源价格占比",
-            type: "pie",
-            radius: ["30%", "60%"],
-            // data: [
-            //   {value:10,name:'500以下'},
-            //   {value:10,name:'501-1500'},
-            //   {value:2,name:'1500-2000'},
-            //   {value:2,name:'2000-2500'},
-            // ],
-            data: this.dataCount.priceResultList,
-            itemStyle: {
-              emphasis: {
-                shadowBlur: 10,
-                shadowOffsetX: 0,
-                shadowColor: "rgba(0, 0, 0, 0.2)"
-              },
-              normal: {
-                label: {
-                  show: true,
-                  formatter: "{b}",
-                  normal: {
-                    position: "inner"
-                  }
-                }
-              }
-            }
+          const data = body.data || {};
+          // 后端某些统计项在无数据时不给键，这里统一兜底成空数组，避免 echarts 报错
+          this.dataCount = {
+            areaResultList: data.areaResultList || [],
+            priceResultList: data.priceResultList || [],
+            addResultList: data.addResultList || [],
+            houseRentMonthList: data.houseRentMonthList || [],
+            houseRentMonthCountList: data.houseRentMonthCountList || []
+          };
+          this.empty =
+            this.dataCount.addResultList.length === 0 &&
+            this.dataCount.priceResultList.length === 0 &&
+            this.dataCount.areaResultList.length === 0;
+          if (this.empty) {
+            return;
           }
-        ]
-      };
-      // 使用刚指定的配置项和数据显示图表。
-      housePrice.setOption(option);
+          this.$nextTick(() => {
+            this.renderCharts();
+          });
+        })
+        .catch(err => {
+          console.log(err);
+          this.empty = true;
+        })
+        .then(() => {
+          this.loading = false;
+        });
     },
-    //房源大小占比
-    houseSize() {
-      var houseSize = echarts.init(document.getElementById("houseSize"));
-      // 指定图表的配置项和数据
-      var option = {
-        title: {
-          text: "房源面积占比"
-        },
-        tooltip: {
-          trigger: "item",
-          formatter: "{a} <br/>{b}: {c} ({d}%)"
-        },
-        series: [
-          {
-            name: "房源面积占比",
-            type: "pie",
-            radius: "50%",
-            // data: [
-            //   {value:10,name:'30以下'},
-            //   {value:10,name:'30-50'},
-            //   {value:2,name:'50-70'},
-            //   {value:3,name:'70-80'},
-            //   {value:7,name:'80-90'},
-            //   {value:6,name:'90-100'},
-            //   {value:3,name:'100以上'},
-            // ],
-            data: this.dataCount.areaResultList,
-            itemStyle: {
-              emphasis: {
-                shadowBlur: 10,
-                shadowOffsetX: 0,
-                shadowColor: "rgba(0, 0, 0, 0.2)"
-              },
-              normal: {
-                label: {
-                  show: true,
-                  formatter: "{b}"
-                },
-                labelLine: {
-                  show: true,
-                  length: 30
-                }
-              }
-            }
-          }
-        ]
-      };
-      // 使用刚指定的配置项和数据显示图表。
-      houseSize.setOption(option);
+    /**统一 init/setOption，实例缓存到 this.charts，便于 resize 与销毁 */
+    render(id, option) {
+      const dom = document.getElementById(id);
+      if (!dom) {
+        return;
+      }
+      if (!this.charts[id]) {
+        this.charts[id] = echarts.init(dom);
+      }
+      this.charts[id].setOption(option, true);
     },
-    //交易时间柱状图
-    tradeTimeColumn() {
-      var tradeTimeColumn = echarts.init(
-        document.getElementById("tradeTimeColumn")
+    renderCharts() {
+      this.render("houseAddress", this.pieOption("房源地址占比", this.dataCount.addResultList));
+      this.render(
+        "housePrice",
+        this.pieOption("房源价格占比(元/月/人)", this.dataCount.priceResultList, ["30%", "60%"])
       );
-      // 指定图表的配置项和数据
-      var option = {
-        title: {
-          text: "交易量柱状图(最近一年)"
-        },
+      this.render("houseSize", this.pieOption("房源面积占比", this.dataCount.areaResultList));
+      this.render("tradeTimeColumn", this.barOption("交易量柱状图(最近一年)"));
+      this.render("tradeTimeLine", this.lineOption("交易量折线图(最近一年)"));
+    },
+    pieOption(title, data, radius) {
+      return {
+        title: { text: title },
+        tooltip: { trigger: "item", formatter: "{a} <br/>{b}: {c} ({d}%)" },
+        series: [
+          {
+            name: title,
+            type: "pie",
+            radius: radius || "50%",
+            data: data || [],
+            itemStyle: {
+              emphasis: {
+                shadowBlur: 10,
+                shadowOffsetX: 0,
+                shadowColor: "rgba(0, 0, 0, 0.2)"
+              },
+              normal: {
+                label: { show: true, formatter: "{b}" },
+                labelLine: { show: true, length: 30 }
+              }
+            }
+          }
+        ]
+      };
+    },
+    barOption(title) {
+      return {
+        title: { text: title },
         tooltip: {},
-        xAxis: {
-          data: this.dataCount.houseRentMonthList
-        },
+        xAxis: { data: this.dataCount.houseRentMonthList },
         yAxis: {},
-        series: [
-          {
-            name: "交易量",
-            type: "bar",
-            data: this.dataCount.houseRentMonthCountList
-          }
-        ]
+        series: [{ name: "交易量", type: "bar", data: this.dataCount.houseRentMonthCountList }]
       };
-      // 使用刚指定的配置项和数据显示图表。
-      tradeTimeColumn.setOption(option);
     },
-    //交易时间折线图
-    tradeTimeLine() {
-      var tradeTimeLine = echarts.init(
-        document.getElementById("tradeTimeLine")
-      );
-      // 指定图表的配置项和数据
-      var option = {
-        title: {
-          text: "交易量折线图(最近一年)"
-        },
-        xAxis: {
-          data: this.dataCount.houseRentMonthList
-        },
+    lineOption(title) {
+      return {
+        title: { text: title },
+        xAxis: { data: this.dataCount.houseRentMonthList },
         yAxis: {},
-        series: [
-          {
-            name: "交易量",
-            type: "line",
-            data: this.dataCount.houseRentMonthCountList
-          }
-        ]
+        series: [{ name: "交易量", type: "line", data: this.dataCount.houseRentMonthCountList }]
       };
-      // 使用刚指定的配置项和数据显示图表。
-      tradeTimeLine.setOption(option);
+    },
+    resizeCharts() {
+      Object.keys(this.charts).forEach(id => {
+        if (this.charts[id]) {
+          this.charts[id].resize();
+        }
+      });
     }
-    //交易数量与房源的数据关系
-    //交易数量与价格的占比
-    //交易数量与房源大小的占比
   },
   mounted() {
     this.getDataCount();
+    // 窗口尺寸变化时重算，否则图表在缩放后会错位/留白
+    window.addEventListener("resize", this.resizeCharts);
+  },
+  beforeDestroy() {
+    window.removeEventListener("resize", this.resizeCharts);
+    Object.keys(this.charts).forEach(id => {
+      if (this.charts[id]) {
+        this.charts[id].dispose();
+      }
+    });
+    this.charts = {};
   }
 };
 </script>
@@ -286,17 +192,22 @@ export default {
   font-family: 华文楷体;
   font-size: 26px;
   font-weight: bold;
-  height: 800px;
+  height: 830px;
   overflow: scroll;
   overflow-x: hidden !important;
 }
-.houseBase {
-  height: 400px;
+.houseBaseTitle {
+  background: #e5e9f2;
+  height: 40px;
+  line-height: 40px;
 }
+.chart {
+  width: 480px;
+  max-width: 100%;
+  height: 360px;
+}
+.houseBase,
 .tradeInfo {
-  height: 400px;
-}
-.tradeAndHouse {
   height: 400px;
 }
 </style>

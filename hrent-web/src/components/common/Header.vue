@@ -52,6 +52,7 @@
 
 <script>
 import { base } from "../../config";
+import { v2 } from "../../network/v2";
 
 export default {
   // 组件的名称
@@ -61,25 +62,52 @@ export default {
     return {
       picLocal: base.picLocal,
       sysName: "房屋租赁管理系统",
-      sysLogoUrl: "/agency-1.png",
+      //原来写死 /agency-1.png，仓库内没有该文件（404）；系统 logo 实际由 /images/default/system/ 提供
+      sysLogoUrl: "/default/system/loginLogo.png",
       message: 0,
-      userName: "小城",
+      userName: "",
       userId: "",
       personInfoVisible: false,
       messageListVisible: true,
-      userImg:
-        "https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png"
+      userImg: base.picLocal + "/default/head/head.png",
+      timer: null
     };
   },
   methods: {
     handleCommand(command) {
       if (command == "loginout") {
-        localStorage.removeItem("loginData");
-        localStorage.removeItem("token");
-        this.$router.push("/login");
+        this.loginout();
       }
     },
+    /**
+     * 退出登录：先让后端把 token 写入吊销名单（Redis 不可用时后端会返回 revoked=false），
+     * 无论成功失败都要清掉本地登录态，避免“已退出但 token 仍可用”。
+     */
+    loginout() {
+      const finish = () => {
+        localStorage.removeItem("loginData");
+        localStorage.removeItem("token");
+        if (this.$store) {
+          this.$store.commit("delToken");
+        }
+        this.$router.push("/login");
+      };
+      v2.logout()
+        .then(res => {
+          if (res && res.revoked === false) {
+            console.warn("后端未吊销 token（Redis 降级），已丢弃本地登录态");
+          }
+        })
+        .catch(err => {
+          console.warn("退出登录接口失败，仍清除本地登录态", err);
+        })
+        .then(finish, finish);
+    },
     showPersonInfo() {
+      if (!this.userId) {
+        this.$message.warning("登录信息尚未加载完成，请稍后再试");
+        return;
+      }
       this.personInfoVisible = !this.personInfoVisible;
       this.$emit("showPersonInfo", this.userId);
     },
@@ -87,23 +115,41 @@ export default {
       this.messageListVisible = !this.messageListVisible;
       this.$emit("showMessage");
     },
+    /**头像地址：null/空 回落到系统默认头像（base.picLocal 已含 /hrent/images 前缀） */
+    headSrc(headUrl) {
+      if (!headUrl) {
+        return this.picLocal + "/default/head/head.png";
+      }
+      if (/^http(s)?:\/\//.test(headUrl)) {
+        return headUrl;
+      }
+      if (String(headUrl).indexOf("/images/") === 0) {
+        return base.baseUrl + headUrl;
+      }
+      return this.picLocal + headUrl;
+    },
     //重新获取数据
     getLoginData() {
       //向后端发送请求，获取登录数据
       this.$network
         .getLoginData()
         .then(res => {
-          if (res.data.code == 200) {
+          if (res.data.code == 200 && res.data.data) {
             localStorage.setItem("loginData", JSON.stringify(res.data.data));
+            //写进 store，页面里的角色判断（computed/method）才能响应式更新
+            if (this.$store) {
+              this.$store.commit("setUser", res.data.data);
+            }
           } else {
             this.$message.error("获取登录用户信息失败");
+            return;
           }
           let loginUser = JSON.parse(localStorage.getItem("loginData"));
+          if (!loginUser) {
+            return;
+          }
           this.userName = loginUser.name;
-          this.userImg =
-            loginUser.headUrl == null
-              ? "/hrent/default/head/head.png"
-              : this.picLocal + loginUser.headUrl;
+          this.userImg = this.headSrc(loginUser.headUrl);
           this.userId = loginUser.id;
         })
         .catch(error => {
@@ -126,33 +172,18 @@ export default {
   },
   mounted() {
     //向后端发送请求，获取登录用户的数据
-    let params = {};
-    this.$network
-      .getLoginData(params)
-      .then(res => {
-        if (res.data.code == 200) {
-          localStorage.setItem("loginData", JSON.stringify(res.data.data));
-        } else {
-          this.$message.error("获取登录用户信息失败");
-        }
-        let loginUser = JSON.parse(localStorage.getItem("loginData"));
-        this.userName = loginUser.name;
-        this.userImg =
-          loginUser.headUrl == null
-            ? "/hrent/default/head/head.png"
-            : this.picLocal + loginUser.headUrl;
-        this.userId = loginUser.id;
-      })
-      .catch(error => {
-        console.log(error);
-      });
-    //每隔一分钟调用一次getMessageCount()方法，获取新消息数量
+    this.getLoginData();
+    //每隔一分钟刷新一次未读消息数；计时器存在组件里，销毁时必须清掉
     this.getMessageCount();
-    window.setInterval(() => {
-      setTimeout(() => {
-        this.getMessageCount();
-      });
+    this.timer = window.setInterval(() => {
+      this.getMessageCount();
     }, 1000 * 60);
+  },
+  beforeDestroy() {
+    if (this.timer) {
+      window.clearInterval(this.timer);
+      this.timer = null;
+    }
   }
 };
 </script>
