@@ -4,10 +4,15 @@ import {Loading,Message} from "element-ui";
 import router from '../router/index';
 import {base} from "../config";
 
+// 存量接口统一超时：原来 timeout 被注释掉，后端挂住时请求永远不返回，
+// 页面只有一个关不掉的 Loading 遮罩，用户只能刷新（线上看到的「504」多半是它）。
+// 60s 上限只为兜底，正常接口应在 3s 内返回；个别慢接口可在调用处覆盖。
+const DEFAULT_TIMEOUT = 60000;
+
 //创建一个axios实例 返回一个axios对象（表单提交：application/x-www-form-urlencoded）
 const instance = axios.create({
   baseURL:base.baseUrl,
-  //timeout:5000
+  timeout: DEFAULT_TIMEOUT,
   //设置axios为form-data
   headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8;multipart/form-data'},
   transformRequest:[function (data){
@@ -25,7 +30,7 @@ const instance = axios.create({
 //创建一个axios实例 返回一个axios对象（JSON 提交）
 const instanceJson = axios.create({
   baseURL:base.baseUrl,
-  //timeout:5000
+  timeout: DEFAULT_TIMEOUT,
   //设置axios为form-data
   headers: {'Content-Type': 'application/json;charset=UTF-8;multipart/form-data'},
 });

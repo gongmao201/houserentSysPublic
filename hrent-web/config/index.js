@@ -4,6 +4,28 @@
 
 const path = require('path')
 
+// 开发代理的后端地址：只认 HRENT_API_BASE，缺省回环。
+const apiTarget = process.env.HRENT_API_BASE || 'http://127.0.0.1:8888'
+
+/**
+ * 代理错误兜底：后端没起、IP 填错、网段不通时，http-proxy-middleware 默认
+ * 既不回包也不断开，浏览器只能一直转圈（线上表现为 504，本地表现为无限 Loading）。
+ * 这里立刻返回 502 + 明确原因，让页面直接显示「连不上谁、为什么」。
+ */
+function proxyErrorHandler(err, req, res) {
+  if (res.headersSent) {
+    try { res.end() } catch (e) { /* 已开始回包，无法再改写 */ }
+    return
+  }
+  res.writeHead(502, { 'Content-Type': 'application/json;charset=UTF-8' })
+  res.end(JSON.stringify({
+    code: '502',
+    message: '前端代理连不上后端 ' + apiTarget + '（' + ((err && (err.code || err.message)) || '未知错误') +
+      '）。请确认后端已启动，或把 HRENT_API_BASE 指向正确的地址。',
+    data: null
+  }))
+}
+
 module.exports = {
   dev: {
 
@@ -12,10 +34,23 @@ module.exports = {
     assetsPublicPath: '/',
     // 前端代码统一用相对路径 /hrent/**（见 src/config.js），开发模式由这里转发到
     // 后端，因此不需要在每个请求里写死 host/port。目标地址可用 HRENT_API_BASE 覆盖。
+    // 键的先后顺序就是匹配优先级：SSE 必须放在 /hrent 之前，
+    // 否则会被 30s 的普通超时掐断。
     proxyTable: {
+      '/hrent/api/v2/ai/reason/stream': {
+        target: apiTarget,
+        changeOrigin: true,
+        proxyTimeout: 300000,
+        timeout: 300000,
+        onError: proxyErrorHandler
+      },
+      // 普通接口：30s 内没回就明确报错，不再无限挂起
       '/hrent': {
-        target: process.env.HRENT_API_BASE || 'http://127.0.0.1:8888',
-        changeOrigin: true
+        target: apiTarget,
+        changeOrigin: true,
+        proxyTimeout: 30000,
+        timeout: 30000,
+        onError: proxyErrorHandler
       }
     },
 
