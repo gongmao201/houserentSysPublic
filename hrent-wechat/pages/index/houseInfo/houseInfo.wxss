@@ -1,249 +1,272 @@
-/* pages/index/houseInfo/houseInfo.wxss */
-.imageInfo{
-  width: 625rpx;
-  height: 500rpx;
-  margin: 0 auto;
-  margin-top: 10rpx;
+/* pages/index/houseInfo/houseInfo.wxss · 房源详情（令牌驱动） */
+page{
+  background: var(--bg-page);
 }
 .houseInfo{
+  padding-bottom: calc(200rpx + env(safe-area-inset-bottom));
+}
+
+/* 头图 */
+.hero{
+  position: relative;
+}
+.picSwiper,
+.hero-img{
   width: 100%;
+  height: 460rpx;
 }
-
-.picSwiper{
-  height: 500rpx;
-}
-
-page{
-  background-color:  	#E8E8E8;
-}
-
-.baseInfoTitle{
-  font-size: 40rpx;
-  font-family: fangsong;
-  margin-bottom: 30rpx;
-}
-
-.baseInfo{
-  margin: 0;
-}
-
-.priceItem{
-  width: 100%;
-  text-align: center;
-}
-.company{
-  display: inline;
-}
-
-.housePrice{
-  display: inline;
-  font-size: 50rpx;
-  color: red;
-  font-family:'Times New Roman', Times, serif;
-  align-items: center;
-}
-
-.describeTitle{
-  font-size: 40rpx;
-  font-family: fangsong;
-  margin-bottom: 30rpx;
-}
-
-.ownerTitle{
-  font-size: 40rpx;
-  font-family: fangsong;
-  margin-bottom: 30rpx;
-}
-
-.mainInfo{
-  height: 200rpx;
-  background-color: white;
-}
-
-.headPic{
-  width: 150rpx;
-  height: 150rpx;
+.fav-btn{
+  position: absolute;
+  right: 24rpx;
+  bottom: 24rpx;
+  width: 76rpx;
+  height: 76rpx;
   border-radius: 50%;
-  margin-top: 25rpx;
-}
-
-.nameAndGender{
   display: flex;
-}
-
-.ownerName{
-  font-family:华文楷体;
-  margin-left: 50rpx;
-}
-
-.genderPic{
-  margin-left: 50rpx;
-  height: 50rpx;
-  width: 50rpx;
-}
-
-.houseNum{
-  font-family: 华文楷体;
-  margin-left: 50rpx;
-}
-
-.num{
-  font-family: 华文楷体;
-}
-
-.email{
-  font-family: 华文楷体;
-}
-
-.phoneNum{
-  display: flex;
-  margin-left: 100rpx;
-}
-
-.houseEmail{
-  display: flex;
-  margin-left: 100rpx;
-}
-
-.icon{
-  width: 40rpx;
-  height: 40rpx;
-}
-
-
-.mainInfo{
-  display: flex;
-}
-
-.funBtn{
-  justify-content: space-between;
-  width: 100%;
-  display: flex;
-}
-
-.i-btn{
-  margin: 10px 50px !important;
-}
-
-
-/* 自定义弹出框 */
-.mask_layer {
-  width: 100%;
-  height: 100%;
-  position: fixed;
-  z-index: 999;
-left:0;top:0;
-  background: #000;
-  opacity: 0.5;
-  overflow: hidden;
-}
-.modal_box {
-  width: 76%;
-  overflow: hidden;
-  position: fixed;
-  top: 50%;
-  left: 0;
-  z-index: 1001;
-  background: white;
-  margin: -150px 12% 0 12%;
-  border-radius: 3px;
-}
- 
-.title {
-  padding: 15px;
-  text-align: center;
-  background-color: gazure;
-}
- 
-.content {
-  overflow-y: scroll; /*超出父盒子高度可滚动*/
-}
- 
- .input_show1{
-   margin: 0 auto;
-   width: 80%;
-   margin-left: 10%;
-   font-size: 32rpx;
-   text-align: center;
- }
-.btn1 {
-  width: 100%;
-  margin-top: 65rpx;
-  display: flex;
-  flex-direction: row;
   align-items: center;
+  justify-content: center;
+  background: var(--bg-card);
+  box-shadow: var(--app-shadow-card);
+}
+
+/* 价格卡 */
+.price-card{
+  position: relative;
+  margin: -40rpx var(--app-space-3) 0;
+  padding: var(--app-space-4);
+  background: var(--bg-card);
+  border-radius: var(--app-radius-card);
+  box-shadow: var(--app-shadow-card);
+}
+.price-row{
+  display: flex;
+  align-items: baseline;
+}
+.price-symbol{
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--brand-primary);
+}
+.price-num{
+  margin-left: 4rpx;
+  font-size: 48rpx;
+  font-weight: 700;
+  color: var(--brand-primary);
+}
+.price-unit{
+  margin-left: 6rpx;
+  font-size: var(--app-font-caption);
+  color: var(--text-muted);
+}
+.price-tags{
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: var(--app-space-2);
+}
+.mini-tag{
+  height: 44rpx;
+  line-height: 44rpx;
+  padding: 0 var(--app-space-2);
+  margin-right: 12rpx;
+  font-size: 22rpx;
+  color: var(--text-secondary);
+  background: var(--bg-page);
+  border-radius: 8rpx;
+}
+
+/* 通用卡片 */
+.card{
+  margin: var(--app-space-3);
+  padding: var(--app-space-4);
+  background: var(--bg-card);
+  border-radius: var(--app-radius-card);
+  box-shadow: var(--app-shadow-card);
+}
+.card-title{
+  margin-bottom: var(--app-space-3);
+  font-size: var(--app-font-h2);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.kv{
+  display: flex;
   justify-content: space-between;
-  box-sizing: border-box;
-  background-color: white;
+  padding: 12rpx 0;
 }
- 
-.cancel {
-  width: 100%;
-  padding: 10px;
-  text-align: center;
-  color: black;
+.kv-label{
+  flex-shrink: 0;
+  margin-right: var(--app-space-3);
+  font-size: 28rpx;
+  color: var(--text-muted);
 }
- 
-.Sure {
-  width: 100%;
-  padding: 10px;
-  color: #d81e06;
-  background-color: white;
-  border-left: 1px solid #d0d0d0;
-  text-align: center;
+.kv-value{
+  flex: 1;
+  font-size: 28rpx;
+  color: var(--text-primary);
+  text-align: right;
+  word-break: break-all;
 }
-
-.Sure2 {
-  width: 100%;
-  padding: 10px;
-  color: #d81e06;
-  background-color: white;
-  border-left: 1px solid #d0d0d0;
-  text-align: center;
+.desc{
+  font-size: 28rpx;
+  line-height: 48rpx;
+  color: var(--text-secondary);
 }
- 
-.modalMsg {
-  text-align: center;
-  margin-top: 45rpx;
-  display: block;
-}
-
-.section__title{
-  display: block;
-  margin: 0 auto;
-  text-align: center;
-  margin: 20rpx 0;
-  color: #d81e06;
-}
-
-picker{
-  color: #5cadff;
-}
-
 .map{
   width: 100%;
+  height: 320rpx;
+  border-radius: var(--app-radius-btn);
 }
 
-.mapTitle{
-  font-size: 40rpx;
-  font-family: fangsong;
-  margin-bottom: 30rpx;
+/* 房东 */
+.owner{
+  display: flex;
+  align-items: flex-start;
+}
+.avatar{
+  width: 104rpx;
+  height: 104rpx;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--bg-page);
+}
+.owner-info{
+  flex: 1;
+  margin-left: var(--app-space-3);
+}
+.owner-name-row{
+  display: flex;
+  align-items: center;
+}
+.owner-name{
+  margin-right: 8rpx;
+  font-size: var(--app-font-body);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.gender{
+  width: 28rpx;
+  height: 28rpx;
+}
+.owner-meta{
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: var(--text-muted);
+}
+.owner-line{
+  display: flex;
+  align-items: center;
+  margin-top: 8rpx;
+}
+.owner-line-text{
+  margin-left: 8rpx;
+  font-size: var(--app-font-caption);
+  color: var(--text-secondary);
 }
 
-.collection{
-  height: 140rpx;
-  width: 100rpx;
-  position:fixed;
-  top: 50%;
+/* 底部操作栏 */
+.action-bar{
+  position: fixed;
+  left: 0;
   right: 0;
-  background-color: rgba(0, 0, 0, 0.1);
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  padding: var(--app-space-2) var(--app-space-3) calc(var(--app-space-2) + env(safe-area-inset-bottom));
+  background: var(--bg-card);
+  box-shadow: 0 -2rpx 16rpx rgba(15, 23, 42, 0.08);
+  z-index: 20;
+}
+.action-fav{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 96rpx;
+  margin-right: 8rpx;
+}
+.action-fav-text{
+  margin-top: 4rpx;
+  font-size: 20rpx;
+  color: var(--text-muted);
+}
+.btn{
+  height: 88rpx;
+  line-height: 88rpx;
+  text-align: center;
+  border-radius: var(--app-radius-btn);
+  font-size: var(--app-font-body);
+}
+.action-bar .btn{
+  flex: 1;
+}
+.btn-ghost{
+  margin-right: var(--app-space-2);
+  color: var(--brand-primary);
+  background: var(--brand-primary-soft);
+}
+.btn-primary{
+  color: var(--bg-card);
+  background: var(--brand-primary);
+  font-weight: 600;
+}
+button.btn{
+  padding: 0;
+  margin: 0;
+  border: none;
+}
+button.btn::after{
+  border: none;
 }
 
-.collectionTitle{
+/* 预约 / 租房弹窗 */
+.mask_layer{
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(15, 23, 42, 0.45);
+  z-index: 100;
+}
+.modal_box{
+  position: fixed;
+  left: 64rpx;
+  right: 64rpx;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: var(--app-space-5) var(--app-space-4) var(--app-space-4);
+  background: var(--bg-card);
+  border-radius: var(--app-radius-card);
+  z-index: 101;
+}
+.modal-title{
+  margin-bottom: var(--app-space-3);
+  font-size: var(--app-font-h2);
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: center;
+}
+.section{
+  margin-bottom: var(--app-space-3);
+}
+.section__title{
+  margin-bottom: 12rpx;
+  font-size: var(--app-font-caption);
+  color: var(--text-secondary);
+}
+.picker-box{
+  height: 88rpx;
+  line-height: 88rpx;
+  padding: 0 var(--app-space-3);
+  background: var(--bg-page);
+  border-radius: var(--app-radius-btn);
   font-size: 28rpx;
-  margin-left: 20rpx;
+  color: var(--text-primary);
 }
-
-
-
-
+.modal-foot{
+  display: flex;
+  margin-top: var(--app-space-2);
+}
+.modal-foot .btn{
+  flex: 1;
+}

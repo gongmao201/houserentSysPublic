@@ -1,0 +1,131 @@
+<!-- pages/ai/recommend.wxml · AI 选房（设计文档 §4.4） -->
+<view class="page">
+  <view class="head">
+    <view class="head-title">告诉 AI 你的理想住所</view>
+    <view class="head-sub">选好条件，30 秒给你一批匹配房源</view>
+  </view>
+
+  <view class="form-card">
+    <view class="field">
+      <view class="field-label">区域</view>
+      <view class="chips">
+        <view
+          class="chip {{region === item.value ? 'chip-on' : ''}}"
+          wx:for="{{regions}}"
+          wx:key="label"
+          data-value="{{item.value}}"
+          bindtap="pickRegion"
+        >{{item.label}}</view>
+      </view>
+    </view>
+
+    <view class="field">
+      <view class="field-label">预算</view>
+      <view class="chips">
+        <view
+          class="chip {{budgetKey === item.key ? 'chip-on' : ''}}"
+          wx:for="{{budgets}}"
+          wx:key="key"
+          data-key="{{item.key}}"
+          bindtap="pickBudget"
+        >{{item.label}}</view>
+      </view>
+    </view>
+
+    <view class="field">
+      <view class="field-label">户型</view>
+      <view class="chips">
+        <view
+          class="chip {{roomKey === item.key ? 'chip-on' : ''}}"
+          wx:for="{{rooms}}"
+          wx:key="key"
+          data-key="{{item.key}}"
+          bindtap="pickRoom"
+        >{{item.label}}</view>
+      </view>
+    </view>
+
+    <view class="field">
+      <view class="field-label">偏好</view>
+      <view class="chips">
+        <view
+          class="chip {{item.on ? 'chip-on' : ''}}"
+          wx:for="{{tags}}"
+          wx:key="value"
+          data-value="{{item.value}}"
+          bindtap="toggleTag"
+        >{{item.label}}</view>
+      </view>
+    </view>
+
+    <view class="field">
+      <view class="field-label">补充描述（可选）</view>
+      <textarea
+        class="query-box"
+        value="{{query}}"
+        placeholder="比如：离地铁近一点，能养猫，最好带阳台"
+        placeholder-class="query-ph"
+        maxlength="120"
+        auto-height
+        bindinput="onQuery"
+      ></textarea>
+    </view>
+
+    <van-button
+      type="primary"
+      block
+      round
+      loading="{{loading}}"
+      loading-text="正在为你挑选…"
+      custom-class="submit-btn"
+      bind:click="submit"
+    >立即智能选房</van-button>
+  </view>
+
+  <view class="hint" wx:if="{{hint}}">{{hint}}</view>
+
+  <view class="intent" wx:if="{{intentText}}">已识别：{{intentText}}</view>
+
+  <block wx:if="{{loading}}">
+    <view class="sk-card" wx:for="{{skeletons}}" wx:key="*this">
+      <view class="sk-cover"></view>
+      <view class="sk-line w60"></view>
+      <view class="sk-line w30"></view>
+      <view class="sk-line"></view>
+    </view>
+  </block>
+
+  <block wx:elif="{{cards.length > 0}}">
+    <view class="result-head">为你推荐 {{total}} 套好房</view>
+    <view
+      class="card"
+      wx:for="{{cards}}"
+      wx:key="id"
+      data-id="{{item.id}}"
+      data-index="{{index}}"
+      bindtap="toHouse"
+    >
+      <view class="cover">
+        <van-icon name="wap-home-o" size="44rpx" color="#B9C6D4" />
+      </view>
+      <view class="card-body">
+        <view class="card-title">{{item.title}}</view>
+        <view class="card-row">
+          <view class="price"><text class="price-sym">¥</text>{{item.price}}<text class="price-unit">/月</text></view>
+          <view class="score">匹配度 {{item.score}}%</view>
+        </view>
+        <view class="card-tags" wx:if="{{item.tags.length}}">
+          <text class="tag" wx:for="{{item.tags}}" wx:for-item="tag" wx:key="*this">命中 · {{tag}}</text>
+        </view>
+        <view class="reason">
+          <text class="reason-label">AI 理由：</text>{{item.text}}<text class="cursor" wx:if="{{!item.done}}">|</text>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <view class="empty" wx:elif="{{searched}}">
+    <van-icon name="search" size="60rpx" color="#9CA3AF" />
+    <view class="empty-text">这组条件暂时没捞到房源，放宽预算或去掉偏好试试</view>
+  </view>
+</view>

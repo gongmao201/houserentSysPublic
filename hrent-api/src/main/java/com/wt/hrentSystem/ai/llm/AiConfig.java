@@ -20,14 +20,12 @@ public class AiConfig {
     public OpenAiCompatibleClient localAiClient(AiProperties properties, ObjectMapper objectMapper) {
         AiProperties.Local local = properties.getLocal();
         return new OpenAiCompatibleClient("local", local.getEndpoint(), "", local.getModel(),
-                local.getTimeoutMs(), local.isEnabled(), false, objectMapper);
+                local.getTimeoutMs(), local.isEnabled(), false, false, objectMapper);
     }
 
     @Bean(name = "deepSeekClient", destroyMethod = "close")
-    public OpenAiCompatibleClient deepSeekClient(AiProperties properties, ObjectMapper objectMapper) {
-        AiProperties.Deepseek deepseek = properties.getDeepseek();
-        return new OpenAiCompatibleClient("deepseek", deepseek.getEndpoint(), deepseek.getApiKey(),
-                deepseek.getModel(), deepseek.getTimeoutMs(), deepseek.isEnabled(), true, objectMapper);
+    public LlmClient deepSeekClient(AiRuntimeSettings runtimeSettings) {
+        return new RuntimeDeepSeekClient(runtimeSettings);
     }
 
     @Bean(name = "aiStreamExecutor", destroyMethod = "shutdown")

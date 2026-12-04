@@ -1,29 +1,129 @@
 import api from '../../../config/api'
 import path from '../../../config/path'
 
+// 站内信中心（设计文档 §4.8）：逾期提醒 / 报修状态变更 / 退租确认
+// 房东（role=1）额外展示待处理的看房申请、租房申请，可直接通过/拒绝
+const TYPE_TEXT = { view: '看房申请', rent: '租房申请' }
+
 Page({
   data: {
     list: [],
-    loading: false
+    loading: true,
+    unread: 0,
+    isLandlord: false,
+    applies: [],
+    applyLoading: false
   },
 
   onShow() {
+    const user = wx.getStorageSync('loginData') || {}
+    const isLandlord = Number(user.role) === 1
+    this.setData({ isLandlord })
+
+    // 自定义 tabBar：同步选中态
+    if (typeof this.getTabBar === 'function' && this.getTabBar()) {
+      this.getTabBar().sync('/pages/userInfo/message/message')
+    }
+
     this.loadList()
+    if (isLandlord) this.loadApplies()
   },
 
   loadList() {
-    if (this.data.loading) return
-    this.setData({ loading: true })
+    if (this.data.loading === true && this.data.list.length) return
     api.post(path.path.findMessage, { pageNo: 1, pageSize: 20 }).then(res => {
       const body = res.data || {}
-      const list = (body.list || []).map(item => Object.assign({}, item, {
+      const rows = body.list || []
+      const list = rows.map(item => Object.assign({}, item, {
         _read: Number(item.state) === 1,
-        _time: this.formatTime(item.createDate)
+        _time: this.formatTime(item.createDate || item.createTime),
+        open: false
       }))
-      this.setData({ list, loading: false })
+      this.setData({
+        list,
+        loading: false,
+        unread: list.filter(row => !row._read).length
+      })
     }).catch(err => {
       console.log(err)
-      this.setData({ list: [], loading: false })
+      this.setData({ list: [], loading: false, unread: 0 })
+    })
+  },
+
+  // 房东：拉取待处理的看房申请与租房申请
+  loadApplies() {
+    this.setData({ applyLoading: true })
+    const viewReq = api.post(path.path.findViewApplyPage + '?pageNo=1&pageSize=20', {}).catch(() => null)
+    const rentReq = api.post(path.path.findRentApplyPage + '?pageNo=1&pageSize=20', {}).catch(() => null)
+    Promise.all([viewReq, rentReq]).then(([view, rent]) => {
+      const pending = (res, type) => {
+        const rows = (res && res.data && res.data.list) || []
+        return rows.filter(item => Number(item.state) === 0).map(item => this.mapApply(item, type))
+      }
+      const applies = pending(view, 'view').concat(pending(rent, 'rent'))
+      applies.sort((a, b) => b._stamp - a._stamp)
+      this.setData({ applies, applyLoading: false })
+    }).catch(err => {
+      console.log(err)
+      this.setData({ applies: [], applyLoading: false })
+    })
+  },
+
+  mapApply(item, type) {
+    const h = item.houseResource || {}
+    const addr = [h.province, h.city, h.county, h.address].filter(Boolean).join('')
+    let time = '待确认'
+    if (type === 'view') {
+      time = item.viewTime || '待确认'
+    } else {
+      const start = (item.startTime || '').slice(0, 10)
+      const end = (item.endTime || '').slice(0, 10)
+      time = start && end ? start + ' 至 ' + end : '未填写'
+    }
+    const created = this.formatTime(item.createDate || item.createTime)
+    return Object.assign({}, item, {
+      _type: type,
+      _typeText: TYPE_TEXT[type],
+      _title: (Number(h.rentType) === 0 ? '整租' : '合租') + ' · ' + (h.houseType || '房源'),
+      _addr: addr || '地址待补充',
+      _time: time,
+      _create: created ? '申请于 ' + created : '',
+      _stamp: this.timeStamp(item.createDate || item.createTime)
+    })
+  },
+
+  // iOS 不认 "2026-12-02 19:45:31"，统一转成 "2026/12/02 19:45:31"
+  timeStamp(value) {
+    if (!value) return 0
+    const str = String(value).replace('T', ' ').replace(/-/g, '/').slice(0, 19)
+    const stamp = new Date(str).getTime()
+    return isNaN(stamp) ? 0 : stamp
+  },
+
+  // 房东审批：state=1 通过，看房拒绝为 3，租房拒绝为 2
+  handleApply(e) {
+    const ds = e.currentTarget.dataset
+    const type = ds.type
+    const id = ds.id
+    const state = Number(ds.state)
+    const action = state === 1 ? '通过' : '拒绝'
+    wx.showModal({
+      title: (TYPE_TEXT[type] || '申请') + '处理',
+      content: '确定' + action + '这条' + (TYPE_TEXT[type] || '申请') + '吗？',
+      success: res => {
+        if (!res.confirm) return
+        const url = type === 'view' ? path.path.saveViewApply : path.path.saveRentApply
+        api.post(url, { id, state }).then(res2 => {
+          if (!(res2.code === '200' || res2.code === 200)) {
+            throw new Error((res2 && res2.message) || '操作失败')
+          }
+          wx.showToast({ title: '已' + action, icon: 'success' })
+          this.loadApplies()
+        }).catch(err => {
+          console.log(err)
+          wx.showToast({ title: (err && err.message) || '操作失败', icon: 'none' })
+        })
+      }
     })
   },
 
@@ -32,46 +132,59 @@ Page({
     return String(value).replace('T', ' ').slice(0, 16)
   },
 
-  openMessage(e) {
+  toggle(e) {
     const index = Number(e.currentTarget.dataset.index)
     const item = this.data.list[index]
     if (!item) return
-    wx.showModal({
-      title: item.title || '消息',
-      content: item.text || '',
-      showCancel: false,
-      confirmText: '知道了'
-    })
-    if (!item._read) {
-      api.post(path.path.changeMessage, { id: item.id, state: 1 }).then(res => {
-        if (!(res.code === '200' || res.code === 200)) return
-        const list = this.data.list.map(row => row.id === item.id
-          ? Object.assign({}, row, { _read: true, state: 1 })
-          : row)
-        this.setData({ list })
-      }).catch(err => console.log(err))
-    }
+    const list = this.data.list.map((row, i) => i === index
+      ? Object.assign({}, row, { open: !row.open })
+      : row)
+    this.setData({ list })
+    if (!item._read) this.markRead(item.id)
   },
 
-  deleteMessage(e) {
+  markRead(id) {
+    api.post(path.path.changeMessage, { id: id, state: 1 }).then(res => {
+      if (!(res.code === '200' || res.code === 200)) return
+      const list = this.data.list.map(row => row.id === id
+        ? Object.assign({}, row, { _read: true, state: 1 })
+        : row)
+      this.setData({
+        list,
+        unread: list.filter(row => !row._read).length
+      })
+    }).catch(err => console.log(err))
+  },
+
+  remove(e) {
     const id = e.currentTarget.dataset.id
+    const self = this
     wx.showModal({
       title: '删除消息',
-      content: '确定删除这条消息吗？',
-      success: res => {
+      content: '这条消息删除后不找回',
+      confirmText: '删除',
+      confirmColor: '#EF4444',
+      success(res) {
         if (!res.confirm) return
-        api.remove('message/delete?id=' + id).then(res => {
-          if (!(res.code === '200' || res.code === 200)) {
-            throw new Error((res && res.message) || '删除失败')
+        api.remove('message/delete?id=' + id).then(res2 => {
+          if (!(res2.code === '200' || res2.code === 200)) {
+            throw new Error((res2 && res2.message) || '删除失败')
           }
-          const list = this.data.list.filter(row => row.id !== id)
-          this.setData({ list })
+          const list = self.data.list.filter(row => row.id !== id)
+          self.setData({
+            list,
+            unread: list.filter(row => !row._read).length
+          })
           wx.showToast({ title: '已删除', icon: 'success' })
         }).catch(err => {
           console.log(err)
-          wx.showToast({ title: (err && err.message) || '删除失败', icon: 'none' })
+          wx.showToast({ title: '删除失败', icon: 'none' })
         })
       }
     })
+  },
+
+  toApplyManage() {
+    wx.navigateTo({ url: '/pages/apply/apply' })
   }
 })

@@ -65,8 +65,8 @@ mybatis:
   mapper-locations: classpath:mapper/*/*.xml
   type-aliases-package: com.wt.hrentSystem.**.entity
   configuration:
-    # 控制台打印 SQL 日志（原文件此处为非法键 log-impl=org，导致配置绑定失败）
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    # SQL 日志走 slf4j，级别由 logging.level 控制；原 StdOutImpl 会把 SQL 直接打到控制台
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
     # 下划线自动映射为驼峰
     map-underscore-to-camel-case: true
 
@@ -79,8 +79,8 @@ logging:
     com:
       wt:
         hrentSystem:
-          common: debug
-          hrent: debug
+          common: info
+          hrent: info
 server:
   port: ${HRENT_PORT:8888}
   servlet:
@@ -103,11 +103,26 @@ file:
 
 #JWT令牌配置（TOKEN_SECRET 优先，向后兼容旧变量 JWT_SECRET）
 #双验期：老 token 用 LEGACY 密钥兜底验签，过期后仍可宽限 legacy-grace-days 天
+#require-secret：true 或 prod profile 下，密钥为空/占位符直接启动失败（docs/46 P0-3）
 token:
   secret: ${TOKEN_SECRET:${JWT_SECRET:}}
   expire-days: 7
   legacy-secret: ${TOKEN_LEGACY_SECRET:}
   legacy-grace-days: ${TOKEN_LEGACY_GRACE_DAYS:7}
+  require-secret: ${TOKEN_REQUIRE_SECRET:false}
+
+#CORS：逗号分隔的完整来源（协议+域名+端口），禁止用 * 同时开 credentials
+hrent:
+  cors:
+    allowed-origins: ${HRENT_CORS_ORIGINS:http://localhost:8080,http://127.0.0.1:8080}
+
+#存量接口鉴权（docs/46 P0-1）
+#  shadow=true 只记日志不阻断，用于上线前灰度；enforce-reads=false 时仅写接口强制 600
+legacy:
+  auth:
+    enabled: ${LEGACY_AUTH_ENABLED:true}
+    shadow: ${LEGACY_AUTH_SHADOW:false}
+    enforce-reads: ${LEGACY_AUTH_ENFORCE_READS:true}
 
 #账单定时任务（Asia/Shanghai）
 #  月结：每月 1 日 00:05 为生效租约生成当月账单（唯一键防重）
@@ -123,10 +138,11 @@ bill:
 
 #AI 三级自动降级（docs/00 §3.1.0 D18）
 #  ① local：云托管 → 花生壳(vicp.fun) → 本机 Ollama，3s
-#  ② deepseek：OpenAI 兼容，8s，需 DEEPSEEK_API_KEY
+#  ② deepseek：OpenAI 兼容，8s，需 DEEPSEEK_API_KEY；默认 deepseek-flash（deepseek-chat 已于 2026-07-24 下线）
 #  ③ rule：零外部依赖，永远可用（模型全挂仍返回 200）
+#成本护栏：thinking 必须显式 disabled；单任务 max_tokens≤512；日预算/用户预算超限直接规则降级。
 ai:
-  mode: ${AI_MODE:auto}
+  mode: ${AI_MODE:deepseek}
   local:
     enabled: ${AI_LOCAL_ENABLED:true}
     endpoint: "${AI_LOCAL_ENDPOINT:}"
@@ -137,7 +153,28 @@ ai:
     endpoint: "${AI_DEEPSEEK_ENDPOINT:https://api.deepseek.com/v1/chat/completions}"
     api-key: "${DEEPSEEK_API_KEY:}"
     timeout-ms: ${AI_DEEPSEEK_TIMEOUT_MS:8000}
-    model: "${AI_DEEPSEEK_MODEL:deepseek-chat}"
+    model: "${AI_DEEPSEEK_MODEL:deepseek-flash}"
+    # DeepSeek 思考模式默认开启，必须显式关闭，否则输出 token 不可控
+    thinking-disabled: ${AI_DEEPSEEK_THINKING_DISABLED:true}
+  budget:
+    daily-tokens: ${AI_DAILY_TOKEN_BUDGET:200000}
+    user-daily-tokens: ${AI_USER_DAILY_TOKEN_BUDGET:20000}
+  cache:
+    enabled: ${AI_CACHE_ENABLED:true}
+    ttl-seconds: ${AI_CACHE_TTL_SECONDS:600}
+
+# 支付：本期只保留 Provider 抽象与 Mock 实现；真实微信支付/电子签未配置时返回明确错误，不伪造成功。
+# 生产必须设置 PAYMENT_MOCK_ENABLED=false。
+payment:
+  mock:
+    enabled: ${PAYMENT_MOCK_ENABLED:true}
+    secret: "${PAYMENT_MOCK_SECRET:dev-mock-secret-change-me}"
+    expire-seconds: ${PAYMENT_MOCK_EXPIRE_SECONDS:900}
+  wechat:
+    enabled: ${PAYMENT_WECHAT_ENABLED:false}
+    mch-id: "${WECHAT_PAY_MCH_ID:}"
+    api-v3-key: "${WECHAT_PAY_API_V3_KEY:}"
+    notify-url: "${WECHAT_PAY_NOTIFY_URL:}"
 
 #微信小程序配置（未配置时微信登录接口返回明确错误，不会伪造登录）
 #必须带空默认值：${WECHAT_APP_ID} 在环境变量缺失时会让 Spring 启动直接失败
@@ -146,15 +183,16 @@ wechat:
   app-secret: ${WECHAT_APP_SECRET:}
 
 #OpenAPI 3（springdoc）：全量 spec 出口
+#  生产默认关闭（SPRINGDOC_ENABLED 未设置 → 404）；本地调试显式设 true
 #  /hrent/v3/api-docs         JSON
 #  /hrent/v3/api-docs.yaml    YAML
 #  /hrent/swagger-ui.html     可视化调试
 springdoc:
   api-docs:
-    enabled: true
+    enabled: ${SPRINGDOC_ENABLED:false}
     path: /v3/api-docs
   swagger-ui:
-    enabled: true
+    enabled: ${SPRINGDOC_ENABLED:false}
     path: /swagger-ui.html
     operations-sorter: alpha
     tags-sorter: alpha
@@ -163,20 +201,26 @@ springdoc:
 
 # =====================================================================
 # 监控（Actuator + Micrometer Prometheus）
-#   健康：GET /hrent/actuator/health          存活/就绪（liveness/readiness）
-#   指标：GET /hrent/actuator/prometheus      Prometheus 抓取口
-#   指标：GET /hrent/actuator/metrics         调试用，按名字查单项
-# 抓取与告警：deploy/prometheus/prometheus.yml、deploy/prometheus/alerts.yml
+#   独立内网端口：默认 127.0.0.1:9090，不对公网暴露（公网仅 nginx 403）
+#   健康：GET http://127.0.0.1:9090/actuator/health
+#   指标：GET http://127.0.0.1:9090/actuator/prometheus
+#   抓取与告警：deploy/prometheus/prometheus.yml、deploy/prometheus/alerts.yml
+#   如需容器/跨机抓取，改 MANAGEMENT_ADDRESS=0.0.0.0 并用防火墙限制来源
 # =====================================================================
 management:
+  server:
+    port: ${MANAGEMENT_PORT:9090}
+    address: ${MANAGEMENT_ADDRESS:127.0.0.1}
   endpoints:
     web:
       base-path: /actuator
       exposure:
+        # prometheus 只在管理端口开放；只读指标，不暴露 env/heapdump 等高敏端点
         include: health,info,prometheus,metrics
   endpoint:
     health:
-      show-details: always
+      # 公网/半公开环境不返回数据库、磁盘等组件细节
+      show-details: never
       probes:
         enabled: true
   # Redis 在本项目是可降级的增强能力（吊销名单/缓存），未部署 Redis 时业务照常跑，
@@ -186,7 +230,7 @@ management:
       enabled: false
   info:
     env:
-      enabled: true
+      enabled: false
   metrics:
     tags:
       application: hrent-api

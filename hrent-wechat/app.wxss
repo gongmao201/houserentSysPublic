@@ -1,4 +1,5 @@
 /**app.wxss**/
+@import "styles/tokens.wxss";
 @import "weui.wxss";
 .container {
   height: 100%;

@@ -11,99 +11,149 @@
     <div class="filter-card">
       <el-form :inline="true" :model="searchHouse" class="searchHouse" size="small">
         <el-form-item label="状态">
-          <el-select v-model="searchHouse.state" placeholder="全部状态" clearable>
+          <el-select v-model="searchHouse.state" placeholder="全部状态" clearable @change="onFilterChange">
             <el-option label="审核中" :value="0"></el-option>
             <el-option label="已发布" :value="1"></el-option>
             <el-option label="已出租" :value="2"></el-option>
           </el-select>
         </el-form-item>
-        <el-form-item label="检索条件">
-          <el-input v-model="searchHouse.condition" clearable placeholder="地址或房源编号"></el-input>
+        <el-form-item label="户型">
+          <el-select v-model="searchHouse.houseType" placeholder="全部户型" clearable @change="onFilterChange">
+            <el-option v-for="item in houseTypeList" :key="item.value" :label="item.label" :value="item.value"></el-option>
+          </el-select>
         </el-form-item>
-        <el-button type="primary" size="small" icon="el-icon-search" @click="findHousePage">搜索</el-button>
-        <el-button size="small" icon="el-icon-refresh" @click="resetSearch">重置</el-button>
+        <el-form-item label="检索条件">
+          <el-input v-model="searchHouse.condition" clearable placeholder="地址或房源编号" @keyup.enter.native="findHousePage"></el-input>
+        </el-form-item>
+        <!-- 按钮放进 form-item：否则 flex 行里它会和带 margin-bottom 的 form-item 错开基线 -->
+        <el-form-item class="filter-actions">
+          <el-button type="primary" size="small" icon="el-icon-search" @click="findHousePage">搜索</el-button>
+          <el-button size="small" icon="el-icon-refresh" @click="resetSearch">重置</el-button>
+        </el-form-item>
       </el-form>
     </div>
 
     <div class="table-card">
-      <el-table
-        :data="houseList"
-        :header-cell-style="{
-          'background-color': '#F4F7FB',
-          'height': '3.2vw',
-          'padding': '0',
-          'border': 'none',
-          'font-size': '0.7vw',
-          'color': '#667085',
-          'font-weight': '600'
-        }"
-        height="600"
-        :row-class-name="tableRowClassName"
-        style="width: 100%; overflow: scroll; overflow-x: hidden !important;"
+      <ListState
+        :loading="loading"
+        :error="loadErr"
+        :empty="!loading && !loadErr && houseList.length === 0"
+        empty-text="无匹配房源"
+        @retry="findHousePage"
       >
-        <el-table-column type="index" label="序号" width="60"></el-table-column>
-        <el-table-column label="封面" width="84">
-          <template v-slot="scope">
-            <el-image
-              v-if="scope.row.picList && scope.row.picList.length"
-              :src="picUrl(scope.row.picList[0].url)"
-              fit="cover"
-              class="table-cover"
-            ></el-image>
-            <div v-else class="table-cover table-cover-empty">
-              <i class="el-icon-picture-outline"></i>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column prop="id" label="房源编号" width="180px" show-overflow-tooltip sortable></el-table-column>
-        <el-table-column label="所在地区">
-          <template v-slot="scope">
-            {{ scope.row.province + scope.row.city + scope.row.county }}
-          </template>
-        </el-table-column>
-        <el-table-column prop="address" label="详细地址" show-overflow-tooltip></el-table-column>
-        <el-table-column prop="money" label="租金(元/月)" sortable></el-table-column>
-        <el-table-column prop="area" label="面积(㎡)" sortable></el-table-column>
-        <el-table-column prop="houseTypeStr" label="户型"></el-table-column>
-        <el-table-column prop="floor" label="楼层" sortable></el-table-column>
-        <el-table-column label="标签" width="170">
-          <template v-slot="scope">
-            <el-tag
-              v-for="tag in (scope.row.tagList || [])"
-              :key="tag.id"
-              size="mini"
-              :color="tag.rgb"
-              style="margin: 2px 2px 0 0; color: #fff; border: none"
-            >{{ tag.name }}</el-tag>
-            <span v-if="!scope.row.tagList || !scope.row.tagList.length" class="tag-empty">无</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="出租类型">
-          <template v-slot="scope">
-            {{ scope.row.rentType == 0 ? "整租" : "合租" }}
-          </template>
-        </el-table-column>
-        <el-table-column prop="state" label="状态" sortable>
-          <template v-slot="scope">
-            <el-tag v-if="scope.row.state == 0" type="warning">审核中</el-tag>
-            <el-tag v-if="scope.row.state == 1" type="success">已发布</el-tag>
-            <el-tag v-if="scope.row.state == 2" type="info">已出租</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="房东">
-          <template v-slot="scope">
-            {{ scope.row.createBy == null ? "" : scope.row.createBy.name }}
-          </template>
-        </el-table-column>
-        <el-table-column prop="createDate" label="创建时间" sortable></el-table-column>
-        <el-table-column label="操作" width="210px">
-          <template v-slot="scope">
-            <el-button size="mini" type="success" v-if="scope.row.state == 0" @click="adoptHouse(scope.row)">通过审核</el-button>
-            <el-button size="mini" type="primary" icon="el-icon-edit" @click="edit(scope.row)"></el-button>
-            <el-button size="mini" type="warning" icon="el-icon-delete" @click="deleteHouse(scope.row.id)"></el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+        <template slot="empty-action">
+          <el-button size="small" @click="resetSearch">清空筛选条件</el-button>
+        </template>
+        <el-table
+          :data="houseList"
+          :row-class-name="tableRowClassName"
+          style="width: 100%"
+        >
+          <el-table-column type="index" label="#" width="50" :index="i => (housePage.pageNo - 1) * housePage.pageSize + i + 1"></el-table-column>
+          <el-table-column label="封面" width="76">
+            <template v-slot="scope">
+              <el-image
+                v-if="scope.row.picList && scope.row.picList.length"
+                :src="picUrl(scope.row.picList[0].url)"
+                fit="cover"
+                class="table-cover"
+              ></el-image>
+              <div v-else class="table-cover table-cover-empty">
+                <i class="el-icon-picture-outline"></i>
+              </div>
+            </template>
+          </el-table-column>
+          <!-- 编号/地区/房东/创建时间并入「房源」列三行：
+               10 列并排必然横向滚动，信息一条不删，只重排 -->
+          <el-table-column prop="createDate" label="房源" min-width="220" sortable>
+            <template v-slot="scope">
+              <div class="cell-main" :title="scope.row.address">{{ scope.row.address }}</div>
+              <div class="cell-sub">{{ scope.row.province }}{{ scope.row.city }}{{ scope.row.county }}</div>
+              <div class="cell-sub">
+                <span class="cell-id">{{ scope.row.id }}</span> ·
+                {{ ownerName(scope.row) }} · {{ scope.row.createDate }}
+              </div>
+            </template>
+          </el-table-column>
+          <!-- 户型/面积/楼层/出租类型并入「规格」列两行 -->
+          <el-table-column prop="area" label="规格" width="104" sortable>
+            <template v-slot="scope">
+              <div>{{ scope.row.houseTypeStr }}</div>
+              <div class="cell-sub">
+                {{ scope.row.area == null ? "—" : scope.row.area + "㎡" }} ·
+                {{ scope.row.floor == null ? "—" : scope.row.floor + "层" }} ·
+                {{ scope.row.rentType == 0 ? "整租" : "合租" }}
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column prop="money" label="租金(元)" width="88" sortable align="right">
+            <template v-slot="scope"><span class="tabular-nums">{{ scope.row.money }}</span></template>
+          </el-table-column>
+          <el-table-column label="评分" width="110">
+            <template v-slot="scope">
+              <RatingBadge :house-id="scope.row.id"></RatingBadge>
+            </template>
+          </el-table-column>
+          <el-table-column label="标签" width="110">
+            <template v-slot="scope">
+              <el-tag
+                v-for="tag in (scope.row.tagList || [])"
+                :key="tag.id"
+                size="mini"
+                :color="tag.rgb"
+                class="tag-colored"
+              >{{ tag.name }}</el-tag>
+              <span v-if="!scope.row.tagList || !scope.row.tagList.length" class="tag-empty">无</span>
+            </template>
+          </el-table-column>
+          <el-table-column prop="state" label="状态" width="84" sortable>
+            <template v-slot="scope">
+              <el-tag v-if="scope.row.state == 0" type="warning">审核中</el-tag>
+              <el-tag v-if="scope.row.state == 1" type="success">已发布</el-tag>
+              <el-tag v-if="scope.row.state == 2" type="info">已出租</el-tag>
+            </template>
+          </el-table-column>
+          <!-- 操作列固定右侧 + 图标化：1280 宽度下四类操作全部可见，不需要横向滚动 -->
+          <el-table-column label="操作" width="146">
+            <template v-slot="scope">
+              <div class="op-cell">
+                <el-button
+                  class="op-btn"
+                  size="mini"
+                  icon="el-icon-view"
+                  title="详情"
+                  @click="openDetail(scope.row)"
+                ></el-button>
+                <el-button
+                  v-if="scope.row.state == 0"
+                  class="op-btn"
+                  size="mini"
+                  type="success"
+                  icon="el-icon-check"
+                  title="通过审核"
+                  @click="adoptHouse(scope.row)"
+                ></el-button>
+                <el-button
+                  class="op-btn"
+                  size="mini"
+                  type="primary"
+                  icon="el-icon-edit"
+                  title="编辑"
+                  @click="edit(scope.row)"
+                ></el-button>
+                <el-button
+                  class="op-btn"
+                  size="mini"
+                  type="danger"
+                  icon="el-icon-delete"
+                  title="删除"
+                  @click="deleteHouse(scope.row.id)"
+                ></el-button>
+              </div>
+            </template>
+          </el-table-column>
+        </el-table>
+      </ListState>
       <el-pagination
         @size-change="sizeChange"
         @current-change="currentChange"
@@ -115,6 +165,9 @@
         :total="housePage.count"
       ></el-pagination>
     </div>
+
+    <!-- 房源详情抽屉（560px）：数据取列表行 + v2 评分，不新增后端接口 -->
+    <HouseDetailDrawer :visible.sync="detailVisible" :house="detailHouse" @edit="editFromDrawer"></HouseDetailDrawer>
 
     <el-dialog
       :visible.sync="houseDialogVisible"
@@ -196,6 +249,7 @@
             <div class="location-copy">
               <strong>已选中房源位置</strong>
               <span>{{ locationText }}</span>
+              <span class="location-coords">{{ locationCoords }}</span>
             </div>
             <el-button type="text" @click="openMapPicker">重新选点</el-button>
           </div>
@@ -360,21 +414,52 @@
       @closed="destroyMap"
     >
       <div class="map-toolbar">
-        <div class="map-tip"><i class="el-icon-pointer"></i> 点击地图任意位置，自动解析地址并回填省市区</div>
-        <el-button size="small" icon="el-icon-my-location" :loading="mapResolving" @click="locateCurrent">定位我附近</el-button>
+        <div class="map-search">
+          <el-input
+            v-model="mapKeyword"
+            size="small"
+            clearable
+            :disabled="!mapKeyReady"
+            prefix-icon="el-icon-search"
+            placeholder="搜索小区 / 街道 / 地标，回车定位"
+            @focus="markMapInteracted"
+            @input="markMapInteracted"
+            @keyup.enter.native="searchPlace(false)"
+            @clear="mapSuggestions = []"
+          >
+            <el-button slot="append" icon="el-icon-search" :loading="mapSearching" :disabled="!mapKeyReady" @click="searchPlace(false)"></el-button>
+          </el-input>
+          <ul v-if="mapSuggestions.length" class="map-suggest">
+            <li v-for="(s, i) in mapSuggestions" :key="s.id || i" @click="pickSuggestion(s)">
+              <div class="map-suggest__title">{{ s.title }}</div>
+              <div class="map-suggest__addr">{{ s.address || (s.ad_info && (s.ad_info.city || s.ad_info.province)) || '' }}</div>
+            </li>
+          </ul>
+        </div>
+        <el-button size="small" icon="el-icon-my-location" :loading="mapLocating" :disabled="!mapKeyReady" @click="locateCurrent">定位我附近</el-button>
       </div>
+      <div v-if="!mapKeyReady" class="map-inline-error">
+        <i class="el-icon-warning-outline"></i>
+        <span>未读取到腾讯地图 Key。请在项目根目录 `.env` 配置 `VUE_APP_QQMAP_KEY` 后重新构建。</span>
+      </div>
+      <div v-else-if="mapError" class="map-inline-error">
+        <i class="el-icon-warning-outline"></i>
+        <span>{{ mapError }}</span>
+        <el-button type="text" @click="retryInitMap">重试</el-button>
+      </div>
+      <div class="map-tip"><i class="el-icon-pointer"></i> 点击地图选点不会移动当前视野；搜索结果和“定位我附近”会自动放大到 17 级</div>
       <div id="house-map" class="house-map" v-loading="mapLoading" element-loading-text="地图加载中..."></div>
-      <div v-if="mapPick.latitude" class="map-result">
+      <div v-if="mapPick.latitude != null && mapPick.longitude != null" class="map-result">
         <div class="map-result-icon"><i class="el-icon-location"></i></div>
         <div class="map-result-main">
           <strong>{{ mapResolving ? '正在解析地址...' : (mapPick.address || '已选中该位置') }}</strong>
-          <span>{{ mapPick.longitude }}, {{ mapPick.latitude }}</span>
+          <span>{{ mapPick.longitude }}, {{ mapPick.latitude }}<template v-if="mapSourceLabel"> · {{ mapSourceLabel }}</template></span>
         </div>
       </div>
-      <div v-else class="map-empty-tip">还没有选择位置，请在地图上点击一个点。</div>
+      <div v-else class="map-empty-tip">还没有选择位置，请在地图上点击一个点，或点“定位我附近”。</div>
       <div slot="footer" class="dialog-footer">
         <el-button size="small" @click="mapDialogVisible = false">取 消</el-button>
-        <el-button size="small" type="primary" :disabled="!mapPick.latitude" @click="confirmMapPick">使用这个位置</el-button>
+        <el-button size="small" type="primary" :disabled="mapPick.latitude == null || mapPick.longitude == null" @click="confirmMapPick">使用这个位置</el-button>
       </div>
     </el-dialog>
   </div>
@@ -385,6 +470,14 @@ import axios from "axios";
 import chinaArea from "../../assets/china-area.json";
 import { base } from "../../config";
 import { applyLocalPage } from "../../utils/page";
+import ListState from "../../components/ListState";
+import RatingBadge from "../../components/RatingBadge";
+// 详情抽屉含雷达图（ECharts），单独分包，不进首屏
+const HouseDetailDrawer = resolve => {
+  require.ensure(["../../components/HouseDetailDrawer"], () => {
+    resolve(require("../../components/HouseDetailDrawer"));
+  });
+};
 
 function emptyHouse() {
   return {
@@ -443,14 +536,34 @@ function findAreaOption(options, name) {
   return null;
 }
 
+/**
+ * 把「编码或名称」统一成名称（腾讯地图 suggestion 的 region 只认城市名）：
+ * 先在当前层级找，再往下一层找（省 → 市）。
+ */
+function areaName(options, value) {
+  const hit = findAreaOption(options, value);
+  if (hit) return hit.label;
+  for (let i = 0; i < (options || []).length; i++) {
+    const child = findAreaOption(options[i].children || [], value);
+    if (child) return child.label;
+  }
+  return "";
+}
+
 export default {
   name: "HouseManage",
+  components: { ListState, RatingBadge, HouseDetailDrawer },
   data() {
     return {
       searchHouse: {
         state: null,
+        houseType: null,
         condition: ""
       },
+      loading: false,
+      loadErr: null,
+      detailVisible: false,
+      detailHouse: null,
       housePage: {
         count: 0,
         pageSize: 10,
@@ -479,6 +592,16 @@ export default {
       mapDialogVisible: false,
       mapLoading: false,
       mapResolving: false,
+      mapLocating: false,
+      mapGeocodeSeq: 0,
+      mapLocateSeq: 0,
+      mapAutoCenterSeq: 0,
+      mapUserInteracted: false,
+      mapError: "",
+      mapSource: "",
+      mapKeyword: "",
+      mapSuggestions: [],
+      mapSearching: false,
       mapScriptPromise: null,
       mapInstance: null,
       mapMarker: null,
@@ -490,25 +613,50 @@ export default {
       return !!(this.houseEdit.latitude && this.houseEdit.longitude);
     },
     /**
-     * 关键字过滤放在前端：后端 HouseResourceDao 的 condition 只匹配 a.create_by（房东 id），
-     * 用地址/房源编号去搜永远为空。后端 findPage 本来就返回全量，本地过滤等价且符合输入框语义。
+     * 关键字在前端过滤：后端 HouseResourceDao 的 condition 原本只匹配 create_by（房东 id），
+     * 已在 SQL 里改成 address/id 模糊匹配；这里仍保留本地过滤，是为了输入即筛、不发请求。
      */
     filteredRows() {
       const kw = String(this.searchHouse.condition || "").trim().toLowerCase();
-      if (!kw) {
-        return this.allRows;
-      }
-      return this.allRows.filter(row =>
-        [row.id, row.address, row.province, row.city, row.county]
-          .some(value => String(value || "").toLowerCase().indexOf(kw) >= 0)
-      );
+      const houseType = this.searchHouse.houseType;
+      return this.allRows.filter(row => {
+        if (houseType !== null && houseType !== undefined && houseType !== "") {
+          if (String(row.houseType) !== String(houseType)) {
+            return false;
+          }
+        }
+        if (!kw) {
+          return true;
+        }
+        return [row.id, row.address, row.province, row.city, row.county]
+          .some(value => String(value || "").toLowerCase().indexOf(kw) >= 0);
+      });
     },
     locationText() {
       if (!this.hasLocation) return "";
       const region = [this.houseEdit.province, this.houseEdit.city, this.houseEdit.county]
         .filter(Boolean)
         .join(" ");
-      return region || `${this.houseEdit.longitude}, ${this.houseEdit.latitude}`;
+      const address = String(this.houseEdit.address || "").trim();
+      return [region, address].filter(Boolean).join(" · ") || "已选坐标";
+    },
+    locationCoords() {
+      if (!this.hasLocation) return "";
+      return `${Number(this.houseEdit.longitude).toFixed(6)}, ${Number(this.houseEdit.latitude).toFixed(6)}`;
+    },
+    mapKeyReady() {
+      const key = String(base.key || "").trim();
+      return !!key && key.indexOf("<YOUR_QQMAP_KEY>") !== 0;
+    },
+    mapSourceLabel() {
+      const labels = {
+        browser: "浏览器定位",
+        ip: "网络定位",
+        search: "搜索结果",
+        map: "地图选点",
+        saved: "已保存位置"
+      };
+      return labels[this.mapSource] || "";
     }
   },
   methods: {
@@ -529,7 +677,12 @@ export default {
       return rowIndex % 2 === 0 ? "warning-row" : "warning-col";
     },
     resetSearch() {
-      this.searchHouse = { state: null, condition: "" };
+      this.searchHouse = { state: null, houseType: null, condition: "" };
+      this.housePage.pageNo = 1;
+      this.findHousePage();
+    },
+    /**下拉筛选变化：回到第 1 页重新拉取（状态是服务端筛选，户型是本地筛选） */
+    onFilterChange() {
       this.housePage.pageNo = 1;
       this.findHousePage();
     },
@@ -542,7 +695,9 @@ export default {
       if (this.searchHouse.state != null) {
         params["state"] = this.searchHouse.state;
       }
-      this.$network
+      this.loading = true;
+      this.loadErr = null;
+      return this.$network
         .findHousePageJson(params)
         .then(res => {
           if (res.data.code == "200") {
@@ -550,11 +705,47 @@ export default {
             this.allRows = (res.data.data && res.data.data.list) || [];
             this.housePage.pageNo = 1;
             this.applyPage();
+          } else {
+            this.loadErr = new Error(res.data.message || "房源列表获取失败");
           }
         })
         .catch(err => {
           console.log(err);
+          this.loadErr = err || new Error("房源列表获取失败");
+        })
+        .then(() => {
+          this.loading = false;
         });
+    },
+    /**房东名兜底：存量行里 createBy 可能为 null */
+    ownerName(row) {
+      return row && row.createBy && row.createBy.name ? row.createBy.name : "—";
+    },
+    /**打开 560px 详情抽屉：行数据已含全部存量字段，评分由抽屉内按需拉取 */
+    openDetail(row) {
+      this.detailHouse = row;
+      this.detailVisible = true;
+    },
+    /**
+     * AI 推荐卡片点击跳转过来时带 ?houseId=：列表加载完成后自动打开对应房源的详情抽屉。
+     * findPage 返回全量行，这里直接按 id 定位，不再额外请求详情接口。
+     */
+    openFromQuery() {
+      const houseId = this.$route.query && this.$route.query.houseId;
+      if (!houseId) {
+        return;
+      }
+      const row = this.allRows.filter(item => String(item.id) === String(houseId))[0];
+      if (row) {
+        this.openDetail(row);
+        return;
+      }
+      this.$message.warning("未在房源列表中找到该房源（可能已删除或不在当前筛选范围内）");
+    },
+    /**抽屉内「编辑房源」：复用存量编辑弹窗 */
+    editFromDrawer(row) {
+      this.detailVisible = false;
+      this.edit(row);
     },
     addHouse() {
       this.houseEdit = emptyHouse();
@@ -623,6 +814,16 @@ export default {
       this.countyOptions = city ? city.children || [] : [];
     },
     openMapPicker() {
+      this.mapSuggestions = [];
+      this.mapKeyword = "";
+      this.mapError = "";
+      this.mapGeocodeSeq += 1;
+      this.mapLocateSeq += 1;
+      this.mapAutoCenterSeq += 1;
+      this.mapUserInteracted = false;
+      this.mapResolving = false;
+      this.mapLocating = false;
+      this.mapSource = this.houseEdit.latitude != null && this.houseEdit.longitude != null ? "saved" : "";
       this.mapPick = {
         latitude: this.houseEdit.latitude == null ? null : Number(this.houseEdit.latitude),
         longitude: this.houseEdit.longitude == null ? null : Number(this.houseEdit.longitude),
@@ -634,41 +835,77 @@ export default {
       this.mapDialogVisible = true;
     },
     loadMapScript() {
-      if (window.TMap) return Promise.resolve();
+      if (!this.mapKeyReady) {
+        return Promise.reject(new Error("未配置腾讯地图 Key"));
+      }
+      if (window.TMap && window.__TMapKey === base.key) return Promise.resolve();
       if (this.mapScriptPromise) return this.mapScriptPromise;
       this.mapScriptPromise = new Promise((resolve, reject) => {
+        let settled = false;
+        let timer = null;
+        const finish = err => {
+          if (settled) return;
+          settled = true;
+          if (timer) clearTimeout(timer);
+          if (err) {
+            // 失败的 Promise 不能缓存，否则用户点“重试”永远拿到同一个失败结果
+            this.mapScriptPromise = null;
+            reject(err);
+            return;
+          }
+          window.__TMapKey = base.key;
+          resolve();
+        };
+        const bind = script => {
+          script.addEventListener("load", () => finish());
+          script.addEventListener("error", () => finish(new Error("地图脚本加载失败，请检查 Key 与域名白名单")));
+        };
+        timer = setTimeout(() => finish(new Error("地图脚本加载超时，请检查网络")), 15000);
+
         const existing = document.getElementById("tencent-map-script");
         if (existing) {
           if (window.TMap) {
-            resolve();
+            finish();
             return;
           }
-          existing.addEventListener("load", resolve);
-          existing.addEventListener("error", () => reject(new Error("地图脚本加载失败")));
+          bind(existing);
           return;
         }
         const script = document.createElement("script");
         script.id = "tencent-map-script";
+        script.async = true;
         script.src = "https://map.qq.com/api/gljs?v=1.exp&key=" + encodeURIComponent(base.key);
-        script.onload = resolve;
-        script.onerror = () => reject(new Error("地图脚本加载失败"));
+        bind(script);
         document.head.appendChild(script);
       });
       return this.mapScriptPromise;
     },
     initMap() {
+      this.mapError = "";
+      if (!this.mapKeyReady) {
+        this.mapLoading = false;
+        return;
+      }
+      if (!this.mapDialogVisible) {
+        this.mapLoading = false;
+        return;
+      }
       this.mapLoading = true;
       this.loadMapScript()
         .then(() => {
+          if (!this.mapDialogVisible) return;
           const TMap = window.TMap;
           const container = document.getElementById("house-map");
-          if (!TMap || !container) return;
-          const lat = this.mapPick.latitude == null ? 23.1291 : Number(this.mapPick.latitude);
-          const lng = this.mapPick.longitude == null ? 113.2644 : Number(this.mapPick.longitude);
+          if (!TMap) throw new Error("地图脚本未初始化，请稍后重试");
+          if (!container) throw new Error("地图容器未就绪，请重新打开弹窗");
+          const hasPick = this.mapPick.latitude != null && this.mapPick.longitude != null;
+          const lat = hasPick ? Number(this.mapPick.latitude) : 23.1291;
+          const lng = hasPick ? Number(this.mapPick.longitude) : 113.2644;
           if (!this.mapInstance) {
             this.mapInstance = new TMap.Map(container, {
               center: new TMap.LatLng(lat, lng),
-              zoom: 15,
+              // 已有坐标直接放到 17 级（街道/楼栋级），没有坐标先给 12 级看城市轮廓
+              zoom: hasPick ? 17 : 12,
               viewMode: "2D"
             });
             this.mapMarker = new TMap.MultiMarker({
@@ -687,30 +924,103 @@ export default {
             this.mapInstance.on("click", this.handleMapClick);
           } else {
             this.mapInstance.setCenter(new TMap.LatLng(lat, lng));
+            if (hasPick && typeof this.mapInstance.setZoom === "function") {
+              this.mapInstance.setZoom(17);
+            }
           }
-          if (this.mapPick.latitude != null) {
+          if (this.mapInstance && typeof this.mapInstance.resize === "function") {
+            this.mapInstance.resize();
+          }
+          if (hasPick) {
             this.setMapMarker(Number(this.mapPick.latitude), Number(this.mapPick.longitude));
+          } else if ((this.houseEdit.address || "").trim()) {
+            // 已经填了详细地址但没有坐标：打开就用它搜一次并自动落点，省掉手动找位置
+            this.mapKeyword = this.houseEdit.address;
+            this.searchPlace(true);
+          } else {
+            // 新发布且还没填地址：先用网络位置把地图移到用户所在城市，不自动落点
+            this.centerByIp();
           }
         })
         .catch(err => {
           console.error(err);
-          this.$message.error("地图加载失败，请检查网络或腾讯地图 Key 配置");
+          this.mapError = (err && err.message) || "地图加载失败，请检查网络或腾讯地图 Key 配置";
+          this.$message.error(this.mapError);
         })
         .then(() => {
           this.mapLoading = false;
+        });
+    },
+    retryInitMap() {
+      this.mapError = "";
+      if (this.mapInstance) {
+        try {
+          this.mapInstance.destroy();
+        } catch (e) {
+          console.warn(e);
+        }
+      }
+      this.mapInstance = null;
+      this.mapMarker = null;
+      this.mapScriptPromise = null;
+      const existing = document.getElementById("tencent-map-script");
+      if (existing && existing.parentNode) {
+        existing.parentNode.removeChild(existing);
+      }
+      this.initMap();
+    },
+    markMapInteracted() {
+      this.mapUserInteracted = true;
+      // 用户一操作就作废仍在路上的“自动居中”和“浏览器定位”，避免回包后把地图拽走
+      this.mapAutoCenterSeq += 1;
+      this.mapLocateSeq += 1;
+    },
+    centerMapOn(lat, lng, zoom) {
+      if (!this.mapInstance || !window.TMap) return;
+      this.mapInstance.setCenter(new window.TMap.LatLng(lat, lng));
+      if (zoom && typeof this.mapInstance.setZoom === "function") {
+        this.mapInstance.setZoom(zoom);
+      }
+    },
+    centerByIp() {
+      const seq = ++this.mapAutoCenterSeq;
+      this.locateByIp()
+        .then(loc => {
+          if (seq !== this.mapAutoCenterSeq) return;
+          if (this.mapUserInteracted || !this.mapDialogVisible) return;
+          if (!this.mapInstance || this.mapPick.latitude != null || !window.TMap) return;
+          this.centerMapOn(loc.lat, loc.lng, 12);
+        })
+        .catch(err => {
+          // 网络定位只用于初始视野，失败不打扰用户
+          console.warn("网络位置初始化失败", err);
         });
     },
     handleMapClick(evt) {
       if (!evt || !evt.latLng) return;
       const lat = Number(evt.latLng.getLat().toFixed(6));
       const lng = Number(evt.latLng.getLng().toFixed(6));
-      this.pickMapPoint(lat, lng);
+      this.pickMapPoint(lat, lng, "map");
     },
-    pickMapPoint(lat, lng) {
-      this.mapPick.latitude = lat;
-      this.mapPick.longitude = lng;
-      this.setMapMarker(lat, lng);
-      this.reverseGeocode(lat, lng);
+    pickMapPoint(lat, lng, source) {
+      const nextLat = Number(lat);
+      const nextLng = Number(lng);
+      if (!isFinite(nextLat) || !isFinite(nextLng)) return;
+      if (nextLat < -90 || nextLat > 90 || nextLng < -180 || nextLng > 180) return;
+      this.markMapInteracted();
+      this.mapLocating = false;
+      this.mapSource = source || "map";
+      this.mapPick.latitude = nextLat;
+      this.mapPick.longitude = nextLng;
+      // 新点位先清空旧地址，避免逆解析失败时把上一个位置的地址带到新坐标上
+      this.mapPick.address = "";
+      this.mapPick.province = "";
+      this.mapPick.city = "";
+      this.mapPick.county = "";
+      this.setMapMarker(nextLat, nextLng);
+      // 点图只落 marker，不改中心也不改缩放；一旦 setCenter / setZoom，
+      // 整张地图会跳一下，点击的那个点可能直接飞出视野。
+      this.reverseGeocode(nextLat, nextLng);
     },
     setMapMarker(lat, lng) {
       if (!this.mapMarker || !window.TMap) return;
@@ -721,58 +1031,222 @@ export default {
           position: new window.TMap.LatLng(lat, lng)
         }
       ]);
-      if (this.mapInstance) {
-        this.mapInstance.setCenter(new window.TMap.LatLng(lat, lng));
-      }
+      // 注意：这里不再 setCenter。用户点地图选点后如果立刻把地图居中，
+      // 整张地图会“跳一下”，看起来像选到了别的地方；只有搜索/定位才主动居中。
     },
     reverseGeocode(lat, lng) {
+      if (!this.mapKeyReady) {
+        this.mapResolving = false;
+        return;
+      }
+      const seq = ++this.mapGeocodeSeq;
       this.mapResolving = true;
       this.$jsonp("https://apis.map.qq.com/ws/geocoder/v1/", {
         location: lat + "," + lng,
         key: base.key,
         get_address: 1,
         output: "jsonp"
-      })
+      }, 8000)
         .then(res => {
-          if (!res || res.status !== 0 || !res.result) return;
+          if (seq !== this.mapGeocodeSeq) return;
+          if (!res || res.status !== 0 || !res.result) {
+            throw new Error((res && res.message) || "逆地址解析失败");
+          }
           const result = res.result;
           const component = result.address_component || {};
           const adInfo = result.ad_info || {};
           const formatted = result.formatted_addresses || {};
-          this.mapPick.address = formatted.recommend || formatted.standard_address || result.address || "";
+          this.mapPick.address =
+            formatted.recommend || formatted.standard_address || result.address || "";
           this.mapPick.province = component.province || adInfo.province || "";
           this.mapPick.city = component.city || adInfo.city || "";
           this.mapPick.county = component.district || adInfo.district || "";
         })
         .catch(err => {
-          console.warn("逆地址解析失败", err);
+          if (seq === this.mapGeocodeSeq) {
+            console.warn("逆地址解析失败", err);
+          }
         })
         .then(() => {
-          this.mapResolving = false;
+          if (seq === this.mapGeocodeSeq) {
+            this.mapResolving = false;
+          }
         });
     },
+    locateByIp() {
+      return this.$jsonp(base.getLocationUrl, { key: base.key, output: "jsonp" }, 8000).then(res => {
+        if (!res || res.status !== 0 || !res.result || !res.result.location) {
+          throw new Error((res && res.message) || "网络定位失败");
+        }
+        const location = res.result.location;
+        const lat = Number(Number(location.lat).toFixed(6));
+        const lng = Number(Number(location.lng).toFixed(6));
+        if (!isFinite(lat) || !isFinite(lng)) {
+          throw new Error("网络定位返回了无效坐标");
+        }
+        return { lat, lng };
+      });
+    },
     locateCurrent() {
-      this.mapResolving = true;
-      this.$jsonp(base.getLocationUrl, { key: base.key, output: "jsonp" })
+      if (!this.mapKeyReady) {
+        this.$message.error("未配置腾讯地图 Key，无法定位");
+        return;
+      }
+      if (this.mapLocating) return;
+      this.markMapInteracted();
+      const locateSeq = ++this.mapLocateSeq;
+      this.mapLocating = true;
+      let finished = false;
+      const isActive = () => locateSeq === this.mapLocateSeq && this.mapDialogVisible;
+      const done = () => {
+        if (finished) return;
+        finished = true;
+        this.mapLocating = false;
+      };
+      const useIpLocation = () => {
+        this.locateByIp()
+          .then(loc => {
+            if (!isActive()) return;
+            this.pickMapPoint(loc.lat, loc.lng, "ip");
+            this.centerMapOn(loc.lat, loc.lng, 17);
+            this.$message.info("浏览器定位不可用，已按网络位置定位，请拖动地图确认具体楼栋");
+          })
+          .catch(err => {
+            if (!isActive()) return;
+            console.warn(err);
+            this.$message.error("定位失败，请在地图上手动选点");
+          })
+          .then(done);
+      };
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          position => {
+            if (!isActive()) return;
+            const lat = Number(Number(position.coords.latitude).toFixed(6));
+            const lng = Number(Number(position.coords.longitude).toFixed(6));
+            this.pickMapPoint(lat, lng, "browser");
+            this.centerMapOn(lat, lng, 17);
+            this.$message.success("已定位到当前位置");
+            done();
+          },
+          err => {
+            if (!isActive()) return;
+            // 浏览器权限被拒、非 HTTPS、超时都走网络定位兜底
+            console.warn("浏览器定位失败，降级到网络定位", err);
+            useIpLocation();
+          },
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+        );
+        return;
+      }
+      useIpLocation();
+    },
+    /**
+     * 关键词搜地点（腾讯位置服务 suggestion）
+     * @param {Boolean} silent 自动定位场景：不弹提示，直接采用第一条
+     */
+    searchPlace(silent) {
+      if (!this.mapKeyReady) {
+        if (!silent) { this.$message.error("未配置腾讯地图 Key，无法搜索地点"); }
+        return;
+      }
+      const keyword = String(this.mapKeyword || "").trim();
+      if (!keyword) {
+        if (!silent) { this.$message.warning("请输入小区、街道或地标名"); }
+        return;
+      }
+      this.markMapInteracted();
+      this.mapSearching = true;
+      const params = {
+        keyword: keyword,
+        key: base.key,
+        page_size: 10,
+        output: "jsonp"
+      };
+      // 已经选过城市就限定在本市，避免搜「万达」跳出外地同名地点；
+      // houseEdit 里存的是行政区编码，suggestion 的 region 只认城市名，这里统一转一次
+      const region =
+        areaName(this.cityOptions, this.mapPick.city) ||
+        areaName(this.provinceOptions, this.mapPick.city) ||
+        areaName(this.provinceOptions, this.mapPick.province);
+      if (region) {
+        params.region = region;
+        params.region_fix = 1;
+      }
+      this.$jsonp("https://apis.map.qq.com/ws/place/v1/suggestion", params, 8000)
         .then(res => {
-          if (!res || res.status !== 0 || !res.result || !res.result.location) {
-            throw new Error((res && res.message) || "定位失败");
+          if (!res || res.status !== 0) {
+            throw new Error((res && res.message) || "地点搜索失败");
           }
-          const location = res.result.location;
-          this.pickMapPoint(Number(location.lat.toFixed(6)), Number(location.lng.toFixed(6)));
+          const list = res.data || [];
+          if (!list.length) {
+            this.mapSuggestions = [];
+            if (!silent) { this.$message.info("没有匹配的地点，换个关键词试试"); }
+            return;
+          }
+          if (silent) {
+            this.pickSuggestion(list[0]);
+            return;
+          }
+          this.mapSuggestions = list;
         })
         .catch(err => {
           console.warn(err);
-          this.$message.error("定位失败，请手动在地图上选择位置");
+          this.mapSuggestions = [];
+          if (!silent) { this.$message.error("地点搜索失败：请检查腾讯地图 Key、WebService 权限与域名白名单"); }
         })
         .then(() => {
-          this.mapResolving = false;
+          this.mapSearching = false;
         });
     },
+    /** 选中联想项：坐标是 POI 级，省市区直接取 ad_info，省一次逆解析 */
+    pickSuggestion(item) {
+      const loc = item && item.location;
+      this.mapSuggestions = [];
+      if (!loc) { return; }
+      const lat = Number(Number(loc.lat).toFixed(6));
+      const lng = Number(Number(loc.lng).toFixed(6));
+      this.markMapInteracted();
+      this.mapGeocodeSeq += 1;
+      this.mapResolving = false;
+      this.mapSource = "search";
+      this.mapPick.latitude = lat;
+      this.mapPick.longitude = lng;
+      const title = String(item.title || "").trim();
+      const address = String(item.address || "").trim();
+      this.mapPick.address =
+        [title, address].filter((value, index, list) => value && list.indexOf(value) === index).join(" · ") ||
+        this.mapPick.address;
+      this.mapPick.province = "";
+      this.mapPick.city = "";
+      this.mapPick.county = "";
+      const ad = item.ad_info || {};
+      // suggestion 接口多数时候把省市区放在顶层，少数版本放在 ad_info，两个都兼容
+      const province = ad.province || item.province || "";
+      const city = ad.city || item.city || province || "";
+      const district = ad.district || item.district || "";
+      if (province) { this.mapPick.province = province; }
+      // 直辖市的 ad_info.city 会是空串，用 province 兜底，否则回填不上市级
+      this.mapPick.city = city;
+      if (district) { this.mapPick.county = district; }
+      this.setMapMarker(lat, lng);
+      // 搜索结果不在当前视野内，需要主动把地图移过去
+      this.centerMapOn(lat, lng, 17);
+    },
     confirmMapPick() {
-      if (this.mapPick.latitude == null || this.mapPick.longitude == null) return;
-      this.houseEdit.latitude = Number(this.mapPick.latitude);
-      this.houseEdit.longitude = Number(this.mapPick.longitude);
+      const lat = Number(this.mapPick.latitude);
+      const lng = Number(this.mapPick.longitude);
+      if (!isFinite(lat) || !isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+        this.$message.error("还没有选中有效位置，请在地图上点选或重新定位");
+        return;
+      }
+      // 地址逆解析慢或失败都不能挡住“使用这个位置”；
+      // 坐标已经有效就立即回填，地址为空时用现有地址/行政区名兜底。
+      this.markMapInteracted();
+      this.mapGeocodeSeq += 1;
+      this.mapResolving = false;
+      this.houseEdit.latitude = lat;
+      this.houseEdit.longitude = lng;
       const province = findAreaOption(this.provinceOptions, this.mapPick.province);
       if (province) {
         this.houseEdit.province = province.value;
@@ -785,11 +1259,15 @@ export default {
           if (county) this.houseEdit.county = county.value;
         }
       }
-      if (!this.houseEdit.address || !this.houseEdit.address.trim()) {
-        this.houseEdit.address = this.mapPick.address || "";
+      // 详细地址为空时用地图解析结果补齐；已有门牌号不覆盖，避免把“1栋101室”冲成小区名
+      if (!String(this.houseEdit.address || "").trim() && this.mapPick.address) {
+        this.houseEdit.address = this.mapPick.address;
+      }
+      if (!String(this.houseEdit.address || "").trim()) {
+        this.houseEdit.address = [this.mapPick.city, this.mapPick.county].filter(Boolean).join("") || "地图选点";
       }
       this.mapDialogVisible = false;
-      this.$message.success("已回填房源位置");
+      this.$message.success("已回填位置（" + this.locationCoords + "）");
     },
     destroyMap() {
       if (this.mapInstance) {
@@ -801,6 +1279,16 @@ export default {
       }
       this.mapInstance = null;
       this.mapMarker = null;
+      this.mapSuggestions = [];
+      // 关闭弹窗后所有在途请求都作废，避免回包后再次改地址或拉地图
+      this.mapGeocodeSeq += 1;
+      this.mapLocateSeq += 1;
+      this.mapAutoCenterSeq += 1;
+      this.mapUserInteracted = false;
+      this.mapLoading = false;
+      this.mapLocating = false;
+      this.mapResolving = false;
+      this.mapError = "";
     },
     beforePicUpload(file) {
       if (!/^image\//.test(file.type)) {
@@ -949,7 +1437,7 @@ export default {
     }
   },
   mounted() {
-    this.findHousePage();
+    this.findHousePage().then(() => this.openFromQuery());
     this.$network.findAllJson({ type: "house_type" }).then(res => {
       if (res.data.code == "200") {
         this.houseTypeList = res.data.data;
@@ -971,7 +1459,7 @@ export default {
 <style scoped>
 .houseManage {
   padding: 20px;
-  background: #f5f7fb;
+  background: var(--bg-page);
   min-height: calc(100vh - 60px);
   box-sizing: border-box;
 }
@@ -986,26 +1474,26 @@ export default {
 .page-title {
   font-size: 22px;
   font-weight: 700;
-  color: #1f2d3d;
+  color: var(--text-primary);
   letter-spacing: 0.5px;
 }
 
 .page-sub {
   margin-top: 4px;
   font-size: 13px;
-  color: #8492a6;
+  color: var(--text-muted);
 }
 
 .filter-card,
 .table-card {
-  background: #ffffff;
-  border: 1px solid #edf1f7;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
   border-radius: 12px;
-  box-shadow: 0 4px 16px rgba(31, 45, 61, 0.04);
+  box-shadow: var(--shadow-soft);
 }
 
 .filter-card {
-  padding: 14px 18px 4px;
+  padding: 16px 18px;
   margin-bottom: 16px;
 }
 
@@ -1013,12 +1501,28 @@ export default {
   padding: 8px 18px 16px;
 }
 
+/* float 让表单脱离文档流，父级卡片 height 只剩 padding → 白底塌陷、控件压到下面的表格卡上。
+   改 flex 行：卡片按内容撑高，组与组之间固定间距，换行也不会串位。 */
 .searchHouse {
-  float: left;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  float: none;
 }
 
 .searchHouse .el-form-item {
-  margin-bottom: 10px;
+  margin: 0;
+}
+
+/* 标签与 32px 高的输入框对齐：Element 默认 label 带 10px 下内边距，在 flex 行里会整体偏上 */
+/deep/ .searchHouse .el-form-item__label {
+  line-height: 32px;
+  padding: 0 var(--space-2) 0 0;
+}
+
+/deep/ .searchHouse .el-form-item__content {
+  line-height: 32px;
 }
 
 .searchHouse .el-input,
@@ -1026,10 +1530,41 @@ export default {
   width: 180px;
 }
 
+/* 合并列里的主/副行：一行地址 + 两行辅助信息，替代原来的 4 个独立列 */
+.cell-main {
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cell-sub {
+  margin-top: 2px;
+  font-size: var(--font-caption);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 操作列图标按钮：26px 方钮，四个操作在 146px 内排开 */
+.op-cell {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.op-cell .el-button + .el-button {
+  margin-left: 0;
+}
+.op-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+}
+
 .table-cover {
-  width: 52px;
-  height: 40px;
-  border-radius: 7px;
+  width: 72px;
+  height: 54px;
+  border-radius: var(--radius-tag);
   display: block;
 }
 
@@ -1037,9 +1572,20 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f2f5fa;
-  color: #b4bfd0;
+  background: var(--bg-hover);
+  color: var(--text-muted);
   font-size: 18px;
+}
+
+/* 标签底色来自后端 tag.rgb，文字统一反白 */
+.tag-colored {
+  margin: 2px 2px 0 0;
+  color: var(--text-inverse);
+  border: none;
+}
+
+.tag-empty {
+  color: var(--text-muted);
 }
 
 .el-table {
@@ -1058,8 +1604,8 @@ export default {
   margin: -6px 0 2px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: #f6f9ff;
-  color: #5c6b82;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
   font-size: 13px;
 }
 
@@ -1067,7 +1613,7 @@ export default {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #2f7cf6;
+  background: var(--brand-primary);
   flex-shrink: 0;
 }
 
@@ -1078,7 +1624,7 @@ export default {
 
 .form-section {
   padding: 18px 0 0;
-  border-bottom: 1px dashed #edf1f7;
+  border-bottom: 1px dashed var(--border-light);
   margin-bottom: 4px;
   text-align: left;
 }
@@ -1090,7 +1636,7 @@ export default {
 
 .section-head-text h4 {
   margin: 0;
-  color: #1f2d3d;
+  color: var(--text-primary);
   font-size: 15px;
   font-weight: 600;
   line-height: 22px;
@@ -1099,7 +1645,7 @@ export default {
 
 .section-head-text p {
   margin: 2px 0 0;
-  color: #98a4b5;
+  color: var(--text-muted);
   font-size: 12px;
   line-height: 18px;
   text-align: left;
@@ -1124,8 +1670,8 @@ export default {
   width: 28px;
   height: 24px;
   border-radius: 8px;
-  background: #eaf2ff;
-  color: #2f7cf6;
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary);
   font-size: 12px;
   font-weight: 700;
   flex-shrink: 0;
@@ -1144,7 +1690,7 @@ export default {
   float: none;
   width: 100%;
   padding: 0 0 6px;
-  color: #5d6b7e;
+  color: var(--text-secondary);
   font-size: 13px;
   line-height: 20px;
   text-align: left;
@@ -1161,16 +1707,16 @@ export default {
   margin: -4px 0 12px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: #f0f7ee;
-  border: 1px solid #e1efdd;
+  background: var(--color-success-soft);
+  border: 1px solid var(--border-light);
 }
 
 .location-icon {
   width: 30px;
   height: 30px;
   border-radius: 9px;
-  background: #ffffff;
-  color: #67a34f;
+  background: var(--bg-card);
+  color: var(--color-success);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1186,17 +1732,23 @@ export default {
 }
 
 .location-copy strong {
-  color: #41653a;
+  color: var(--text-primary);
   font-size: 13px;
   font-weight: 600;
 }
 
 .location-copy span {
-  color: #6e8567;
+  color: var(--text-secondary);
   font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.location-copy .location-coords {
+  color: var(--text-muted);
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 11px;
 }
 
 .pic-grid {
@@ -1216,8 +1768,8 @@ export default {
 }
 
 .pic-card {
-  border: 1px solid #edf1f7;
-  background: #f7f9fc;
+  border: 1px solid var(--border-light);
+  background: var(--bg-subtle);
 }
 
 .pic-image {
@@ -1232,8 +1784,8 @@ export default {
   top: 6px;
   padding: 1px 6px;
   border-radius: 5px;
-  background: rgba(47, 124, 246, 0.92);
-  color: #ffffff;
+  background: var(--overlay-brand-veil);
+  color: var(--text-inverse);
   font-size: 11px;
   line-height: 18px;
 }
@@ -1247,8 +1799,8 @@ export default {
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.48);
-  color: #ffffff;
+  background: var(--overlay-dark);
+  color: var(--text-inverse);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -1256,16 +1808,16 @@ export default {
 }
 
 .pic-remove:hover {
-  background: rgba(0, 0, 0, 0.7);
+  background: var(--overlay-dark-strong);
 }
 
 .pic-uploader {
-  border: 1px dashed #cbd7e6;
-  background: #fafcff;
+  border: 1px dashed var(--border-light);
+  background: var(--bg-subtle);
 }
 
 .pic-uploader:hover {
-  border-color: #2f7cf6;
+  border-color: var(--brand-primary);
 }
 
 .pic-add {
@@ -1274,24 +1826,24 @@ export default {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  color: #6e7f95;
+  color: var(--text-secondary);
   font-size: 12px;
   cursor: pointer;
 }
 
 .pic-add i {
   font-size: 22px;
-  color: #8fa5c1;
+  color: var(--text-muted);
 }
 
 .pic-add small {
-  color: #a9b5c6;
+  color: var(--text-muted);
   font-size: 11px;
 }
 
 .pic-tip {
   margin: 10px 0 0;
-  color: #98a4b5;
+  color: var(--text-muted);
   font-size: 12px;
 }
 .pic-tip i {
@@ -1311,7 +1863,7 @@ export default {
 }
 
 .house-dialog .el-dialog__title {
-  color: #1f2d3d;
+  color: var(--text-primary);
   font-size: 20px;
   font-weight: 700;
   letter-spacing: 0.5px;
@@ -1336,12 +1888,12 @@ export default {
 }
 
 .footer-hint {
-  color: #98a4b5;
+  color: var(--text-muted);
   font-size: 12px;
 }
 
 .footer-hint i {
-  color: #67a34f;
+  color: var(--color-success);
   margin-right: 4px;
 }
 
@@ -1356,7 +1908,7 @@ export default {
 }
 
 .map-dialog .el-dialog__title {
-  color: #1f2d3d;
+  color: var(--text-primary);
   font-size: 19px;
   font-weight: 700;
 }
@@ -1366,10 +1918,14 @@ export default {
 }
 
 .map-dialog .el-dialog__footer {
+  position: relative;
+  z-index: 2;
   padding: 14px 24px 20px;
 }
 
 .map-toolbar {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1378,40 +1934,110 @@ export default {
 }
 
 .map-tip {
-  color: #6e7f95;
+  color: var(--text-secondary);
   font-size: 12px;
+  margin-bottom: 10px;
+}
+
+.map-inline-error {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid #fadbd8;
+  border-radius: 10px;
+  background: #fef0f0;
+  color: #c0392b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.map-inline-error .el-button {
+  flex-shrink: 0;
+  color: #c0392b;
+}
+
+/* 地图选点的关键词联想 */
+.map-search {
+  position: relative;
+  flex: 1;
+  max-width: 420px;
+}
+
+.map-suggest {
+  position: absolute;
+  z-index: 20;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 4px 0 0;
+  padding: 4px 0;
+  list-style: none;
+  background: var(--bg-card);
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-floating);
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.map-suggest li {
+  padding: 6px 12px;
+  cursor: pointer;
+  line-height: 18px;
+}
+
+.map-suggest li:hover {
+  background: var(--bg-hover);
+}
+
+.map-suggest__title {
+  font-size: var(--font-body);
+  color: var(--text-primary);
+}
+
+.map-suggest__addr {
+  font-size: var(--font-caption);
+  color: var(--text-muted);
 }
 
 .map-tip i {
-  color: #2f7cf6;
+  color: var(--brand-primary);
   margin-right: 3px;
 }
 
 .house-map {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 410px;
   border-radius: 12px;
   overflow: hidden;
-  background: #eef3f8;
+  background: var(--bg-hover);
 }
 
 .map-result {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 10px;
   margin-top: 10px;
   padding: 10px 12px;
-  border: 1px solid #e7edf5;
+  border: 1px solid var(--border-light);
   border-radius: 10px;
-  background: #f8fbff;
+  background: var(--bg-subtle);
 }
 
 .map-result-icon {
   width: 30px;
   height: 30px;
   border-radius: 9px;
-  background: #eaf2ff;
-  color: #2f7cf6;
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1426,7 +2052,7 @@ export default {
 }
 
 .map-result-main strong {
-  color: #3f4f63;
+  color: var(--text-secondary);
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
@@ -1435,32 +2061,15 @@ export default {
 }
 
 .map-result-main span {
-  color: #98a4b5;
+  color: var(--text-muted);
   font-size: 12px;
 }
 
 .map-empty-tip {
+  position: relative;
+  z-index: 2;
   margin-top: 10px;
-  color: #a9b5c6;
+  color: var(--text-muted);
   font-size: 12px;
-}
-
-@media (max-width: 900px) {
-  .houseManage {
-    padding: 12px;
-  }
-
-  .filter-card {
-    padding: 12px 12px 2px;
-  }
-
-  .table-card {
-    padding: 8px 12px 12px;
-  }
-
-  .house-dialog-footer {
-    flex-direction: column-reverse;
-    align-items: flex-start;
-  }
 }
 </style>

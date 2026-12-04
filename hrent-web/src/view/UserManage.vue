@@ -40,46 +40,39 @@
         >
       </el-form-item>
     </el-form>
+    <ListState
+      :loading="loading"
+      :error="loadErr"
+      :empty="!loading && !loadErr && userList.length === 0"
+      empty-text="暂无用户"
+      @retry="findUserByCondition"
+    >
     <el-table
       :data="userList"
-      :header-cell-style="{
-        'background-color': '#E8E8E8',
-        height: '3.56vw',
-        padding: '0',
-        border: 'none',
-        'font-size': '0.7vw',
-        color: '#666666'
-      }"
-      height="600"
       style="width: 100%;"
       stripe
     >
-      <el-table-column type="index" fixed></el-table-column>
-      <el-table-column
-        prop="name"
-        label="用户名"
-        sortable
-        width="120"
-        fixed
-      ></el-table-column>
+      <el-table-column type="index" width="60" :index="i => (userPage.pageNo - 1) * userPage.pageSize + i + 1"></el-table-column>
+      <!-- 12 列并排必然横向滚动：用户名+角色、邮箱+手机、登录+创建、性别+生日各自合两行，字段一个不删 -->
+      <el-table-column prop="name" label="用户" width="130" sortable>
+        <template slot-scope="scope">
+          <div class="cell-main">{{ scope.row.name }}</div>
+          <div class="cell-sub">{{ scope.row.roleStr }}</div>
+        </template>
+      </el-table-column>
       <el-table-column
         prop="loginName"
         label="登录名"
         width="100"
-        fixed
       ></el-table-column>
-      <el-table-column
-        prop="roleStr"
-        label="角色"
-        width="120"
-      ></el-table-column>
-      <el-table-column prop="email" label="邮箱" width="170"></el-table-column>
-      <el-table-column
-        prop="mobile"
-        label="手机号"
-        width="150"
-      ></el-table-column>
-      <el-table-column label="头像" width="150">
+      <!-- 不设 width：这一列吃掉剩余宽度，避免表格右侧留白 + 固定列被推到容器最右端 -->
+      <el-table-column label="联系方式" min-width="190">
+        <template slot-scope="scope">
+          <div>{{ scope.row.mobile || "—" }}</div>
+          <div class="cell-sub">{{ scope.row.email || "—" }}</div>
+        </template>
+      </el-table-column>
+      <el-table-column label="头像" width="58">
         <template slot-scope="scope">
           <el-image
             :src="
@@ -93,43 +86,40 @@
           ></el-image>
         </template>
       </el-table-column>
-      <el-table-column label="性别" width="50">
+      <el-table-column label="性别/生日" width="110">
         <template slot-scope="scope">
-          <span>{{ scope.row.sex == 0 ? "男" : "女" }}</span>
+          <div>{{ scope.row.sex == 0 ? "男" : "女" }}</div>
+          <div class="cell-sub">{{ scope.row.birthday || "—" }}</div>
         </template>
       </el-table-column>
-      <el-table-column
-        prop="birthday"
-        label="出生日期"
-        width="120"
-      ></el-table-column>
-      <el-table-column
-        prop="loginTime"
-        label="上一次登录时间"
-        width="150"
-      ></el-table-column>
-      <el-table-column
-        prop="createDate"
-        label="创建时间"
-        width="150"
-      ></el-table-column>
-      <el-table-column label="操作" width="130px" fixed="right">
+      <el-table-column label="登录/创建" width="160">
+        <template slot-scope="scope">
+          <div>{{ scope.row.loginTime || "—" }}</div>
+          <div class="cell-sub">{{ scope.row.createDate || "—" }}</div>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="120">
         <template v-slot="scope">
-          <el-button
-            size="mini"
-            type="primary"
-            icon="el-icon-edit"
-            @click="edit(scope.row)"
-          ></el-button>
-          <el-button
-            size="mini"
-            type="warning"
-            icon="el-icon-delete"
-            @click="deleteUser(scope.row.id)"
-          ></el-button>
+          <div class="op-cell">
+            <el-button
+              size="mini"
+              type="primary"
+              icon="el-icon-edit"
+              title="编辑"
+              @click="edit(scope.row)"
+            ></el-button>
+            <el-button
+              size="mini"
+              type="warning"
+              icon="el-icon-delete"
+              title="删除"
+              @click="deleteUser(scope.row.id)"
+            ></el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
+    </ListState>
     <el-pagination
       @size-change="sizeChange"
       @current-change="currentChange"
@@ -400,13 +390,17 @@
 <script>
 import { base } from "../config";
 import { applyLocalPage } from "../utils/page";
+import ListState from "../components/ListState";
 
 export default {
   name: "UserManage",
+  components: { ListState },
   data() {
     return {
       baseUrl: base.picLocal,
       uploadHeaders: {},
+      loading: false,
+      loadErr: null,
       addUserFormVisible: false,
       updateUserFormVisible: false,
       formLabelWidth: "200px",
@@ -660,8 +654,21 @@ export default {
         });
     },
     edit(row) {
+      // 列表手机号已脱敏（138****8000），编辑前必须取详情，避免把掩码存回数据库
+      this.$network
+        .getUser({ id: row.id })
+        .then(res => {
+          const body = (res && res.data) || {};
+          const detail = body.code == "200" && body.data ? body.data : row;
+          this.openEditDialog(detail);
+        })
+        .catch(() => {
+          this.openEditDialog(row);
+        });
+    },
+    openEditDialog(user) {
       //拷贝一份，避免直接改表格行（未保存就取消时不会污染列表数据）
-      let editForm = Object.assign({}, row);
+      let editForm = Object.assign({}, user);
       if (editForm.headUrl == null) {
         editForm.headUrl = this.defaultHeadUrl;
       }
@@ -778,6 +785,8 @@ export default {
         params.endTime = this.formInline.date2;
       }
       //向后端发送请求
+      this.loading = true;
+      this.loadErr = null;
       this.$network
         .findUserPage(params)
         .then(res => {
@@ -786,10 +795,16 @@ export default {
             this.allRows = (res.data.data && res.data.data.list) || [];
             this.userPage.pageNo = 1;
             this.applyUserPage();
+          } else {
+            this.loadErr = new Error(res.data.message || "用户列表获取失败");
           }
         })
         .catch(err => {
           console.log(err);
+          this.loadErr = err || new Error("用户列表获取失败");
+        })
+        .then(() => {
+          this.loading = false;
         });
     }
   },
@@ -825,9 +840,35 @@ export default {
   margin: 10px 20px 10px 10px;
   line-height: 200px;
 }
+/* 合并列的主/副行（用户名+角色、手机+邮箱、登录+创建、性别+生日） */
+.cell-main {
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cell-sub {
+  margin-top: 2px;
+  font-size: var(--font-caption);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .headUrl {
   width: 50px;
   height: 50px;
+}
+/* 操作列：两个图标按钮横排，窄列下也不换行（换行会把行高撑成两倍，和左侧列错位） */
+.op-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+.op-cell .el-button + .el-button {
+  margin-left: 0;
 }
 .upload-demo {
   height: 100px;

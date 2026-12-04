@@ -1,0 +1,191 @@
+/**bill/detail.wxss · 账单详情 · 令牌驱动 */
+page {
+  background: var(--bg-page);
+  font-family: var(--app-font-family);
+}
+
+.page {
+  padding: 24rpx 32rpx 32rpx;
+}
+
+.page.has-footer {
+  padding-bottom: 180rpx;
+}
+
+.card {
+  padding: 32rpx;
+  margin-bottom: 24rpx;
+  border-radius: var(--app-radius-card);
+  background: var(--bg-card);
+  box-shadow: var(--app-shadow-card);
+}
+
+/* 总额区 176rpx */
+.head {
+  min-height: 176rpx;
+}
+
+.head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.head-period {
+  font-size: var(--app-font-h2);
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.head-amount {
+  margin-top: 16rpx;
+  font-size: 48rpx;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.head-amount .cur {
+  font-size: 32rpx;
+  margin-right: 4rpx;
+}
+
+.head-line {
+  margin-top: 8rpx;
+  font-size: 26rpx;
+  color: var(--text-secondary);
+}
+
+.card-title {
+  font-size: var(--app-font-body);
+  font-weight: 500;
+  color: var(--text-primary);
+  margin-bottom: 16rpx;
+}
+
+.required {
+  color: var(--color-danger);
+}
+
+/* 明细行 72rpx */
+.item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 72rpx;
+  border-top: 1rpx solid var(--border-base);
+}
+
+.item-name {
+  font-size: 28rpx;
+  color: var(--text-secondary);
+}
+
+.item-amount {
+  font-size: 28rpx;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.item-hint {
+  font-size: 26rpx;
+  color: var(--text-muted);
+  padding: 8rpx 0;
+}
+
+.tip {
+  font-size: 26rpx;
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+
+.uploader {
+  display: flex;
+  gap: 20rpx;
+  margin-bottom: 24rpx;
+}
+
+.up-item {
+  position: relative;
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 12rpx;
+  overflow: hidden;
+  background: var(--bg-page);
+}
+
+.up-img {
+  width: 100%;
+  height: 100%;
+}
+
+.up-del {
+  position: absolute;
+  top: 4rpx;
+  right: 4rpx;
+  padding: 6rpx;
+  border-radius: 999rpx;
+  background: rgba(0, 0, 0, 0.45);
+  color: var(--bg-card);
+  font-size: 24rpx;
+}
+
+.up-add {
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 12rpx;
+  border: 1rpx dashed var(--border-base);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  color: var(--text-muted);
+}
+
+.up-tip {
+  font-size: 22rpx;
+}
+
+.amount-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 88rpx;
+  border-top: 1rpx solid var(--border-base);
+}
+
+.amount-label {
+  font-size: 28rpx;
+  color: var(--text-secondary);
+}
+
+.amount-input {
+  flex: 1;
+  text-align: right;
+  font-size: 30rpx;
+  color: var(--text-primary);
+}
+
+.footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 16rpx 32rpx calc(16rpx + env(safe-area-inset-bottom));
+  background: var(--bg-card);
+  box-shadow: 0 -1rpx 0 var(--border-base);
+}
+
+.error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16rpx;
+  padding: 120rpx 0;
+}
+
+.error-text {
+  font-size: 28rpx;
+  color: var(--text-secondary);
+}

@@ -46,6 +46,12 @@ logs/
 hrent-api/static/images/
 # 前端构建产物
 hrent-web/dist/
+# 本地走查/运行产物
+/hrent-web/target/
+/hrent-web/dev.*.log
+/target/
+# 微信开发者工具 npm 构建产物（按 project.config.json 本地构建）
+hrent-wechat/miniprogram_npm/
 
 # 本地 Agent 工作记忆（非项目源码，含会话细节，禁止提交）
 .workbuddy/

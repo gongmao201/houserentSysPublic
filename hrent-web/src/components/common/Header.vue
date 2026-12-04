@@ -29,6 +29,17 @@
         <el-avatar :src="userImg"></el-avatar>
       </div>
     </div>
+    <!--适老模式：正文 16px ↔ 18px，状态持久化-->
+    <button
+      type="button"
+      class="a11y-toggle"
+      :class="{ 'is-on': largeText }"
+      :aria-pressed="largeText ? 'true' : 'false'"
+      :title="largeText ? '切换为标准字号（16px）' : '切换为适老字号（18px）'"
+      @click="toggleA11y"
+    >
+      <i class="el-icon-zoom-in"></i><span>{{ largeText ? '标准' : '适老' }}</span>
+    </button>
     <!--消息中心-->
     <div class="btn-bell">
       <el-badge
@@ -70,10 +81,24 @@ export default {
       personInfoVisible: false,
       messageListVisible: true,
       userImg: base.picLocal + "/default/head/head.png",
+      largeText: false,
       timer: null
     };
   },
   methods: {
+    /**适老模式只切 token（正文 18px、热区 52px），不复制一套页面*/
+    applyA11y() {
+      this.largeText = localStorage.getItem("hrent_a11y") === "large";
+      document.documentElement.setAttribute(
+        "data-a11y",
+        this.largeText ? "large" : "standard"
+      );
+    },
+    toggleA11y() {
+      this.largeText = !this.largeText;
+      localStorage.setItem("hrent_a11y", this.largeText ? "large" : "standard");
+      this.applyA11y();
+    },
     handleCommand(command) {
       if (command == "loginout") {
         this.loginout();
@@ -169,6 +194,7 @@ export default {
   },
   created() {
     //登录之后从localStorage中获取数据
+    this.applyA11y();
   },
   mounted() {
     //向后端发送请求，获取登录用户的数据
@@ -191,45 +217,88 @@ export default {
 <style scoped>
 .Header {
   width: 100%;
-  height: 60px;
-  background-color: rgb(54, 52, 51);
+  height: var(--header-height);
+  background-color: var(--bg-card);
+  border-bottom: 1px solid var(--border-base);
+  box-sizing: border-box;
 }
 
 .sysName {
   float: left;
-  color: white;
-  line-height: 60px;
-  font-size: 25px;
+  color: var(--text-primary);
+  line-height: var(--header-height);
+  font-size: var(--font-h1);
+  font-weight: 600;
 }
 
 .sysLogo {
-  line-height: 70px;
-  margin: 5px;
+  line-height: var(--header-height);
+  margin: 3px;
 }
 
 .userImg {
   float: right;
-  margin: 10px 20px 10px 10px;
+  margin: 8px 20px 8px 10px;
 }
 
 .user-name {
-  height: 50px;
-  font-size: 15px;
-  color: white;
-  line-height: 70px;
+  font-size: var(--font-body);
+  color: var(--text-secondary);
+  line-height: var(--header-height);
   float: right;
   margin-right: 30px;
+  cursor: pointer;
 }
 
 .btn-bell {
   position: relative;
-  width: 50px;
-  height: 50px;
+  width: 48px;
+  height: 48px;
   text-align: center;
-  border-radius: 15px;
+  border-radius: var(--radius-card);
   cursor: pointer;
   float: right;
-  margin: 10px;
+  margin: 4px;
+}
+
+/* 适老开关：44×44 起，触控设备 48×48；不与用户菜单抢位置 */
+.a11y-toggle {
+  float: right;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  min-width: 72px;
+  margin: 8px 4px;
+  padding: 0 10px;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-btn);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: var(--font-caption);
+  cursor: pointer;
+}
+
+.a11y-toggle.is-on {
+  border-color: var(--brand-primary);
+  color: var(--brand-primary);
+  background: var(--brand-primary-soft);
+}
+
+@media (pointer: coarse), (max-width: 1024px) {
+  .a11y-toggle {
+    height: var(--touch-min);
+    min-width: 80px;
+    margin: 4px;
+  }
+  .btn-bell {
+    width: var(--touch-min);
+    height: var(--touch-min);
+  }
+}
+
+.btn-bell:hover {
+  background-color: var(--bg-hover);
 }
 
 .btn-bell-badge {
@@ -239,13 +308,13 @@ export default {
   width: 8px;
   height: 8px;
   border-radius: 4px;
-  background: #f56c6c;
-  color: #fff;
+  background: var(--color-danger);
+  color: var(--text-inverse);
 }
 
 .btn-bell .el-icon-bell {
-  color: #fff;
-  font-size: 25px;
+  color: var(--text-secondary);
+  font-size: 20px;
   margin: 10px;
 }
 </style>

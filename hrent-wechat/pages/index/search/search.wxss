@@ -31,7 +31,7 @@
 }
 
 page{
-  background-color: #D3D3D3;
+  background-color: var(--bg-page);
 }
 .container{
   display: flex;
@@ -41,7 +41,7 @@ page{
 }
 
 .options{
-  background-color: white !important;
+  background-color: var(--bg-card) !important;
   width: 450rpx !important;
 }
 
@@ -55,7 +55,7 @@ page{
   padding-top: 20rpx;
 }
 .type{
-  color: #5cadff;
+  color: var(--brand-primary);
 }
 .areaOut{
   display: flex;
@@ -116,7 +116,7 @@ page{
 .houseCard{
   margin: 10rpx 30rpx;
   height: 220rpx;
-  background-color:white;
+  background-color: var(--bg-card);
   box-shadow: 0 4px 8px 0 rgba(0,0,0,0.2);
   transition: 0.3s;
   display: flex;
@@ -150,7 +150,7 @@ page{
 }
 .price{
   font-size: 40rpx;
-  color: red;
+  color: var(--brand-primary);
   font-family:'Times New Roman', Times, serif
 }
 .priceUnit{
@@ -178,4 +178,278 @@ page{
 i-tag{
   width: auto;
   margin: 0 15rpx;
+}
+
+/* ===== 筛选抽屉（令牌驱动） ===== */
+.mask{
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(15, 23, 42, 0.45);
+  z-index: 90;
+}
+.panel{
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 660rpx;
+  max-width: 88vw;
+  background: var(--bg-card);
+  border-radius: var(--app-radius-card) 0 0 var(--app-radius-card);
+  box-shadow: var(--app-shadow-floating);
+  transform: translateX(105%);
+  transition: transform 0.28s ease;
+  z-index: 91;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.panel-open{ transform: translateX(0); }
+.panel-head{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--app-space-5) var(--app-space-4) var(--app-space-3);
+}
+.panel-title{
+  font-size: var(--app-font-h1);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.panel-close{
+  font-size: var(--app-font-caption);
+  color: var(--text-muted);
+  padding: var(--app-space-1) var(--app-space-1);
+}
+.panel-body{
+  flex: 1;
+  padding: 0 var(--app-space-4);
+  box-sizing: border-box;
+}
+.field{ margin-bottom: var(--app-space-5); }
+.field-label{
+  font-size: var(--app-font-caption);
+  line-height: 40rpx;
+  color: var(--text-secondary);
+  margin-bottom: var(--app-space-2);
+}
+.field-hint{
+  font-size: var(--app-font-caption);
+  color: var(--text-muted);
+}
+.chips{
+  display: flex;
+  flex-wrap: wrap;
+}
+.chip{
+  height: 72rpx;
+  line-height: 72rpx;
+  padding: 0 var(--app-space-4);
+  margin: 0 var(--app-space-2) var(--app-space-2) 0;
+  border-radius: var(--app-radius-pill);
+  font-size: 28rpx;
+  color: var(--text-secondary);
+  background: var(--bg-page);
+  border: 1px solid transparent;
+}
+.chip-on{
+  color: var(--brand-primary);
+  background: var(--brand-primary-soft);
+  border-color: var(--brand-primary);
+  font-weight: 600;
+}
+.range{
+  display: flex;
+  align-items: center;
+}
+.range-input{
+  flex: 1;
+  height: 88rpx;
+  background: var(--bg-page);
+  border-radius: var(--app-radius-btn);
+  text-align: center;
+  font-size: 30rpx;
+  color: var(--text-primary);
+}
+.range-dash{
+  width: 48rpx;
+  text-align: center;
+  font-size: var(--app-font-caption);
+  color: var(--text-muted);
+}
+.picker-box{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 88rpx;
+  padding: 0 var(--app-space-3);
+  background: var(--bg-page);
+  border-radius: var(--app-radius-btn);
+}
+.picker-text{
+  font-size: 30rpx;
+  color: var(--text-primary);
+}
+.picker-arrow{
+  font-size: var(--app-font-h2);
+  color: var(--text-muted);
+}
+.panel-foot{
+  display: flex;
+  padding: var(--app-space-3) var(--app-space-4) var(--app-space-4);
+}
+.btn{
+  height: 88rpx;
+  line-height: 88rpx;
+  text-align: center;
+  border-radius: var(--app-radius-btn);
+  font-size: var(--app-font-body);
+}
+.btn-ghost{
+  flex: 1;
+  margin-right: var(--app-space-3);
+  color: var(--text-secondary);
+  background: var(--bg-page);
+}
+.btn-primary{
+  flex: 2;
+  color: var(--bg-card);
+  background: var(--brand-primary);
+  font-weight: 600;
+}
+
+/* ===== 顶部搜索条 ===== */
+.topbar{
+  display: flex;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--app-space-2) var(--app-space-3);
+  background: var(--bg-card);
+}
+.search-pill{
+  flex: 1;
+  display: flex;
+  align-items: center;
+  height: 76rpx;
+  padding: 0 var(--app-space-3);
+  background: var(--bg-page);
+  border-radius: var(--app-radius-pill);
+}
+.search-pill-input{
+  flex: 1;
+  margin-left: 12rpx;
+  font-size: 28rpx;
+  color: var(--text-primary);
+}
+.search-pill-ph{ color: var(--text-muted); }
+.filter-btn{
+  display: flex;
+  align-items: center;
+  height: 76rpx;
+  padding: 0 var(--app-space-3);
+  margin-left: var(--app-space-2);
+  background: var(--brand-primary-soft);
+  border-radius: var(--app-radius-pill);
+}
+.filter-btn-text{
+  margin-left: 8rpx;
+  font-size: var(--app-font-caption);
+  font-weight: 600;
+  color: var(--brand-primary);
+}
+
+/* ===== 房源卡片 ===== */
+.houseList{
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--app-space-3);
+}
+.list-empty{
+  padding: 120rpx 0;
+  text-align: center;
+  font-size: 28rpx;
+  color: var(--text-muted);
+}
+.card{
+  display: flex;
+  padding: 20rpx;
+  margin-bottom: var(--app-space-3);
+  background: var(--bg-card);
+  border-radius: var(--app-radius-card);
+  box-shadow: var(--app-shadow-card);
+}
+.card-cover{
+  width: 200rpx;
+  height: 160rpx;
+  flex-shrink: 0;
+  border-radius: var(--app-radius-btn);
+  background: var(--bg-page);
+}
+.card-cover-empty{
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22rpx;
+  color: var(--text-muted);
+}
+.card-body{
+  flex: 1;
+  min-width: 0;
+  margin-left: 20rpx;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.card-title{
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.card-sub{
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card-tags{
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 8rpx;
+}
+.tag{
+  height: 36rpx;
+  line-height: 36rpx;
+  padding: 0 12rpx;
+  margin: 0 8rpx 8rpx 0;
+  font-size: 20rpx;
+  color: var(--brand-primary);
+  background: var(--brand-primary-soft);
+  border-radius: 8rpx;
+}
+.card-foot{
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 8rpx;
+}
+.price{
+  font-size: var(--app-font-price);
+  font-weight: 600;
+  color: var(--brand-primary);
+}
+.price-symbol{ font-size: 24rpx; }
+.price-suffix{
+  font-size: 22rpx;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.card-meta{
+  font-size: 22rpx;
+  color: var(--text-muted);
 }

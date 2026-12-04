@@ -6,17 +6,17 @@
       </el-form-item>
       <el-button type="primary" size="small" @click="findRentingPage">搜索</el-button>
     </el-form>
-    <el-table :data="rentingList" :header-cell-style="{
-                'background-color': '#E8E8E8',
-                'height': '3.56vw',
-                'padding':'0',
-                'border': 'none',
-                'font-size':'0.7vw',
-                'color':'#666666'
-            }" height="600"
+    <ListState
+      :loading="loading"
+      :error="loadErr"
+      :empty="!loading && !loadErr && rentingList.length === 0"
+      empty-text="暂无在租记录"
+      @retry="findRentingPage"
+    >
+    <el-table :data="rentingList"
             :row-class-name="tableRowClassName"
-            style="width: 100%;overflow: scroll;overflow-x: hidden !important;">
-      <el-table-column type="index" label="序号"></el-table-column>
+            style="width: 100%;">
+        <el-table-column type="index" label="序号" :index="i => (rentingPage.pageNo - 1) * rentingPage.pageSize + i + 1"></el-table-column>
       <el-table-column prop="id" label="在租编号" width="150px" show-overflow-tooltip sortable></el-table-column>
       <el-table-column prop="houseId" label="房源编号" width="180px" show-overflow-tooltip></el-table-column>
       <el-table-column prop="tenantName" label="租客"></el-table-column>
@@ -36,6 +36,7 @@
         </template>
       </el-table-column>
     </el-table>
+    </ListState>
     <el-pagination
       @size-change="sizeChange"
       @current-change="currentChange"
@@ -52,12 +53,16 @@
 <script>
 import { base } from "../../config";
 import { applyLocalPage } from "../../utils/page";
+import ListState from "../../components/ListState";
 
 export default {
   name: "HouseRenting",
+  components: { ListState },
   data() {
     return {
       baseUrl: base.picLocal,
+      loading: false,
+      loadErr: null,
       searchRenting: {
         houseId: ""
       },
@@ -96,6 +101,8 @@ export default {
         pageSize: this.rentingPage.pageSize,
         houseId: this.searchRenting.houseId
       };
+      this.loading = true;
+      this.loadErr = null;
       this.$network
         .findRentingListPage(params)
         .then(res => {
@@ -104,10 +111,16 @@ export default {
             this.allRows = (res.data.data && res.data.data.list) || [];
             this.rentingPage.pageNo = 1;
             applyLocalPage(this, { all: this.allRows, page: this.rentingPage, listKey: "rentingList" });
+          } else {
+            this.loadErr = new Error(res.data.message || "在租列表获取失败");
           }
         })
         .catch(err => {
           console.log(err);
+          this.loadErr = err || new Error("在租列表获取失败");
+        })
+        .then(() => {
+          this.loading = false;
         });
     },
     deleteRenting(id) {
@@ -142,7 +155,17 @@ export default {
 </script>
 
 <style scoped>
+/* float 会脱离文档流，表单高度不计入父级、下面的表格会顶上来；改 flex 行 */
 .searchRenting {
-  float: left;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  margin-bottom: var(--space-3);
+  float: none;
+}
+
+.searchRenting .el-form-item {
+  margin: 0;
 }
 </style>

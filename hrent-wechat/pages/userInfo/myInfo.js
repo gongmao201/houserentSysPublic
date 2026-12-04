@@ -17,6 +17,7 @@ Page({
     user:{
     },
     isLogin:'',
+    isLandlord:false,
     count:{
       visited:0,
       collection:0,
@@ -58,6 +59,11 @@ Page({
    * 生命周期函数--监听页面显示
    */
   onShow: function () {
+    // 自定义 tabBar：同步选中态（房东看不到 AI 选房）
+    if (typeof this.getTabBar === 'function' && this.getTabBar()) {
+      this.getTabBar().sync('/pages/userInfo/myInfo')
+    }
+
     //每次进入这个页面，就刷新用户的数据
     //获取登录用户信息
     api.post(path.path.getLoginData,{
@@ -65,9 +71,14 @@ Page({
     }).then(res=>{
       wx.setStorageSync('loginData', res.data);
       this.setData({
-        user:res.data
+        user:res.data,
+        isLandlord: Number(res.data && res.data.role) === 1
       })
       wx.setStorageSync("isLogin",true)
+      // 角色可能刚变（切换账号），tabBar 要跟着重算
+      if (typeof this.getTabBar === 'function' && this.getTabBar()) {
+        this.getTabBar().sync('/pages/userInfo/myInfo')
+      }
     }).catch(err=>{
       console.log(err)
     })
@@ -180,6 +191,46 @@ Page({
     //获取当前登录的用户信息，将用户的id传给新页面
     wx.navigateTo({
       url: './changeMyInfo?id='+this.data.user.id,
+    })
+  },
+  notReady(e){
+    const name = (e.currentTarget.dataset && e.currentTarget.dataset.name) || '该功能'
+    $Toast({
+      content: name + '暂未开放',
+      icon: 'warning_fill'
+    })
+  },
+  // 统一跳转：失败时把原因弹出来，避免"点了没反应"查不到线索
+  nav(url){
+    console.log('[myInfo] nav ->', url)
+    wx.navigateTo({
+      url: url,
+      success: () => console.log('[myInfo] nav ok', url),
+      fail: (err) => {
+        console.log('[myInfo] nav fail', url, err)
+        $Toast({
+          icon: 'warning_fill',
+          content: (err && err.errMsg) || '页面打不开'
+        })
+      }
+    })
+  },
+  toBill(){
+    this.nav('/pages/bill/list')
+  },
+  toRepair(){
+    this.nav('/pages/repair/list')
+  },
+  toAgreement(){
+    this.nav('/pages/userInfo/agreement')
+  },
+  // 房东：看房 / 租房申请统一审批入口
+  toApplyManage(){
+    this.nav('/pages/apply/apply')
+  },
+  toMessage(){
+    wx.switchTab({
+      url: '/pages/userInfo/message/message',
     })
   },
   changeLogin(){

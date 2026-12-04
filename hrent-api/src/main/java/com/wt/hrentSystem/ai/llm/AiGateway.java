@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
@@ -21,9 +22,10 @@ import java.util.Set;
 /**
  * AI 三级降级网关（docs/00 §3.1.0 D18）：
  * ① local（云托管 → 花生壳 → 本机 Ollama 3b，3s）
- * ② deepseek（OpenAI 兼容，8s）
- * ③ rule（本类不实现规则，返回空结果，由 AiService 的规则/模板兜底）
+ * ② deepseek（OpenAI 兼容，8s，默认 deepseek-flash + thinking disabled）
+ * ③ rule（本类不实现规则，返回空结果，由 AiService / AiScenarioService 的规则/模板兜底）
  *
+ * 成本控制顺序：缓存 → 预算 → 模型链 → 账本。
  * 只有「成功解析出可用结果」才算命中；超时、5xx、空内容、JSON 不合法都继续降级。
  */
 @Service
@@ -35,10 +37,11 @@ public class AiGateway {
             new LinkedHashSet<>(Arrays.asList("pet", "metro", "elevator", "sunny", "new"));
 
     private static final String INTENT_SYSTEM =
-            "你是房屋租赁系统的选房意图解析器。只输出一个 JSON 对象，不要解释、不要 Markdown。"
+            "你是房屋租赁系统的选房意图解析器。只输出一个 json 对象，不要解释、不要 Markdown。"
                     + "字段：region（城市区名，字符串或 null）、budgetMaxYuan（月租上限，整数元或 null）、"
                     + "rooms（卧室数 1-6，整数或 null）、tags（数组，只能取 pet/metro/elevator/sunny/new）。"
-                    + "没有提到的字段填 null，不要编造。";
+                    + "没有提到的字段填 null，不要编造。示例：{\"region\":\"高新区\",\"budgetMaxYuan\":2500,"
+                    + "\"rooms\":2,\"tags\":[\"metro\"]}";
 
     private static final String REASON_SYSTEM =
             "你是房屋租赁顾问。根据房源信息为每套房子写一句中文推荐理由，"
@@ -49,78 +52,182 @@ public class AiGateway {
     private final LlmClient local;
     private final LlmClient deepseek;
     private final ObjectMapper objectMapper;
+    private final AiCache cache;
+    private final AiBudgetGuard budgetGuard;
+    private final AiCallLogDao callLogDao;
 
+    /**Web 工作台运行时启动的配置；单元测试/旧装配下为 null */
+    @Autowired(required = false)
+    private AiRuntimeSettings runtimeSettings;
+
+    @Autowired
     public AiGateway(AiProperties properties,
                      @Qualifier("localAiClient") LlmClient local,
                      @Qualifier("deepSeekClient") LlmClient deepseek,
-                     ObjectMapper objectMapper) {
+                     ObjectMapper objectMapper,
+                     AiCache cache,
+                     AiBudgetGuard budgetGuard,
+                     AiCallLogDao callLogDao) {
         this.properties = properties;
         this.local = local;
         this.deepseek = deepseek;
         this.objectMapper = objectMapper;
+        this.cache = cache;
+        this.budgetGuard = budgetGuard;
+        this.callLogDao = callLogDao;
+    }
+
+    /**兼容旧单测/旧装配：不带账本、缓存、预算，功能降级为纯模型链 */
+    public AiGateway(AiProperties properties,
+                     @Qualifier("localAiClient") LlmClient local,
+                     @Qualifier("deepSeekClient") LlmClient deepseek,
+                     ObjectMapper objectMapper) {
+        this(properties, local, deepseek, objectMapper, null, null, null);
     }
 
     @PostConstruct
     public void logConfiguration() {
-        log.info("AI 降级链 mode={} local={} deepseek={}", mode(),
+        String model = runtimeSettings != null && runtimeSettings.isRuntimeActive()
+                ? runtimeSettings.model() : properties.getDeepseek().getModel();
+        log.info("AI 降级链 mode={} local={} deepseek={} model={} thinkingDisabled={}",
+                mode(),
                 local.isConfigured() ? "configured" : "skip",
-                deepseek.isConfigured() ? "configured" : "skip");
+                deepseek.isConfigured() ? "configured" : "skip",
+                model,
+                properties.getDeepseek().isThinkingDisabled());
     }
 
     public String mode() {
-        String raw = properties.getMode() == null ? "auto" : properties.getMode().trim().toLowerCase();
+        if (runtimeSettings != null && runtimeSettings.isRuntimeActive()) {
+            return "deepseek";
+        }
+        String raw = properties.getMode() == null ? "deepseek" : properties.getMode().trim().toLowerCase();
         if ("auto".equals(raw) || "local".equals(raw) || "deepseek".equals(raw) || "rule".equals(raw)) {
             return raw;
         }
         throw new IllegalStateException("ai.mode 只能是 auto/local/deepseek/rule，当前：" + raw);
     }
 
-    /**规则抽取命中不足时调用；返回 provider=rule 表示模型都不可用 */
-    public IntentOutcome extractIntent(String query) {
+    /**
+     * 统一入口：缓存命中直接返回；预算超限直接降级；模型失败继续下一级。
+     * 任何失败都不抛到业务层，返回 success=false，让业务用规则模板。
+     */
+    public LlmResult chat(AiRequest request) {
+        if (request == null) {
+            return LlmResult.fail("rule", "EMPTY_REQUEST");
+        }
+        String cached = cache == null || !request.isCacheable() ? null
+                : cache.get(request.getTask(), request.getSystemPrompt(), request.getUserPrompt());
+        if (cached != null) {
+            LlmResult hit = LlmResult.cache(cached, "cache");
+            record(request, hit, "CACHE_HIT", null);
+            log.debug("AI 缓存命中 task={}", request.getTask().getCode());
+            return hit;
+        }
+
+        AiBudgetGuard.Decision decision = budgetGuard == null
+                ? AiBudgetGuard.Decision.allow()
+                : budgetGuard.check(request.getUserId());
+        if (!decision.isAllowed()) {
+            LlmResult denied = LlmResult.fail("rule", decision.getReason());
+            record(request, denied, "BUDGET_DENIED", decision.getReason());
+            return denied;
+        }
+
         List<LlmClient> chain = chain();
         if (chain.isEmpty()) {
-            return IntentOutcome.rule();
+            LlmResult failed = LlmResult.fail("rule", "AI_MODE_RULE");
+            // rule 模式也记账：答辩时 /ai/usage 能看到调用量与降级次数，而不是一片 0
+            record(request, failed, "FALLBACK", "AI_MODE_RULE");
+            return failed;
         }
+        StringBuilder errors = new StringBuilder();
         for (LlmClient client : chain) {
             if (!client.isConfigured()) {
                 continue;
             }
             try {
-                String raw = client.chat(INTENT_SYSTEM, query);
-                Map<String, Object> intent = parseIntent(raw);
-                if (!intent.isEmpty()) {
-                    log.debug("AI 意图抽取命中 provider={}", client.name());
-                    return new IntentOutcome(intent, client.name());
+                LlmResult result = client.chatResult(request);
+                // 兼容旧实现/旧单测：只覆写 chat(String,String) 的客户端没有用量结果
+                if (result == null) {
+                    String legacy = client.chat(request.getSystemPrompt(), request.getUserPrompt());
+                    if (legacy != null && !legacy.trim().isEmpty()) {
+                        result = LlmResult.success(legacy, client.name(), client.model(),
+                                0, 0, 0, 0, 0, "legacy");
+                    }
                 }
+                if (result != null && result.isSuccess() && result.getContent() != null
+                        && !result.getContent().trim().isEmpty()) {
+                    if (cache != null && request.isCacheable()) {
+                        cache.put(request.getTask(), request.getSystemPrompt(), request.getUserPrompt(),
+                                result.getContent());
+                    }
+                    record(request, result, "SUCCESS", null);
+                    log.debug("AI 调用命中 provider={} task={} tokens={}",
+                            client.name(), request.getTask().getCode(), result.getTotalTokens());
+                    return result;
+                }
+                errors.append(client.name()).append(":EMPTY;");
             } catch (Exception e) {
-                log.warn("AI 意图抽取降级 provider={} reason={}", client.name(), e.getMessage());
+                errors.append(client.name()).append(':').append(e.getMessage()).append(';');
+                log.warn("AI 调用降级 provider={} task={} reason={}",
+                        client.name(), request.getTask().getCode(), e.getMessage());
             }
+        }
+        String error = errors.length() == 0 ? "NO_PROVIDER_CONFIGURED" : errors.toString();
+        LlmResult failed = LlmResult.fail("rule", error);
+        record(request, failed, "FALLBACK", error);
+        return failed;
+    }
+
+    /**旧入口：选房意图解析 */
+    public IntentOutcome extractIntent(String query) {
+        LlmResult result = chat(AiRequest.of(AiTask.INTENT, INTENT_SYSTEM, query));
+        if (!result.isSuccess()) {
+            return IntentOutcome.rule();
+        }
+        try {
+            Map<String, Object> intent = parseIntent(result.getContent());
+            if (!intent.isEmpty()) {
+                return new IntentOutcome(intent, result.getProvider());
+            }
+        } catch (Exception e) {
+            log.warn("AI 意图 JSON 解析失败 provider={} reason={}", result.getProvider(), e.getMessage());
         }
         return IntentOutcome.rule();
     }
 
-    /**批量理由增强；失败返回 provider=rule + 空 map，由模板兜底 */
+    /**旧入口：批量理由增强 */
     public ReasonOutcome reasons(List<Map<String, Object>> briefs) {
-        List<LlmClient> chain = chain();
-        if (chain.isEmpty() || briefs == null || briefs.isEmpty()) {
+        if (briefs == null || briefs.isEmpty()) {
             return ReasonOutcome.rule();
         }
-        for (LlmClient client : chain) {
-            if (!client.isConfigured()) {
-                continue;
+        LlmResult result = chat(AiRequest.of(AiTask.REASON, REASON_SYSTEM, reasonPrompt(briefs)));
+        if (!result.isSuccess()) {
+            return ReasonOutcome.rule();
+        }
+        try {
+            Map<String, String> reasons = parseReasons(result.getContent(), briefs);
+            if (!reasons.isEmpty()) {
+                return new ReasonOutcome(reasons, result.getProvider());
             }
-            try {
-                String raw = client.chat(REASON_SYSTEM, reasonPrompt(briefs));
-                Map<String, String> reasons = parseReasons(raw, briefs);
-                if (!reasons.isEmpty()) {
-                    log.debug("AI 理由增强命中 provider={} count={}", client.name(), reasons.size());
-                    return new ReasonOutcome(reasons, client.name());
-                }
-            } catch (Exception e) {
-                log.warn("AI 理由增强降级 provider={} reason={}", client.name(), e.getMessage());
-            }
+        } catch (Exception e) {
+            log.warn("AI 理由 JSON 解析失败 provider={} reason={}", result.getProvider(), e.getMessage());
         }
         return ReasonOutcome.rule();
+    }
+
+    private void record(AiRequest request, LlmResult result, String status, String error) {
+        if (callLogDao == null) {
+            return;
+        }
+        try {
+            callLogDao.record(request, result, status, error);
+        } catch (Exception e) {
+            // 账本失败不能阻断业务；只记日志，下一轮预算会重新统计
+            log.warn("AI 调用账本写入失败 task={} status={} reason={}",
+                    request.getTask().getCode(), status, e.getMessage());
+        }
     }
 
     private List<LlmClient> chain() {

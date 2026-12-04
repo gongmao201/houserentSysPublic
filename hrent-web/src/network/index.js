@@ -18,6 +18,10 @@ const network = {
   login(params){
     return request(POST,path.login,params)
   },
+  /**JSON 提交登录：后端 loginJson 是 @RequestBody User，必须走 JSON 实例 */
+  loginJson(params){
+    return requestJson(POST,path.loginJson,params)
+  },
   getLoginData(params){
     return request(POST,path.getLoginData,params)
   },

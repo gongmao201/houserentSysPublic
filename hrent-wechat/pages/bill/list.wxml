@@ -1,0 +1,48 @@
+<!--bill/list.wxml · 账单列表（设计文档 §4.6）-->
+<view class="page">
+  <view class="tabs">
+    <view
+      wx:for="{{tabs}}"
+      wx:key="value"
+      class="tab {{active === item.value ? 'tab-active' : ''}}"
+      data-v="{{item.value}}"
+      bindtap="onTab"
+    >{{item.label}}</view>
+  </view>
+
+  <view class="body">
+    <van-skeleton wx:if="{{loading && bills.length === 0}}" row="4" title />
+    <van-empty wx:elif="{{!loading && !error && bills.length === 0}}" description="暂无账单" />
+    <view wx:elif="{{error}}" class="error-state">
+      <text class="error-text">账单加载失败</text>
+      <van-button size="mini" type="primary" bind:click="retry">重试</van-button>
+    </view>
+    <block wx:else>
+      <view class="group" wx:for="{{groups}}" wx:for-item="group" wx:key="period">
+        <view class="group-head">
+          <text class="group-period">{{group.period}}</text>
+          <text class="group-total">应缴 ¥{{group.totalYuan}}</text>
+        </view>
+        <view
+          class="bill-card"
+          wx:for="{{group.list}}"
+          wx:for-item="bill"
+          wx:key="id"
+          data-id="{{bill.id}}"
+          bindtap="toDetail"
+        >
+          <view class="bill-main">
+            <view class="bill-title">{{bill.houseTitle}}</view>
+            <view class="bill-sub">应付日期 {{bill.payableDateText}}</view>
+          </view>
+          <view class="bill-right">
+            <view class="bill-amount">¥{{bill.amountYuan}}</view>
+            <van-tag type="{{bill.tagType}}">{{bill.statusText}}</van-tag>
+          </view>
+          <van-icon name="arrow" class="bill-arrow" />
+        </view>
+      </view>
+      <view wx:if="{{noMore && bills.length > 0}}" class="list-end">没有更多了</view>
+    </block>
+  </view>
+</view>

@@ -45,6 +45,7 @@ Page({
     minRentMoney:null,
     maxRentMoney:null,
     allTagsStr:['近地铁','朝南','朝北'],
+    tagOptions:[],
     chooseTags:[],
     region: ['四川省', '成都市', '全部'],
     customItem: '全部',
@@ -90,7 +91,8 @@ Page({
         arr.push(e.name)
       })
       this.setData({
-        allTagsStr:arr
+        allTagsStr:arr,
+        tagOptions:this.data.allTags.map(t => ({ id:t.id, name:t.name, active:false }))
       })
     }).catch(err => {
       console.log(err)
@@ -223,6 +225,37 @@ Page({
      }
      
    },
+   //抽屉里点出租类型
+   pickRentType(e){
+     const { id, name } = e.currentTarget.dataset
+     this.setData({
+       rentType: this.data.rentType === id ? null : id,
+       rentTypeStr: this.data.rentType === id ? '请选择' : name
+     })
+   },
+   //抽屉里面积/租金输入
+   onFilterInput(e){
+     const field = e.currentTarget.dataset.field
+     const value = e.detail.value
+     this.setData({ [field]: value === '' ? null : value })
+   },
+   //抽屉里点标签，点一下加上，再点取消
+   toggleTag(e){
+     const id = e.currentTarget.dataset.id
+     const list = this.data.chooseTags.slice()
+     const idx = list.findIndex(t => t.id === id)
+     if (idx > -1) {
+       list.splice(idx, 1)
+     } else {
+       const t = this.data.allTags.find(x => x.id === id)
+       if (t) list.push(t)
+     }
+     const ids = list.map(t => t.id)
+     this.setData({
+       chooseTags: list,
+       tagOptions: this.data.tagOptions.map(t => ({ ...t, active: ids.indexOf(t.id) > -1 }))
+     })
+   },
    remove:function(e){
      //获取点击标签的id
      //从已选择的标签中找出该标签，去除改标签
@@ -244,6 +277,7 @@ Page({
   //清空选择的信息
   clearInfo(){
     this.setData({
+      rentType:null,
       rentTypeStr:'请选择',
       minArea:null,
       maxArea:null,
@@ -251,6 +285,7 @@ Page({
       maxRentMoney:null,
       region: ['四川省', '成都市', '全部'],
       chooseTags:[],
+      tagOptions: this.data.tagOptions.map(t => ({ ...t, active:false }))
     })
   },
   //根据条件筛选符合条件的房源
@@ -322,6 +357,10 @@ Page({
     this.setData({
       condition:e.detail.detail.value
     })
+  },
+  //顶部搜索框输入（原生 input 组件用这个）
+  onConditionInput(e){
+    this.setData({ condition: e.detail.value })
   },
   //底部加载
   bottomStart(){

@@ -1,0 +1,81 @@
+/**
+ * 由 scripts/build-tokens.js 自动生成，请勿手改。
+ * 来源：design/tokens.json（version 1.0.0）
+ */
+:root {
+  --brand-primary: #0B6EF8;
+  --brand-primary-hover: #0958D9;
+  --brand-primary-soft: rgba(11, 110, 248, 0.08);
+  --brand-accent: #FF9500;
+  --brand-accent-soft: rgba(255, 149, 0, 0.10);
+  --color-success: #22C55E;
+  --color-warning: #F59E0B;
+  --color-danger: #EF4444;
+  --color-info: #64748B;
+  --color-success-soft: rgba(34, 197, 94, 0.08);
+  --color-warning-soft: rgba(245, 158, 11, 0.08);
+  --color-danger-soft: rgba(239, 68, 68, 0.08);
+  --bg-page: #F5F7FA;
+  --bg-card: #FFFFFF;
+  --bg-subtle: #F9FAFB;
+  --bg-hover: #F2F5FA;
+  --text-primary: #1F2937;
+  --text-secondary: #4B5563;
+  --text-muted: #9CA3AF;
+  --text-inverse: #FFFFFF;
+  --border-base: #E5E7EB;
+  --border-light: #EDF1F7;
+  --overlay-dark: rgba(0, 0, 0, 0.5);
+  --overlay-dark-strong: rgba(0, 0, 0, 0.7);
+  --overlay-brand-veil: rgba(47, 124, 246, 0.92);
+  --font-kpi: 30px;
+  --font-h1: 22px;
+  --font-h2: 18px;
+  --font-body: 16px;
+  --font-caption: 12px;
+  --font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 48px;
+  --radius-card: 8px;
+  --radius-btn: 6px;
+  --radius-tag: 4px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-floating: 0 8px 24px rgba(15, 23, 42, 0.12);
+  --shadow-soft: 0 4px 16px rgba(31, 45, 61, 0.04);
+  --shadow-focusRing: 0 0 0 3px rgba(11, 110, 248, 0.24);
+  --sidebar-width: 220px;
+  --sidebar-collapsed-width: 64px;
+  --header-height: 56px;
+  --layout-min-width: 1280px;
+  --tablet-breakpoint: 1024px;
+  --content-max-width: 1440px;
+  --touch-min: 48px;
+  --focus-ring: 0 0 0 3px rgba(11, 110, 248, 0.24);
+}
+
+/* 适老模式：Header 的「适老/标准」切换写入 html[data-a11y="large"] */
+html[data-a11y="large"] {
+  --font-kpi: 32px;
+  --font-h1: 24px;
+  --font-h2: 20px;
+  --font-body: 18px;
+  --font-caption: 14px;
+  --touch-min: 52px;
+}
+
+html, body {
+  font-family: var(--font-family);
+  color: var(--text-primary);
+  background-color: var(--bg-page);
+}
+
+/* 金额与指标数字等宽对齐 */
+.tabular-nums { font-variant-numeric: tabular-nums; }

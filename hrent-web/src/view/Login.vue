@@ -1,129 +1,170 @@
 <template>
-  <div>
-    <el-card class="login-form-layout">
-      <el-form
-        autocomplete="on"
-        :model="loginForm"
-        :rules="loginRules"
-        ref="loginForm"
-        label-position="left"
-        v-if="option=='login'">
-        <div style="text-align: center">
-        </div>
-        <h2 class="login-title color-main">房屋租赁管理系统登录</h2>
-        <el-form-item prop="username">
-          <el-input
-            name="username"
-            type="text"
-            v-model="loginForm.username"
-            autocomplete="on"
-            placeholder="请输入用户名">
-            <span slot="prefix">
-              <i class="el-icon-user"></i>
-            </span>
-          </el-input>
-        </el-form-item>
-        <el-form-item prop="password">
-          <el-input
-            name="password"
-            :type="pwdType"
-            @keyup.enter.native="handleLogin"
-            v-model="loginForm.password"
-            autocomplete="on"
-            placeholder="请输入密码">
-            <span slot="prefix">
-              <i class="el-icon-lock"></i>
-            </span>
-            <span slot="suffix" @click="showPwd">
-            </span>
-          </el-input>
-        </el-form-item>
-        <el-form-item style="margin-bottom: 10px">
-          <el-button
-            style="width: 100%"
-            type="primary"
-            :loading="loading"
-            @click.native.prevent="handleLogin"
-          >登录</el-button>
-        </el-form-item>
-        <div class="funLink">
-          <div class="forget">忘记密码？</div>
-          <div class="newUser" @click="toRegister">新用户？</div>
-        </div>
-      </el-form>
-      <el-form v-if="option=='register'" autocomplete="on" :model="registerForm" :rules="registerRuleForm" ref="registerForm" status-icon>
-        <div class="registerTitle"><h2>注册房东账号</h2></div>
-        <el-form-item prop="loginName">
-          <el-input
-            name="loginName"
-            type="text"
-            v-model="registerForm.loginName"
-            autocomplete="on"
-            placeholder="请输入登录名">
-            <span slot="prefix">
-              <i class="el-icon-s-check"></i>
-            </span>
-          </el-input>
-        </el-form-item>
-        <el-form-item prop="registerUserName">
-          <el-input
-            name="registerUserName"
-            type="text"
-            v-model="registerForm.registerUserName"
-            autocomplete="off"
-            placeholder="请输入用户名">
-            <span slot="prefix">
-              <i class="el-icon-user"></i>
-            </span>
-          </el-input>
-        </el-form-item>
-        <el-form-item prop="mobile">
-          <el-input
-            name="mobile"
-            type="text"
-            v-model.number="registerForm.mobile"
-            maxlength="11"
-            placeholder="请输入手机号">
-            <span slot="prefix">
-              <i class="el-icon-phone"></i>
-            </span>
-          </el-input>
-        </el-form-item>
-        <el-form-item prop="registerPassword">
-          <el-input
-            name="registerPassword"
-            type="password"
-            v-model="registerForm.registerPassword"
-            autocomplete="off"
-            placeholder="请输入密码">
-            <span slot="prefix">
-              <i class="el-icon-lock"></i>
-            </span>
-          </el-input>
-        </el-form-item>
-        <el-form-item prop="passwordSure">
-          <el-input
-            name="passwordSure"
-            type="password"
-            v-model="registerForm.passwordSure"
-            autocomplete="off"
-            placeholder="请再次输入密码">
-            <span slot="prefix">
-              <i class="el-icon-lock"></i>
-            </span>
-          </el-input>
-        </el-form-item>
-        <div class="funBtn">
-          <el-button type="primary" size="mini" @click="registerUser('registerForm')">注册</el-button>
-          <el-button type="primary" size="mini" @click="backLogin">返回</el-button>
-        </div>
-      </el-form>
-    </el-card>
+  <div class="login-page">
+    <!-- 左侧品牌视觉区：纯样式，无逻辑 -->
+    <div class="brand-panel">
+      <div class="brand-head">
+        <img class="brand-logo" :src="picLocal + logoUrl" alt="系统 logo">
+        <div class="brand-name">房屋租赁管理系统</div>
+      </div>
+      <ul class="brand-points">
+        <li><i class="el-icon-s-home"></i> 房源发布、审核与上下架</li>
+        <li><i class="el-icon-s-tools"></i> 报修工单全流程闭环</li>
+        <li><i class="el-icon-s-order"></i> 账单生成与线下核销</li>
+        <li><i class="el-icon-s-opportunity"></i> AI 智能选房推荐</li>
+      </ul>
+      <div class="brand-foot">房屋租赁管理系统 · 管理端</div>
+    </div>
+
+    <!-- 右侧表单区：登录 / 注册 -->
+    <div class="form-panel">
+      <div class="form-box">
+        <el-tabs v-model="option" class="login-tabs">
+          <el-tab-pane label="登录" name="login">
+            <h2 class="login-title">房屋租赁管理系统登录</h2>
+
+            <el-alert
+              v-if="loginError"
+              type="error"
+              :title="loginError"
+              show-icon
+              :closable="false"
+              class="login-alert"
+            ></el-alert>
+
+            <el-form
+              autocomplete="on"
+              :model="loginForm"
+              :rules="loginRules"
+              ref="loginForm"
+              label-position="left"
+            >
+              <el-form-item prop="username">
+                <el-input
+                  name="username"
+                  type="text"
+                  v-model="loginForm.username"
+                  autocomplete="on"
+                  placeholder="请输入用户名">
+                  <span slot="prefix">
+                    <i class="el-icon-user"></i>
+                  </span>
+                </el-input>
+              </el-form-item>
+              <el-form-item prop="password">
+                <el-input
+                  name="password"
+                  :type="pwdType"
+                  @keyup.enter.native="handleLogin"
+                  v-model="loginForm.password"
+                  autocomplete="on"
+                  placeholder="请输入密码">
+                  <span slot="prefix">
+                    <i class="el-icon-lock"></i>
+                  </span>
+                  <span slot="suffix" @click="showPwd">
+                    <i :class="pwdType === 'password' ? 'el-icon-view' : 'el-icon-key'"></i>
+                  </span>
+                </el-input>
+              </el-form-item>
+              <el-form-item class="remember-item">
+                <el-checkbox v-model="rememberMe">记住登录状态（7 天）</el-checkbox>
+              </el-form-item>
+              <el-form-item>
+                <el-button
+                  class="login-submit"
+                  type="primary"
+                  :loading="loading"
+                  @click.native.prevent="handleLogin"
+                >登录</el-button>
+              </el-form-item>
+              <div class="funLink">
+                <div class="forget">忘记密码？</div>
+                <div class="newUser" @click="toRegister">新用户？</div>
+              </div>
+            </el-form>
+          </el-tab-pane>
+
+          <el-tab-pane label="注册" name="register">
+            <div class="registerTitle"><h2>注册房东账号</h2></div>
+            <el-form autocomplete="on" :model="registerForm" :rules="registerRuleForm" ref="registerForm" status-icon>
+              <el-form-item prop="loginName">
+                <el-input
+                  name="loginName"
+                  type="text"
+                  v-model="registerForm.loginName"
+                  autocomplete="on"
+                  placeholder="请输入登录名">
+                  <span slot="prefix">
+                    <i class="el-icon-s-check"></i>
+                  </span>
+                </el-input>
+              </el-form-item>
+              <el-form-item prop="registerUserName">
+                <el-input
+                  name="registerUserName"
+                  type="text"
+                  v-model="registerForm.registerUserName"
+                  autocomplete="off"
+                  placeholder="请输入用户名">
+                  <span slot="prefix">
+                    <i class="el-icon-user"></i>
+                  </span>
+                </el-input>
+              </el-form-item>
+              <el-form-item prop="mobile">
+                <el-input
+                  name="mobile"
+                  type="text"
+                  v-model.number="registerForm.mobile"
+                  maxlength="11"
+                  placeholder="请输入手机号">
+                  <span slot="prefix">
+                    <i class="el-icon-phone"></i>
+                  </span>
+                </el-input>
+              </el-form-item>
+              <el-form-item prop="registerPassword">
+                <el-input
+                  name="registerPassword"
+                  type="password"
+                  v-model="registerForm.registerPassword"
+                  autocomplete="off"
+                  placeholder="请输入密码">
+                  <span slot="prefix">
+                    <i class="el-icon-lock"></i>
+                  </span>
+                </el-input>
+              </el-form-item>
+              <el-form-item prop="passwordSure">
+                <el-input
+                  name="passwordSure"
+                  type="password"
+                  v-model="registerForm.passwordSure"
+                  autocomplete="off"
+                  placeholder="请再次输入密码">
+                  <span slot="prefix">
+                    <i class="el-icon-lock"></i>
+                  </span>
+                </el-input>
+              </el-form-item>
+              <div class="funBtn">
+                <el-button type="primary" @click="registerUser('registerForm')">注册</el-button>
+                <el-button @click="backLogin">返回</el-button>
+              </div>
+            </el-form>
+          </el-tab-pane>
+        </el-tabs>
+      </div>
+    </div>
   </div>
 </template>
 
 <script>
 import {base} from "../config";
+
+/**记住登录状态：只存登录名与过期时间，不存密码 */
+const REMEMBER_KEY = "hrent_remember_login";
+const REMEMBER_DAYS = 7;
 
 export default {
   name: "Login",
@@ -186,6 +227,8 @@ export default {
         ]
       },
       loading: false,
+      loginError: "",
+      rememberMe: false,
       pwdType: "password",
       registerForm:{
         loginName:'',
@@ -262,22 +305,49 @@ export default {
         this.pwdType = "password";
       }
     },
+    /**读取记住的登录名（7 天内有效），只回填账号，不回填密码 */
+    restoreRememberedLogin() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(REMEMBER_KEY) || "null");
+        if (raw && raw.loginName && Number(raw.expireAt) > Date.now()) {
+          this.loginForm.username = raw.loginName;
+          this.rememberMe = true;
+          return;
+        }
+        localStorage.removeItem(REMEMBER_KEY);
+      } catch (e) {
+        localStorage.removeItem(REMEMBER_KEY);
+      }
+    },
+    saveRememberedLogin(loginName) {
+      if (!this.rememberMe) {
+        localStorage.removeItem(REMEMBER_KEY);
+        return;
+      }
+      localStorage.setItem(REMEMBER_KEY, JSON.stringify({
+        loginName: loginName,
+        expireAt: Date.now() + REMEMBER_DAYS * 24 * 60 * 60 * 1000
+      }));
+    },
     handleLogin() {
       this.$refs.loginForm.validate(valid => {
         if (valid) {
           this.loading = true;
+          this.loginError = "";
           let params = {
             loginName:this.loginForm.username,
             password:this.loginForm.password
           }
-          this.$network.login(params)
+          // 统一走 JSON 登录接口（UserController.loginJson）；旧表单 user/login 保留但不再使用
+          this.$network.loginJson(params)
             .then(res => {
               this.loading = false;
               let code = res.data.code;
               if(code == "200"){
                 //必须先落 token 再跳转：Header 在 mounted 里就会带 token 请求 getLoginData
-                localStorage.setItem("token",res.data.data);
+                this.$store.commit("setToken", res.data.data);
                 localStorage.removeItem("loginData");
+                this.saveRememberedLogin(this.loginForm.username);
                 this.$router.push({
                   path:'showData',
                 })
@@ -292,11 +362,13 @@ export default {
                   console.log(error);
                 })
               }else{
-                this.$message(res.data.message)
+                // 存量登录接口返回 ResponseResult{code,data,message}，没有 traceId，只展示 message
+                this.loginError = res.data.message || "登录失败";
               }
             })
             .catch(() => {
               this.loading = false;
+              this.loginError = "网络异常，请稍后重试";
             });
         } else {
           // eslint-disable-next-line no-console
@@ -313,46 +385,134 @@ export default {
 
       }
     })
+    this.restoreRememberedLogin();
   }
 };
 </script>
 
 <style scoped>
-
-.funLink{
+.login-page {
   display: flex;
-  justify-content: space-around;
+  min-height: 100vh;
+  min-width: var(--layout-min-width);
+  background-color: var(--bg-page);
 }
 
-.funLink>div{
-  font-size: 10px;
-  font-family: "Tw Cen MT Condensed";
-  color: #9C9C9C;
+/* ---------- 左侧品牌区 ---------- */
+.brand-panel {
+  flex: 0 0 50%;
+  padding: 64px 56px;
+  color: var(--text-inverse);
+  background: linear-gradient(140deg, var(--brand-primary) 0%, var(--brand-primary-hover) 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
 
-h2{
-  margin-bottom: 50px;
+.brand-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
 }
 
-.login-form-layout {
-  position: absolute;
-  left: 0;
-  right: 0;
-  width: 360px;
-  margin: 140px auto;
-  border-top: 10px solid #409eff;
+.brand-logo {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-card);
+  background-color: var(--bg-card);
+  object-fit: contain;
+}
+
+.brand-name {
+  font-size: var(--font-h1);
+  font-weight: 600;
+  line-height: 28px;
+}
+
+.brand-points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--font-h2);
+  line-height: 40px;
+}
+
+.brand-points i {
+  margin-right: var(--space-2);
+}
+
+.brand-foot {
+  font-size: var(--font-caption);
+  opacity: 0.8;
+}
+
+/* ---------- 右侧表单区 ---------- */
+.form-panel {
+  flex: 0 0 50%;
+  background-color: var(--bg-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.form-box {
+  width: 100%;
+  max-width: 420px;
+  padding: 48px 0;
 }
 
 .login-title {
+  margin: 0 0 var(--space-6);
+  font-size: var(--font-h1);
+  font-weight: 600;
+  color: var(--text-primary);
   text-align: center;
 }
 
-.login-center-layout {
-  background: #409eff;
-  width: auto;
-  height: auto;
-  max-width: 100%;
-  max-height: 100%;
-  margin-top: 200px;
+.login-alert {
+  margin-bottom: var(--space-4);
+}
+
+.remember-item {
+  margin-bottom: var(--space-4);
+}
+
+.login-submit {
+  width: 100%;
+  height: 44px;
+  font-size: var(--font-h2);
+}
+
+.funLink {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-2);
+}
+
+.funLink > div {
+  font-size: var(--font-caption);
+  color: var(--text-muted);
+}
+
+.newUser {
+  cursor: pointer;
+  color: var(--brand-primary);
+}
+
+.registerTitle h2 {
+  margin: 0 0 var(--space-6);
+  font-size: var(--font-h1);
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.funBtn {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.funBtn .el-button {
+  flex: 1;
 }
 </style>

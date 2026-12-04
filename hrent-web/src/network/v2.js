@@ -15,6 +15,22 @@ const service = axios.create({
 const DEDUPE_MS = 300;
 const inflight = new Map();
 
+/**
+ * 超时分级（docs/13 §2.9）：查询 10s / 写 15s / AI 20s / 上传 60s。
+ * 调用处显式传 options.timeout 时以调用处为准。
+ */
+const TIMEOUT_QUERY = 10000;
+const TIMEOUT_WRITE = 15000;
+const TIMEOUT_AI = 20000;
+const TIMEOUT_UPLOAD = 60000;
+
+function defaultTimeout(method, url) {
+  if (String(url).indexOf('/ai/') === 0) {
+    return TIMEOUT_AI;
+  }
+  return method === 'get' ? TIMEOUT_QUERY : TIMEOUT_WRITE;
+}
+
 service.interceptors.request.use(function (config) {
   const token = localStorage.getItem('token');
   if (token) {
@@ -30,6 +46,8 @@ function toError(body) {
   const e = new Error((body && body.message) || '请求失败');
   e.code = body ? body.code : undefined;
   e.traceId = body ? body.traceId : undefined;
+  // 409（乐观锁/状态冲突）：页面统一「Toast + 自动刷新详情与列表」
+  e.conflict = e.code === 409 || e.code === '409';
   return e;
 }
 
@@ -57,7 +75,7 @@ service.interceptors.response.use(function (res) {
 
 function call(method, url, payload, options) {
   const isGet = method === 'get';
-  const cfg = { method: method, url: url, timeout: 15000 };
+  const cfg = { method: method, url: url, timeout: defaultTimeout(method, url) };
   if (options) {
     Object.keys(options).forEach(function (k) {
       cfg[k] = options[k];
@@ -92,8 +110,36 @@ function uuid() {
   });
 }
 
-// 报修幂等键缓存：{ fp, key }，同一表单内容在提交结束前复用同一键
-let repairIdem = null;
+// 幂等键缓存：fp（表单内容指纹）→ { fp, key }
+// 同一表单内容在本次提交结束前复用同一键，由后端 idem_key 去重；
+// 内容变化或本次提交结束（拿到业务码）后重新生成，保证不同次提交是新键。
+const idemCache = new Map();
+
+/**
+ * 写接口幂等键通用挂载。
+ * @param {string} fp 表单内容指纹（需带端点前缀，避免不同端点同内容撞键）
+ * @param {function(string):Promise} request 接收幂等键、返回请求 Promise
+ */
+function withIdempotency(fp, request) {
+  let entry = idemCache.get(fp);
+  if (!entry) {
+    entry = { fp: fp, key: uuid() };
+    idemCache.set(fp, entry);
+  }
+  const current = entry;
+  const done = function () {
+    if (idemCache.get(fp) === current) { idemCache.delete(fp); }
+  };
+  return request(current.key).then(function (res) {
+    done();
+    return res;
+  }, function (err) {
+    // 只有拿到后端业务码才换新键；网络错误/超时保留原键，
+    // 避免「已落库但超时」重试变成重复数据
+    if (err && err.code !== undefined) { done(); }
+    return Promise.reject(err);
+  });
+}
 
 export const v2 = {
   // ---- 认证 ----
@@ -101,7 +147,12 @@ export const v2 = {
   logout: function () { return call('post', '/auth/logout', {}); },
 
   // ---- 评分 ----
-  submitReview: function (data) { return call('post', '/rating/submit', data); },
+  submitReview: function (data) {
+    const fp = 'rating-submit|' + JSON.stringify(data || {});
+    return withIdempotency(fp, function (key) {
+      return call('post', '/rating/submit', data, { headers: { 'Idempotency-Key': key } });
+    });
+  },
   houseRating: function (id) { return call('get', '/rating/house/' + encodeURIComponent(id)); },
   landlordRating: function (id) { return call('get', '/rating/landlord/' + encodeURIComponent(id)); },
   replyReview: function (id, data) { return call('post', '/rating/' + encodeURIComponent(id) + '/reply', data); },
@@ -121,22 +172,11 @@ export const v2 = {
 
   // ---- 报修 ----
   createRepair: function (data) {
-    // 幂等键按表单内容生成稳定键：内容不变的重复点击（含超过 300ms 的）复用同一键，
-    // 由后端 idem_key 去重；内容变化或本次提交结束后重新生成，保证不同次提交是新键
-    const fp = JSON.stringify(data || {});
-    if (!repairIdem || repairIdem.fp !== fp) {
-      repairIdem = { fp: fp, key: uuid() };
-    }
-    const entry = repairIdem;
-    const done = function () {
-      if (repairIdem === entry) { repairIdem = null; }
-    };
-    return call('post', '/repair', data, { headers: { 'Idempotency-Key': entry.key } })
-      .then(function (res) { done(); return res; }, function (err) {
-        // 只有拿到后端业务码才换新键；网络错误/超时保留原键，避免“已落库但超时”重试变成重复工单
-        if (err && err.code !== undefined) { done(); }
-        return Promise.reject(err);
-      });
+    // 幂等键按表单内容生成稳定键：内容不变的重复点击（含超过 300ms 的）复用同一键
+    const fp = 'repair-create|' + JSON.stringify(data || {});
+    return withIdempotency(fp, function (key) {
+      return call('post', '/repair', data, { headers: { 'Idempotency-Key': key } });
+    });
   },
   myRepairs: function (params) { return call('get', '/repair/mine', params); },
   repairDetail: function (id) { return call('get', '/repair/' + encodeURIComponent(id)); },
@@ -145,11 +185,21 @@ export const v2 = {
   },
 
   // ---- 账单 ----
-  generateBill: function (data) { return call('post', '/bill/generate', data); },
+  generateBill: function (data) {
+    const fp = 'bill-generate|' + JSON.stringify(data || {});
+    return withIdempotency(fp, function (key) {
+      return call('post', '/bill/generate', data, { headers: { 'Idempotency-Key': key } });
+    });
+  },
   myBills: function (params) { return call('get', '/bill/mine', params); },
   pendingBills: function (params) { return call('get', '/bill/pending', params); },
   billDetail: function (id) { return call('get', '/bill/' + encodeURIComponent(id)); },
-  markPaid: function (id, data) { return call('post', '/bill/' + encodeURIComponent(id) + '/mark-paid', data); },
+  markPaid: function (id, data) {
+    const fp = 'bill-mark-paid|' + id + '|' + JSON.stringify(data || {});
+    return withIdempotency(fp, function (key) {
+      return call('post', '/bill/' + encodeURIComponent(id) + '/mark-paid', data, { headers: { 'Idempotency-Key': key } });
+    });
+  },
   confirmBill: function (id) { return call('post', '/bill/' + encodeURIComponent(id) + '/confirm', {}); },
   /**追加费用明细（WATER/ELECTRIC/PROPERTY/OTHER），仅房东/管理员在待缴、逾期阶段可用 */
   addBillItem: function (id, data) { return call('post', '/bill/' + encodeURIComponent(id) + '/items', data); },
@@ -160,6 +210,41 @@ export const v2 = {
   recommend: function (data) { return call('post', '/ai/recommend', data, { timeout: 20000 }); },
   aiReason: function (data) { return call('post', '/ai/reason', data); },
   aiFeedback: function (data) { return call('post', '/ai/feedback', data); },
+  /**房源文案：只返回建议，不写房源 */
+  listingCopy: function (data) { return call('post', '/ai/listing/copy', data, { timeout: 20000 }); },
+  /**催缴话术：账单必须未结清 */
+  collectionScript: function (data) { return call('post', '/ai/bill/collection-script', data, { timeout: 20000 }); },
+  /**报修分诊：repairId 或 description 二选一 */
+  repairTriage: function (data) { return call('post', '/ai/repair/triage', data, { timeout: 20000 }); },
+  /**经营洞察：仅管理员 */
+  dashboardInsight: function (data) { return call('post', '/ai/dashboard/insight', data || {}, { timeout: 20000 }); },
+  /**AI 用量账本：仅管理员 */
+  aiUsage: function (params) { return call('get', '/ai/usage', params); },
+  /**AI 服务运行时配置状态：仅管理员，Key 只回传掩码 */
+  aiRuntime: function () { return call('get', '/ai/runtime'); },
+  /**启动 AI 服务：地址 + Key 先做真实连通测试，成功才切流 */
+  startAiRuntime: function (data) { return call('post', '/ai/runtime/start', data, { timeout: 30000 }); },
+  /**停止运行时覆盖，恢复 .env 配置 */
+  stopAiRuntime: function () { return call('post', '/ai/runtime/stop', {}, { timeout: 15000 }); },
+
+  // ---- 押金 ----
+  depositLedger: function (leaseId) { return call('get', '/deposit/ledgers/' + encodeURIComponent(leaseId)); },
+  createDeduction: function (ledgerId, data) { return call('post', '/deposit/ledgers/' + encodeURIComponent(ledgerId) + '/deductions', data); },
+  confirmDeduction: function (id, decision) { return call('post', '/deposit/deductions/' + encodeURIComponent(id) + '/confirm', { decision: decision }); },
+  settleDeposit: function (ledgerId, data) { return call('post', '/deposit/ledgers/' + encodeURIComponent(ledgerId) + '/settle', data || {}); },
+  mockRefundDeposit: function (ledgerId, data) { return call('post', '/deposit/ledgers/' + encodeURIComponent(ledgerId) + '/mock-refund', data || {}); },
+
+  // ---- 支付 ----
+  createPaymentOrder: function (data) { return call('post', '/payment/orders', data); },
+  mockPay: function (data) { return call('post', '/payment/mock/pay', data); },
+  paymentOrder: function (id) { return call('get', '/payment/orders/' + encodeURIComponent(id)); },
+  paymentOrders: function (params) { return call('get', '/payment/orders', params); },
+  refundPayment: function (id, data) { return call('post', '/payment/orders/' + encodeURIComponent(id) + '/refund', data); },
+
+  // ---- 电子签 ----
+  createESign: function (data) { return call('post', '/esign/tasks', data); },
+  mockSignESign: function (data) { return call('post', '/esign/mock/sign', data); },
+  getESign: function (id) { return call('get', '/esign/tasks/' + encodeURIComponent(id)); },
   /**
    * SSE 理由增强（POST /ai/reason/stream）。EventSource 不支持 POST，
    * 这里用 fetch + ReadableStream 手工解析 SSE 帧。

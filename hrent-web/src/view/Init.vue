@@ -1,14 +1,16 @@
 <template>
-  <el-container>
+  <el-container class="app-shell">
     <el-header>
       <Header v-on:showPersonInfo="showPersonInfo" ref="header" v-on:showMessage="showMessage"></Header>
     </el-header>
     <el-container>
-      <el-aside width="250px" :style="{height:gd}">
-        <MyMenu></MyMenu>
+      <el-aside :width="asideWidth">
+        <MyMenu :collapse="sidebarCollapsed"></MyMenu>
       </el-aside>
       <el-main>
-        <router-view/>
+        <div class="page-container">
+          <router-view/>
+        </div>
         <el-dialog title="个人信息" :visible.sync="personInfoVisible" width="50%" :close-on-click-modal="false" :close-on-press-escape="false">
           <div class="personInfo">
             <div class="infoImg">
@@ -139,6 +141,7 @@ export default {
   components: {Header, MyMenu},
   data(){
     return{
+      sidebarCollapsed: false,
       viewMessage:{},
       innerVisible:false,
       messageList:[],
@@ -156,7 +159,6 @@ export default {
       formLabelWidth:"120",
       uploadHead:base.baseUrl+'/user/uploadHead',
       uploadHeaders:{},
-      gd:"",
       personInfoVisible:false,
       person:{
         headUrl: '/default/head/head.png'
@@ -204,7 +206,17 @@ export default {
       defaultHeadUrl:base.picLocal+'/default/head/head.png'
     }
   },
+  computed:{
+    asideWidth(){
+      return this.sidebarCollapsed ? '64px' : '220px';
+    }
+  },
   methods:{
+    /**1024 及以下自动折叠侧栏；1280 设计基线以上保持 220px */
+    applyLayout(){
+      const width = window.innerWidth || document.documentElement.clientWidth || 1280;
+      this.sidebarCollapsed = width <= 1024;
+    },
     messageDetail(item){
       this.innerVisible = true;
       this.viewMessage = item;
@@ -397,22 +409,74 @@ export default {
     })
   },
   mounted() {
-    this.gd=window.innerHeight-60+"px";
+    this.applyLayout();
+    window.addEventListener('resize', this.applyLayout);
+    // 侧栏高度不再用 innerHeight-56 手算：改由 .app-shell 的 100vh + flex 分配，
+    // 避免窗口缩放后行内高度与视口不一致（多出半截滚动区）
+  },
+  beforeDestroy() {
+    window.removeEventListener('resize', this.applyLayout);
   }
 }
 </script>
 
 <style scoped>
+/* 设计基线 1280，最低支持 1024：≤1024 时侧栏折叠为 64px，内容区自适应 */
+.app-shell{
+  /* 1280 是设计基线，不是最小宽度：1024 必须能完整放下，否则整页横向滚动 */
+  min-width: 0;
+  /* 视口锁定：整页固定一屏，纵向滚动只允许发生在 el-main 内 */
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* 大屏内容上限 1440，居中留白；小屏自动铺满 */
+.page-container{
+  width: 100%;
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+}
+
+@media (max-width: 1024px) {
+  .el-main{
+    padding: 12px;
+  }
+}
+
+/* 顶栏固定高度，内容区吃掉剩余高度（不再用 innerHeight-56 手算，避免缩放后错位） */
+.app-shell > .el-header{
+  flex: 0 0 var(--header-height);
+}
+
+.app-shell > .el-container{
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto !important;
+  overflow: hidden;
+}
+
 .el-header{
   padding: 0;
+  height: var(--header-height) !important;
 }
 
 .el-aside{
-  background-color: rgb(54,52,51);
+  background-color: var(--bg-card);
   margin: 0;
   padding: 0;
-  border-right: solid 1px #e6e6e6;
-  /*height: 100% !important;*/
+  border-right: solid 1px var(--border-base);
+  height: 100% !important;
+  /* 菜单超长时只在侧栏内滚动，不把整页顶高 */
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.el-main{
+  background-color: var(--bg-page);
+  height: 100%;
+  /* 页面唯一滚动容器：纵向 auto、横向隐藏（内容按 1280 下限排布，不该横向滚） */
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .el-footer{
@@ -447,9 +511,9 @@ export default {
 }
 
 .messageTitle{
-  font-size: 18px;
-  font-family: 华文楷体;
-  font-weight: bold;
+  font-size: var(--font-h2);
+  font-weight: 600;
+  color: var(--text-primary);
 }
 
 .messageTime{
@@ -458,15 +522,16 @@ export default {
 }
 
 .allMessage{
-  height: 500px;
-  overflow: scroll;
-  overflow-x: hidden !important;
+  max-height: 500px;
+  /* 原来用 overflow:scroll，内容没超出也会常驻一条滚动条；改 auto 只在需要时出现 */
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .title{
-  font-size: 18px;
-  font-family: 华文楷体;
-  font-weight: bold;
+  font-size: var(--font-h2);
+  font-weight: 600;
+  color: var(--text-primary);
 }
 
 .time{

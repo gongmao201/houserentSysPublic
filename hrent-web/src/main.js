@@ -6,6 +6,9 @@ import router from './router'
 import ElementUI from 'element-ui';
 import "element-ui/lib/theme-chalk/index.css"
 import "element-ui/lib/theme-chalk/reset.css"
+// 主题双轨：Element UI 2.x 不消费 --el-* 变量，只能在 element css 之后用 tokens + 运行时类覆盖
+import "./styles/tokens.css"
+import "./styles/element-overrides.css"
 import network from "./network";
 import store from "./store";
 import axios from 'axios';
@@ -17,7 +20,8 @@ Vue.use(VueJsonp);
 Vue.prototype.$network=network;
 Vue.prototype.$http= axios
 Vue.config.productionTip = false
-Vue.use(ElementUI)
+// 全局默认 size=small：表格/表单紧凑化一次到位，页面无需逐个加 size
+Vue.use(ElementUI, { size: 'small' })
 // Vue.prototype.$echarts = echarts
 
 /* eslint-disable no-new */

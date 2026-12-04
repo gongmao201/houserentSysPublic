@@ -9,19 +9,18 @@
       <el-button type="primary" size="mini" @click="findPage">查询</el-button>
       <el-button type="primary" size="mini" @click="addPic" v-if="findPic.type==1">增加图片</el-button>
     </el-form>
-    <el-table :data="picList" :header-cell-style="{
-                'background-color': '#E8E8E8',
-                'height': '3.56vw',
-                'padding':'0',
-                'border': 'none',
-                'font-size':'0.7vw',
-                'color':'#666666'
-            }"
+    <ListState
+      :loading="loading"
+      :error="loadErr"
+      :empty="!loading && !loadErr && picList.length === 0"
+      empty-text="暂无图片"
+      @retry="findPage"
+    >
+    <el-table :data="picList"
               :row-class-name="tableRowClassName"
-              height="600"
-              style="width: 100%;overflow: scroll;overflow-x: hidden !important;"
+              style="width: 100%;"
               >
-      <el-table-column type="index" fixed prop="index"></el-table-column>
+      <el-table-column type="index" fixed prop="index" :index="i => (picPage.pageNo - 1) * picPage.pageSize + i + 1"></el-table-column>
       <el-table-column prop="name" label="图片名" width="200"></el-table-column>
       <el-table-column prop="type" label="图片类型" width="100"></el-table-column>
       <el-table-column label="状态" width="150">
@@ -29,8 +28,8 @@
 
           <el-switch style="display: block"
                      v-model="scope.row.state"
-                     active-color="#13ce66"
-                     inactive-color="#ff4949"
+                     active-color="var(--color-success)"
+                     inactive-color="var(--color-danger)"
                      :active-value="1"
                      :inactive-value="0"
                      active-text="正常"
@@ -52,6 +51,7 @@
         </template>
       </el-table-column>
     </el-table>
+    </ListState>
     <el-pagination
       @size-change="sizeChange"
       @current-change="currentChange"
@@ -89,15 +89,19 @@
 <script>
 import {base} from "../config";
 import { applyLocalPage } from "../utils/page";
+import ListState from "../components/ListState";
 
 export default {
   name: "PicManage",
+  components: { ListState },
   data(){
     return{
       picName:'',
       uploadHead:base.baseUrl+'/pic/uploadPic',
       picUrl:'',
       type1Visible:false,
+      loading:false,
+      loadErr:null,
       findPic:{
         type:1
       },
@@ -209,15 +213,22 @@ export default {
         type:this.findPic.type,
       }
       //加载图片数据
+      this.loading = true;
+      this.loadErr = null;
       this.$network.findPicPage(params).then(res=>{
         if(res.data.code=="200"){
           //后端返回全量 list 且 count 恒 0，先落地全量再本地切页
           this.allRows = (res.data.data && res.data.data.list) || [];
           this.picPage.pageNo = 1;
           this.applyPicPage();
+        }else{
+          this.loadErr = new Error(res.data.message || "图片列表获取失败");
         }
       }).catch(err=>{
         console.log(err)
+        this.loadErr = err || new Error("图片列表获取失败");
+      }).then(()=>{
+        this.loading = false;
       })
     },
     changeState(val,id,row){

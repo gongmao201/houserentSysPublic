@@ -1,0 +1,10 @@
+{
+  "navigationBarTitleText": "账单详情",
+  "backgroundColor": "#F5F7FA",
+  "usingComponents": {
+    "van-icon": "@vant/weapp/icon/index",
+    "van-tag": "@vant/weapp/tag/index",
+    "van-button": "@vant/weapp/button/index",
+    "van-skeleton": "@vant/weapp/skeleton/index"
+  }
+}

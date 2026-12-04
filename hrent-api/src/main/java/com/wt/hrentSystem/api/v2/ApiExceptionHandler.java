@@ -10,9 +10,15 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 /**
  * v2 全局异常处理。
  * 用 basePackages 限定作用域，避免影响存量 14 个 Controller 的异常行为。
+ * 资金包（fund.api）同属 v2 契约，必须一并纳入，否则 ApiException 会退化成 500。
  * 未捕获异常：日志留堆栈，前端只拿到 code=500 + traceId，绝不返回堆栈/SQL。
  */
-@RestControllerAdvice(basePackages = "com.wt.hrentSystem.api.v2")
+@RestControllerAdvice(basePackages = {
+        "com.wt.hrentSystem.api.v2",
+        "com.wt.hrentSystem.fund.api",
+        "com.wt.hrentSystem.billing.api",
+        "com.wt.hrentSystem.contract.api"
+})
 public class ApiExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);

@@ -3,6 +3,7 @@ package com.wt.hrentSystem.api.v2;
 import com.wt.hrentSystem.api.dao.V2Mapper;
 import com.wt.hrentSystem.bill.dao.BillItemDao;
 import com.wt.hrentSystem.bill.entity.BillItem;
+import com.wt.hrentSystem.billing.dao.BillLogDao;
 import com.wt.hrentSystem.common.entity.User;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -38,9 +39,17 @@ public class BillService {
     private V2Context v2Context;
     @Resource
     private BillNoticeService billNoticeService;
+    /** 事务边界放在独立 bean：自调用 @Transactional 不生效（docs/46 P0-5） */
+    @Resource
+    private BillCreateTxService billCreateTxService;
 
-    /**账单主记录与 RENT 明细必须同生共死：任一步失败都回滚，避免留下无明细账单 */
-    @Transactional
+    /** 账单操作留痕：CREATE 在事务 bean 里写，其余状态变化在这里写 */
+    @Resource
+    private BillLogDao billLogDao;
+
+    /**
+     * 单条建账：主账单与 RENT 明细由 BillCreateTxService 在同一事务内写入。
+     */
     public Map<String, Object> generate(Map<String, Object> body, User user) {
         Req.body(body);
         String rentingId = Req.str(body, "rentingId", true, 64);
@@ -57,7 +66,7 @@ public class BillService {
             throw ApiException.unprocessable("仅生效中的租约可生成账单（当前 "
                     + LeaseService.statusName(leaseStatus) + "）");
         }
-        return createBill(renting, ym.toString(), user.getId());
+        return billCreateTxService.createBill(renting, ym.toString(), user.getId());
     }
 
     /**
@@ -76,7 +85,7 @@ public class BillService {
         if (rentings != null) {
             for (Map<String, Object> renting : rentings) {
                 try {
-                    createBill(renting, p, operatorId);
+                    billCreateTxService.createBill(renting, p, operatorId);
                     generated++;
                 } catch (DuplicateKeyException e) {
                     skipped++;
@@ -149,45 +158,6 @@ public class BillService {
         }
     }
 
-    /**单条建账：重复账期 409；金额取租约月租，同步写 RENT 明细 */
-    private Map<String, Object> createBill(Map<String, Object> renting, String period, String operatorId) {
-        String rentingId = Rows.str(renting.get("rentingId"));
-        if (v2Mapper.findBillIdByRentingPeriod(rentingId, period) != null) {
-            throw ApiException.conflict("该租约该账期已生成账单");
-        }
-        Long moneyFen = Rows.lng(renting.get("moneyFen"));
-        if (moneyFen == null || moneyFen <= 0) {
-            throw ApiException.unprocessable("租约未回填月租(分)，无法生成账单");
-        }
-        String tenantId = Rows.str(renting.get("tenantId"));
-        String billId = UUID.randomUUID().toString().replace("-", "");
-        String payableDate = period + "-05";
-        try {
-            v2Mapper.insertBill(billId, rentingId, period, moneyFen,
-                    payableDate, tenantId, operatorId);
-        } catch (DuplicateKeyException e) {
-            throw ApiException.conflict("该租约该账期已生成账单");
-        }
-        BillItem item = new BillItem();
-        item.setId(UUID.randomUUID().toString().replace("-", ""));
-        item.setRentId(billId);
-        item.setItemType("RENT");
-        item.setAmountFen(moneyFen);
-        item.setRemark("月租");
-        item.setSort(0);
-        item.setCreateTime(new Date());
-        billItemDao.insert(item);
-
-        Map<String, Object> result = new LinkedHashMap<>();
-        result.put("billId", billId);
-        result.put("rentingId", rentingId);
-        result.put("period", period);
-        result.put("amountFen", moneyFen);
-        result.put("status", "UNPAID");
-        result.put("payableDate", payableDate);
-        return result;
-    }
-
     /**
      * 追加费用明细（水/电/物业/其他），同步抬高应收。
      * 只允许房东/管理员在 UNPAID/OVERDUE 阶段操作；金额与明细在同一事务内变更，保持 SUM==amount。
@@ -221,6 +191,9 @@ public class BillService {
         item.setSort(existing == null ? 0 : existing.size());
         item.setCreateTime(new Date());
         billItemDao.insert(item);
+        billLogDao.insert(UUID.randomUUID().toString().replace("-", ""), id,
+                "ADD_ITEM", status, status, amountFen, user.getId(),
+                "追加 " + itemType + (remark == null ? "" : "：" + remark));
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("billId", id);
@@ -292,6 +265,8 @@ public class BillService {
         if (affected == 0) {
             throw ApiException.conflict("账单已被其他操作更新，请刷新后重试");
         }
+        billLogDao.insert(UUID.randomUUID().toString().replace("-", ""), id,
+                "MARK_PAID", status, "MARKED", paidFen, user.getId(), "租客标记已缴：" + channel);
         return paidResult(id, "MARKED", paidFen, false);
     }
 
@@ -310,6 +285,9 @@ public class BillService {
         if (affected == 0) {
             throw ApiException.conflict("账单已被其他操作更新，请刷新后重试");
         }
+        billLogDao.insert(UUID.randomUUID().toString().replace("-", ""), id,
+                "CONFIRM", "MARKED", "PAID", Rows.longOr(row.get("paidFen"), 0L),
+                user.getId(), "房东确认到账");
         return paidResult(id, "PAID", Rows.longOr(row.get("paidFen"), 0L), false);
     }
 

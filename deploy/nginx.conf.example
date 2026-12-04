@@ -75,6 +75,26 @@ server {
     # 后端接口与图片访问：/hrent/** 全部反代到 Spring Boot
     # 必须用 ^~ 前缀：否则上面的正则 location 会优先命中 /hrent/images/*.jpg，
     # 在 dist 目录里找不到文件直接 404，图片永远到不了后端。
+    #
+    # 安全兜底（docs/46 P0-6）：
+    #   Actuator 只在 127.0.0.1:9090 管理端口提供，公网路径直接 403；
+    #   Swagger/OpenAPI 生产默认关闭，这里再兜底 404，避免误开环境变量后暴露全量接口。
+    location ^~ /hrent/actuator/ {
+        deny all;
+    }
+
+    location ^~ /hrent/swagger-ui/ {
+        return 404;
+    }
+
+    location = /hrent/swagger-ui.html {
+        return 404;
+    }
+
+    location ^~ /hrent/v3/api-docs {
+        return 404;
+    }
+
     location ^~ /hrent/ {
         proxy_pass http://127.0.0.1:8888;
         proxy_http_version 1.1;

@@ -1,6 +1,7 @@
 package com.wt.hrentSystem.common.entity;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -34,8 +35,9 @@ public class User extends BaseEntity<User> {
      */
     private String loginName;
     /**
-     * 密码
+     * 密码：只允许反序列化（登录/新增时传入），任何接口都不再回传哈希
      */
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;
     /**
      * 密码算法：md5（存量） / bcrypt（登录时静默升级后的目标态）

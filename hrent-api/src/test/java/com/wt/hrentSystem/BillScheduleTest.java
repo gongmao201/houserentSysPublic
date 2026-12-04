@@ -1,10 +1,9 @@
 package com.wt.hrentSystem;
 
 import com.wt.hrentSystem.api.dao.V2Mapper;
+import com.wt.hrentSystem.api.v2.BillCreateTxService;
 import com.wt.hrentSystem.api.v2.BillNoticeService;
 import com.wt.hrentSystem.api.v2.BillService;
-import com.wt.hrentSystem.bill.dao.BillItemDao;
-import com.wt.hrentSystem.bill.entity.BillItem;
 import com.wt.hrentSystem.common.dao.MessageDao;
 import com.wt.hrentSystem.common.entity.Message;
 import org.junit.jupiter.api.Test;
@@ -20,14 +19,17 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
  * 账单 W7：按月生成 + 逾期站内信（不连库，用 Mockito 校验分支与参数）。
+ * P0-5 起 createBill 的事务边界移到 BillCreateTxService，本测试只验证 BillService 的分支与计数。
  */
 @ExtendWith(MockitoExtension.class)
 class BillScheduleTest {
@@ -35,37 +37,33 @@ class BillScheduleTest {
     @Mock
     private V2Mapper v2Mapper;
     @Mock
-    private BillItemDao billItemDao;
-    @Mock
     private BillNoticeService billNoticeService;
     @Mock
     private MessageDao messageDao;
+    @Mock
+    private BillCreateTxService billCreateTxService;
     @InjectMocks
     private BillService billService;
     @InjectMocks
     private BillNoticeService billNoticeServiceReal;
 
     @Test
-    void monthlyGenerateCreatesBillAndRentItem() {
+    void monthlyGenerateDelegatesToTxService() {
         Map<String, Object> renting = new LinkedHashMap<>();
         renting.put("rentingId", "r1");
         renting.put("tenantId", "t1");
         renting.put("moneyFen", 250000L);
         when(v2Mapper.findRentingsForMonthlyBill("2026-11", "2026-11-01", "2026-11-30"))
                 .thenReturn(Collections.singletonList(renting));
-        when(v2Mapper.findBillIdByRentingPeriod("r1", "2026-11")).thenReturn(null);
-        when(v2Mapper.insertBill(any(), eq("r1"), eq("2026-11"), eq(250000L),
-                eq("2026-11-05"), eq("t1"), eq("system"))).thenReturn(1);
-        when(billItemDao.insert(any(BillItem.class))).thenReturn(1);
+        Map<String, Object> created = new LinkedHashMap<>();
+        created.put("billId", "b1");
+        when(billCreateTxService.createBill(any(), eq("2026-11"), eq("system"))).thenReturn(created);
 
         Map<String, Object> result = billService.monthlyGenerate(YearMonth.of(2026, 11), "system");
 
         assertEquals(1, result.get("generated"));
         assertEquals(0, result.get("failed"));
-        ArgumentCaptor<BillItem> item = ArgumentCaptor.forClass(BillItem.class);
-        verify(billItemDao).insert(item.capture());
-        assertEquals("RENT", item.getValue().getItemType());
-        assertEquals(250000L, item.getValue().getAmountFen().longValue());
+        verify(billCreateTxService).createBill(renting, "2026-11", "system");
     }
 
     @Test
@@ -74,11 +72,26 @@ class BillScheduleTest {
         renting.put("rentingId", "r1");
         when(v2Mapper.findRentingsForMonthlyBill("2026-11", "2026-11-01", "2026-11-30"))
                 .thenReturn(Collections.singletonList(renting));
-        when(v2Mapper.findBillIdByRentingPeriod("r1", "2026-11")).thenReturn("existing");
+        when(billCreateTxService.createBill(any(), eq("2026-11"), eq("system")))
+                .thenThrow(com.wt.hrentSystem.api.v2.ApiException.conflict("该租约该账期已生成账单"));
 
         Map<String, Object> result = billService.monthlyGenerate(YearMonth.of(2026, 11), "system");
         assertEquals(0, result.get("generated"));
         assertEquals(1, result.get("skipped"));
+    }
+
+    @Test
+    void monthlyGenerateCountsUnexpectedFailure() {
+        Map<String, Object> renting = new LinkedHashMap<>();
+        renting.put("rentingId", "r1");
+        when(v2Mapper.findRentingsForMonthlyBill("2026-11", "2026-11-01", "2026-11-30"))
+                .thenReturn(Collections.singletonList(renting));
+        when(billCreateTxService.createBill(any(), eq("2026-11"), eq("system")))
+                .thenThrow(new IllegalStateException("item insert failed"));
+
+        Map<String, Object> result = billService.monthlyGenerate(YearMonth.of(2026, 11), "system");
+        assertEquals(0, result.get("generated"));
+        assertEquals(1, result.get("failed"));
     }
 
     @Test

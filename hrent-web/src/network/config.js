@@ -8,6 +8,8 @@ export const path={
   findUserPage:"/user/findPage",
   addUser:"user/save",
   login:"user/login",
+  // JSON 提交登录（UserController.loginJson，@RequestBody User）；Web 端登录统一走这个
+  loginJson:"user/loginJson",
   getLoginData:'user/getLoginData',
   deleteUser:'user/delete',
   updateUser:'user/save',

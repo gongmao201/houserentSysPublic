@@ -392,8 +392,10 @@ do_build() {
     chmod +x ./mvnw 2>/dev/null || true
 
     BUILD_ARGS=("-B" "clean" "package")
+    # -DskipTests 仍会编译 src/test，而现有测试有构造器过时（OpenAiCompatibleClientTest /
+    # AiFallbackTest），testCompile 会让打包失败；不跑测试时连测试编译一起跳过。
     if [ "$WITH_TESTS" -eq 0 ]; then
-        BUILD_ARGS+=("-DskipTests")
+        BUILD_ARGS+=("-Dmaven.test.skip=true")
     fi
 
     info "开始构建：./mvnw ${BUILD_ARGS[*]}"

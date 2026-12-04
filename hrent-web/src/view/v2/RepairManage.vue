@@ -1,48 +1,109 @@
 <template>
   <div class="v2-page">
-    <el-form :inline="true" size="small">
-      <el-form-item label="状态">
-        <el-select v-model="status" clearable placeholder="全部" style="width: 170px" @change="refresh">
-          <el-option v-for="s in statuses" :label="s.label" :value="s.value" :key="s.value"></el-option>
-        </el-select>
-      </el-form-item>
-      <el-button type="primary" size="small" :loading="loading" @click="refresh">刷新列表</el-button>
-      <el-button size="small" v-if="canCreate()" @click="openCreate">新建报修</el-button>
-    </el-form>
+    <div class="page-head">
+      <div>
+        <div class="page-title">报修工单</div>
+        <div class="page-sub">状态流转：待接单 → 已接单 → 上门中 → 已完成 → 已验收</div>
+      </div>
+      <div class="page-actions">
+        <el-button size="small" icon="el-icon-refresh" :loading="loading" @click="refresh">刷新列表</el-button>
+        <el-button size="small" type="primary" icon="el-icon-plus" v-if="canCreate()" @click="openCreate">新建报修</el-button>
+      </div>
+    </div>
 
-    <el-table :data="list" border size="small" style="width: 100%">
-      <el-table-column prop="id" label="工单号" width="180" show-overflow-tooltip></el-table-column>
-      <el-table-column prop="houseId" label="房源 ID" width="180" show-overflow-tooltip></el-table-column>
-      <el-table-column label="类型" width="110">
-        <template slot-scope="scope">{{ typeLabel(scope.row.type) }}</template>
-      </el-table-column>
-      <el-table-column prop="description" label="描述" show-overflow-tooltip></el-table-column>
-      <el-table-column label="状态" width="120">
-        <template slot-scope="scope"><el-tag :type="tagType(scope.row.status)">{{ statusLabel(scope.row.status) }}</el-tag></template>
-      </el-table-column>
-      <el-table-column prop="createTime" label="创建时间" width="170"></el-table-column>
-      <el-table-column label="操作" width="260">
-        <template slot-scope="scope">
-          <el-button size="mini" :disabled="actingId === scope.row.id" @click="openDetail(scope.row.id)">详情</el-button>
-          <el-button
-            v-for="a in actionsOf(scope.row)"
-            :key="a.action"
-            size="mini"
-            type="primary"
-            :disabled="actingId === scope.row.id"
-            @click="doAction(scope.row, a.action)"
-          >{{ a.label }}</el-button>
+    <!-- 状态 Tab：计数用 pageSize=1 的轻请求懒取，不阻塞主列表 -->
+    <el-tabs v-model="statusTab" class="status-tabs" @tab-click="onTabChange">
+      <el-tab-pane v-for="tab in tabs" :key="tab.value" :name="tab.value">
+        <span slot="label">
+          {{ tab.label }}
+          <span v-if="tab.value !== 'ALL' && counts[tab.value] !== undefined" class="tab-count tabular-nums">{{ counts[tab.value] }}</span>
+        </span>
+      </el-tab-pane>
+    </el-tabs>
+
+    <el-card class="list-card" shadow="never">
+      <ListState
+        :loading="loading"
+        :error="loadErr"
+        :empty="!loading && !loadErr && list.length === 0"
+        empty-text="暂无报修工单"
+        @retry="loadList"
+      >
+        <template slot="empty-action">
+          <el-button size="small" v-if="canCreate()" @click="openCreate">新建报修</el-button>
         </template>
-      </el-table-column>
-    </el-table>
+        <el-table :data="list" border size="small" style="width: 100%">
+          <el-table-column prop="id" label="工单号" width="150" show-overflow-tooltip></el-table-column>
+          <el-table-column prop="houseId" label="房源 ID" width="150" show-overflow-tooltip></el-table-column>
+          <el-table-column label="类型" width="110">
+            <template slot-scope="scope">{{ typeLabel(scope.row.type) }}</template>
+          </el-table-column>
+          <el-table-column prop="description" label="描述" show-overflow-tooltip></el-table-column>
+          <el-table-column label="状态" width="120">
+            <template slot-scope="scope"><el-tag :type="tagType(scope.row.status)">{{ statusLabel(scope.row.status) }}</el-tag></template>
+          </el-table-column>
+          <el-table-column prop="createTime" label="创建时间" width="170"></el-table-column>
+          <el-table-column label="操作" width="216">
+            <template slot-scope="scope">
+              <el-button size="mini" :disabled="actingId === scope.row.id" @click="openDetail(scope.row.id)">详情</el-button>
+              <el-button
+                v-for="a in actionsOf(scope.row)"
+                :key="a.action"
+                size="mini"
+                :type="a.action === 'cancel' ? 'danger' : 'primary'"
+                :disabled="actingId === scope.row.id"
+                @click="doAction(scope.row, a.action)"
+              >{{ a.label }}</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </ListState>
 
-    <el-pagination style="margin-top: 12px" background layout="total, prev, pager, next"
-                   :total="page.count" :page-size="page.pageSize" :current-page="page.pageNo"
-                   @current-change="onPageChange"></el-pagination>
-    <el-empty v-if="!loading && list.length === 0" description="暂无报修工单"></el-empty>
+      <el-pagination
+        v-if="!loading && !loadErr && list.length"
+        style="margin-top: 12px"
+        background
+        layout="total, prev, pager, next"
+        :total="page.count"
+        :page-size="page.pageSize"
+        :current-page="page.pageNo"
+        @current-change="onPageChange"
+      ></el-pagination>
+    </el-card>
 
-    <el-dialog title="工单详情与时间线" :visible.sync="detailVisible" width="640px">
-      <div v-if="detail">
+    <!-- 520px 详情抽屉：5 步状态条 + 图文 + 时间线 + 动作条 -->
+    <el-drawer
+      :visible.sync="detailVisible"
+      size="520px"
+      append-to-body
+      custom-class="repair-drawer"
+    >
+      <div slot="title" class="drawer-title">
+        <span class="drawer-title__main">工单详情</span>
+        <span v-if="detail" class="drawer-title__sub">{{ detail.id }}</span>
+      </div>
+
+      <!-- 详情未到时先开抽屉并给骨架：原来 detail 赋值后才打开抽屉，v-loading 永远是 false -->
+      <div v-if="detailLoading && !detail" class="drawer-body drawer-body--loading" v-loading="true"></div>
+      <div v-if="detail" class="drawer-body">
+        <el-steps
+          :active="stepActive"
+          finish-status="success"
+          simple
+          class="steps"
+          :class="{ 'is-cancelled': detail.status === 'CANCELLED' }"
+        >
+          <el-step v-for="s in steps" :key="s" :title="statusLabel(s)"></el-step>
+        </el-steps>
+        <el-alert
+          v-if="detail.status === 'CANCELLED'"
+          type="danger"
+          :closable="false"
+          show-icon
+          :title="'工单已取消' + (detail.cancelReason ? '：' + detail.cancelReason : '')"
+          class="cancel-alert"
+        ></el-alert>
+
         <el-descriptions :column="2" border size="small">
           <el-descriptions-item label="状态">{{ statusLabel(detail.status) }}</el-descriptions-item>
           <el-descriptions-item label="类型">{{ typeLabel(detail.type) }}</el-descriptions-item>
@@ -53,31 +114,44 @@
           <el-descriptions-item label="期望上门">{{ detail.expectTime || '—' }}</el-descriptions-item>
           <el-descriptions-item label="验收评分">{{ detail.tenantScore || '—' }}</el-descriptions-item>
           <el-descriptions-item label="问题描述" :span="2">{{ detail.description }}</el-descriptions-item>
-          <el-descriptions-item label="取消原因" :span="2" v-if="detail.cancelReason">{{ detail.cancelReason }}</el-descriptions-item>
         </el-descriptions>
-        <div class="sub-title">处理时间线</div>
-        <el-timeline>
-          <el-timeline-item v-for="(log, i) in detail.logs" :key="i" :timestamp="log.createdAt || ''">
-            {{ log.fromStatus ? statusLabel(log.fromStatus) : '提交' }} →
-            {{ statusLabel(log.toStatus) }}（{{ log.operatorRole || '—' }}）{{ log.remark }}
-          </el-timeline-item>
-        </el-timeline>
-        <div v-if="detail.images && detail.images.length">
-          <div class="sub-title">现场图片</div>
+
+        <div class="sub-title">现场图片</div>
+        <div v-if="detailImages.length" class="thumb-list">
           <el-image
-            v-for="(img, i) in detail.images"
+            v-for="(src, i) in detailImages"
             :key="i"
-            :src="imgUrl(img.url)"
+            :src="src"
             :preview-src-list="detailImages"
             class="thumb"
             fit="cover"
           ></el-image>
         </div>
+        <div v-else class="muted">未上传现场图片</div>
+
+        <div class="sub-title">处理时间线</div>
+        <el-timeline v-if="detail.logs && detail.logs.length">
+          <el-timeline-item v-for="(log, i) in detail.logs" :key="i" :timestamp="log.createdAt || ''">
+            {{ log.fromStatus ? statusLabel(log.fromStatus) : '提交' }} →
+            {{ statusLabel(log.toStatus) }}（{{ roleLabel(log.operatorRole) }}）{{ log.remark }}
+          </el-timeline-item>
+        </el-timeline>
+        <div v-else class="muted">暂无流转日志</div>
       </div>
-      <div slot="footer">
+
+      <!-- el-drawer 没有 footer 插槽：动作条放在默认插槽内 sticky 贴底 -->
+      <div class="drawer-footer">
         <el-button size="small" @click="detailVisible = false">关闭</el-button>
+        <el-button
+          v-for="a in detailActions"
+          :key="a.action"
+          size="small"
+          :type="a.action === 'cancel' ? 'danger' : 'primary'"
+          :disabled="!!actingId"
+          @click="doAction(detail, a.action)"
+        >{{ a.label }}</el-button>
       </div>
-    </el-dialog>
+    </el-drawer>
 
     <el-dialog title="新建报修" :visible.sync="createVisible" width="540px" :close-on-click-modal="false">
       <el-alert
@@ -88,7 +162,21 @@
         style="margin-bottom: 12px"
       ></el-alert>
       <el-form :model="form" label-width="100px" size="small">
-        <el-form-item label="房源 ID" required><el-input v-model="form.houseId"></el-input></el-form-item>
+        <el-form-item label="房源 ID" required>
+          <!-- 可搜索下拉 + allow-create：保留手填房源 ID 的补录能力 -->
+          <el-select
+            v-model="form.houseId"
+            filterable
+            allow-create
+            default-first-option
+            clearable
+            :loading="houseLoading"
+            placeholder="选择或直接输入房源 ID"
+            style="width: 100%"
+          >
+            <el-option v-for="h in houseOptions" :key="h.value" :label="h.label" :value="h.value"></el-option>
+          </el-select>
+        </el-form-item>
         <el-form-item label="租约 ID"><el-input v-model="form.leaseId" placeholder="可留空，有租约时建议填写"></el-input></el-form-item>
         <el-form-item label="类型">
           <el-select v-model="form.type">
@@ -130,46 +218,69 @@
 import { v2 } from '../../network/v2';
 import { onErr, enumLabel, fetchList } from './common';
 import { base } from '../../config';
+import ListState from '../../components/ListState';
+import {
+  REPAIR_STATUSES,
+  REPAIR_TYPES,
+  REPAIR_ACTIONS,
+  REPAIR_STEPS,
+  REPAIR_OPERATOR_ROLES
+} from '../../constants/enums';
+
+const TAB_ALL = 'ALL';
 
 export default {
   name: 'RepairManage',
+  components: { ListState },
   data() {
     return {
       loading: false,
+      loadErr: null,
       creating: false,
       actingId: '',
       status: '',
+      statusTab: TAB_ALL,
+      counts: {},
       list: [],
       page: { pageNo: 1, pageSize: 10, count: 0 },
-      statuses: [
-        { value: 'CREATED', label: '待接单' }, { value: 'ACCEPTED', label: '已接单' },
-        { value: 'ON_SITE', label: '上门中' }, { value: 'COMPLETED', label: '已完成' },
-        { value: 'ACCEPTED_BY_TENANT', label: '已验收' }, { value: 'CANCELLED', label: '已取消' }
-      ],
-      types: [
-        { value: 'WATER', label: '水暖' }, { value: 'ELECTRIC', label: '电路' },
-        { value: 'DOOR_WINDOW', label: '门窗' }, { value: 'APPLIANCE', label: '家电' }, { value: 'OTHER', label: '其他' }
-      ],
-      /**状态 → 可选动作；具体某人能否执行由 canAct 再按角色/归属过滤 */
-      actions: {
-        CREATED: [{ action: 'accept', label: '接单' }, { action: 'cancel', label: '取消' }],
-        ACCEPTED: [{ action: 'arrive', label: '上门' }, { action: 'cancel', label: '取消' }],
-        ON_SITE: [{ action: 'complete', label: '完成' }, { action: 'cancel', label: '取消' }],
-        COMPLETED: [{ action: 'confirm', label: '验收' }, { action: 'cancel', label: '取消' }]
-      },
+      statuses: REPAIR_STATUSES,
+      types: REPAIR_TYPES,
+      steps: REPAIR_STEPS,
+      actions: REPAIR_ACTIONS,
+      operatorRoles: REPAIR_OPERATOR_ROLES,
       detailVisible: false,
+      detailLoading: false,
       detail: null,
       createVisible: false,
+      houseOptions: [],
+      houseLoading: false,
       form: { houseId: '', leaseId: '', type: 'WATER', description: '', images: [] }
     };
   },
   computed: {
+    tabs() {
+      return [{ value: TAB_ALL, label: '全部' }].concat(this.statuses);
+    },
     detailImages() {
       const self = this;
       return ((this.detail && this.detail.images) || []).map(function (img) { return self.imgUrl(img.url); });
+    },
+    /**当前状态在 5 步流转条上的位置；终态（已验收）全部置为完成 */
+    stepActive() {
+      if (!this.detail) { return 0; }
+      const idx = this.steps.indexOf(this.detail.status);
+      if (idx < 0) { return 0; }
+      return idx === this.steps.length - 1 ? this.steps.length : idx;
+    },
+    /**抽屉底部动作：与列表行同一套角色门控 */
+    detailActions() {
+      return this.detail ? this.actionsOf(this.detail) : [];
     }
   },
-  mounted() { this.loadList(); },
+  mounted() {
+    this.loadList();
+    this.loadCounts();
+  },
   methods: {
     /**当前登录用户：优先 Vuex（可响应 Header 的异步写入），再回落 localStorage */
     currentUser() {
@@ -199,21 +310,70 @@ export default {
       this.page.pageNo = 1;
       this.loadList();
     },
+    onTabChange(tab) {
+      this.status = tab.name === TAB_ALL ? '' : tab.name;
+      this.refresh();
+    },
     loadList() {
       const params = { pageNo: this.page.pageNo, pageSize: this.page.pageSize };
       if (this.status) { params.status = this.status; }
       fetchList(this, v2.myRepairs, params);
     },
+    /**各状态计数：pageSize=1 只读 count，失败不影响主列表 */
+    loadCounts() {
+      const self = this;
+      Promise.all(this.statuses.map(function (s) {
+        return v2.myRepairs({ status: s.value, pageNo: 1, pageSize: 1 })
+          .then(function (res) { return { key: s.value, count: Number(res.count || 0) }; })
+          .catch(function () { return { key: s.value, count: undefined }; });
+      })).then(function (rows) {
+        const next = {};
+        rows.forEach(function (row) {
+          if (row.count !== undefined) { next[row.key] = row.count; }
+        });
+        self.counts = next;
+      });
+    },
     onPageChange(p) { this.page.pageNo = p; this.loadList(); },
     openDetail(id) {
+      // 换一条工单才清空旧详情；同一条刷新（动作后/409 后）保留内容避免闪屏
+      if (!this.detail || this.detail.id !== id) { this.detail = null; }
+      this.detailLoading = true;
+      this.detailVisible = true;
       v2.repairDetail(id).then(function (res) {
         this.detail = res;
-        this.detailVisible = true;
-      }.bind(this)).catch(this.onError);
+      }.bind(this)).catch(function (err) {
+        this.onError(err);
+        // 详情拉不到时不要留一个空壳抽屉：错误已由 onErr 提示，这里直接关掉
+        if (!this.detail) { this.detailVisible = false; }
+      }.bind(this)).then(function () {
+        this.detailLoading = false;
+      }.bind(this));
     },
     openCreate() {
       this.form = { houseId: '', leaseId: '', type: 'WATER', description: '', images: [] };
       this.createVisible = true;
+      this.loadHouseOptions();
+    },
+    /**
+     * 房源下拉候选：复用存量 findPage（返回全量行），一次性取 200 条后本地过滤。
+     * 后端 findByRole 不支持关键字检索，真正的远程搜索需 BE 支持（见交付「风险与未决项」）。
+     */
+    loadHouseOptions() {
+      if (this.houseOptions.length || this.houseLoading) { return; }
+      this.houseLoading = true;
+      this.$network.findHousePageJson({ pageNo: 1, pageSize: 200 }).then(function (res) {
+        if (res.data.code == '200') {
+          const list = (res.data.data && res.data.data.list) || [];
+          this.houseOptions = list.map(function (row) {
+            return { value: row.id, label: (row.address || '房源') + '（' + row.id + '）' };
+          });
+        }
+      }.bind(this)).catch(function (err) {
+        console.warn('[repair] 房源候选加载失败，可手填房源 ID', err);
+      }).then(function () {
+        this.houseLoading = false;
+      }.bind(this));
     },
     beforeImage(file) {
       if (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)) {
@@ -274,7 +434,7 @@ export default {
           })
           .then(function () {
             this.$message.success('操作成功');
-            this.loadList();
+            this.afterAction(id);
           }.bind(this))
           .catch(this.onError)
           .then(function () { this.actingId = ''; }.bind(this));
@@ -289,7 +449,27 @@ export default {
           })
           .then(function () {
             this.$message.success('已验收');
-            this.loadList();
+            this.afterAction(id);
+          }.bind(this))
+          .catch(this.onError)
+          .then(function () { this.actingId = ''; }.bind(this));
+        return;
+      }
+      if (action === 'complete') {
+        // docs/13 §4.4：complete 接受 {remark, images[]}，remark 可留空
+        this.$prompt('完成备注（可留空，≤255 字）', '完成工单', {
+          inputPattern: /^.{0,255}$/,
+          inputErrorMessage: '备注不能超过 255 字',
+          inputPlaceholder: '例如：已更换下水接口并试水 30 分钟'
+        })
+          .then(function (r) {
+            const payload = {};
+            if (r.value) { payload.remark = r.value; }
+            return v2.repairAction(id, action, payload);
+          })
+          .then(function () {
+            this.$message.success('操作成功');
+            this.afterAction(id);
           }.bind(this))
           .catch(this.onError)
           .then(function () { this.actingId = ''; }.bind(this));
@@ -297,8 +477,24 @@ export default {
       }
       v2.repairAction(id, action, {}).then(function () {
         this.$message.success('操作成功');
-        this.loadList();
+        this.afterAction(id);
       }.bind(this)).catch(this.onError).then(function () { this.actingId = ''; }.bind(this));
+    },
+    /**动作成功后：刷新列表 + 计数，抽屉开着就同步刷新详情 */
+    afterAction(id) {
+      this.loadList();
+      this.loadCounts();
+      if (this.detailVisible && this.detail && this.detail.id === id) {
+        this.openDetail(id);
+      }
+    },
+    /**409（抢单失败/状态已变更）：onErr 已弹警告，这里重拉列表与抽屉详情 */
+    reloadAfterConflict() {
+      this.loadList();
+      this.loadCounts();
+      if (this.detailVisible && this.detail) {
+        this.openDetail(this.detail.id);
+      }
     },
     createRepair() {
       if (!this.form.houseId || !this.form.description) {
@@ -317,10 +513,12 @@ export default {
         this.$message.success('报修已创建：' + res.repairId);
         this.createVisible = false;
         this.loadList();
+        this.loadCounts();
       }.bind(this)).catch(this.onError).then(function () { this.creating = false; }.bind(this));
     },
     statusLabel(s) { return enumLabel(this.statuses, s); },
     typeLabel(t) { return enumLabel(this.types, t); },
+    roleLabel(r) { return enumLabel(this.operatorRoles, r) || '—'; },
     imgUrl(url) {
       if (!url) { return ''; }
       if (/^http(s)?:\/\//.test(url)) { return url; }
@@ -339,11 +537,114 @@ export default {
 </script>
 
 <style scoped>
-.v2-page { padding: 12px; }
-.sub-title { margin: 12px 0 8px; font-weight: 600; font-size: 13px; color: #1f2d3d; }
-.thumb { width: 64px; height: 64px; margin-right: 8px; border-radius: 4px; }
-.thumb-list { margin-top: 8px; }
+.v2-page { padding: 0; }
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+}
+.page-title {
+  font-size: var(--font-h1);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.page-sub {
+  margin-top: var(--space-1);
+  font-size: var(--font-caption);
+  color: var(--text-muted);
+}
+.page-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+.status-tabs {
+  margin-bottom: var(--space-3);
+}
+.tab-count {
+  margin-left: var(--space-1);
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary);
+  font-size: var(--font-caption);
+  line-height: 18px;
+}
+.list-card {
+  border-color: var(--border-light);
+}
+.drawer-title {
+  display: flex;
+  flex-direction: column;
+}
+.drawer-title__main {
+  font-size: var(--font-h2);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.drawer-title__sub {
+  margin-top: var(--space-1);
+  font-size: var(--font-caption);
+  color: var(--text-muted);
+  word-break: break-all;
+}
+.steps {
+  margin-bottom: var(--space-3);
+}
+/* 已取消：整条流转条置灰 */
+.steps.is-cancelled {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+.cancel-alert {
+  margin-bottom: var(--space-3);
+}
+.sub-title {
+  margin: var(--space-4) 0 var(--space-2);
+  font-weight: 600;
+  font-size: var(--font-body);
+  color: var(--text-primary);
+}
+.muted {
+  font-size: var(--font-caption);
+  color: var(--text-muted);
+}
+.thumb {
+  width: 80px;
+  height: 80px;
+  margin-right: var(--space-2);
+  border-radius: var(--radius-btn);
+}
+/* 抽屉详情骨架占位：保证 loading 期间有可展示的高度 */
+.drawer-body--loading {
+  min-height: 240px;
+}
+.thumb-list { margin-top: var(--space-2); }
 .thumb-box { position: relative; display: inline-block; }
-.remove { position: absolute; right: 4px; top: 2px; color: #fff; background: rgba(0, 0, 0, .5); border-radius: 50%; cursor: pointer; }
-.upload-tip { font-size: 12px; color: #909399; margin-top: 4px; }
+.remove {
+  position: absolute;
+  right: var(--space-1);
+  top: 2px;
+  color: var(--text-inverse);
+  background: var(--overlay-dark);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.upload-tip {
+  font-size: var(--font-caption);
+  color: var(--text-muted);
+  margin-top: var(--space-1);
+}
+.drawer-footer {
+  position: sticky;
+  bottom: 0;
+  /* 横向铺满抽屉，抵消 el-drawer__body 的左右内边距（见 element-overrides.css） */
+  margin: var(--space-4) calc(-1 * var(--space-5)) 0;
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  background: var(--bg-card);
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
 </style>

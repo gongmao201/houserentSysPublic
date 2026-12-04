@@ -98,11 +98,11 @@ SELECT CONCAT('W9H', LPAD(n, 4, '0')),
        1, IF(n IN (41, 53), 'W9L1', ELT(1 + (n % 3), 'W9L1', 'W9L2', 'W9L3')), NOW(), '1', NOW(), 0
 FROM seq;
 
--- 每套 1 张主图（复用仓库内置占位图，后续可替换 ImageGen 图）
+-- 每套 1 张主图（25 张真实房源照片轮换：/default/house/house01.jpg ~ house25.jpg）
 INSERT INTO hrent_pic (id, name, type, state, url, house_id, create_by, create_time, update_by, update_time, del_flag)
 WITH RECURSIVE s(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM s WHERE n < 200)
 SELECT CONCAT('W9P', LPAD(n, 4, '0')), CONCAT('房源图-', n), 5, 1,
-       CONCAT('/default/house/house', 1 + (n % 2), '.png'),
+       CONCAT('/default/house/house', LPAD(1 + ((n - 1) % 25), 2, '0'), '.jpg'),
        CONCAT('W9H', LPAD(n, 4, '0')), '2', NOW(), '2', NOW(), 0
 FROM s;
 
@@ -243,7 +243,7 @@ SELECT CONCAT('W9R', LPAD(g.n, 3, '0'), '-', m.m),
             WHEN DATE_ADD(DATE_FORMAT(CURDATE() - INTERVAL (m.m - 1) MONTH, '%Y-%m-01'), INTERVAL 4 DAY) < NOW() THEN 'OVERDUE'
             ELSE 'UNPAID' END,
        IF(g.n <= 20, 'offline_wechat', NULL),
-       IF(g.n <= 10, '/default/house/house1.png', NULL),
+       IF(g.n <= 10, '/default/house/house01.jpg', NULL),
        IF(g.n <= 10, DATE_ADD(DATE_FORMAT(CURDATE() - INTERVAL (m.m - 1) MONTH, '%Y-%m-01'), INTERVAL 7 DAY), NULL),
        0, '1', NOW(), '1', NOW(), 0
 FROM (SELECT g.*, CAST(SUBSTRING(g.id, 4) AS UNSIGNED) AS n

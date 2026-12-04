@@ -1,19 +1,11 @@
 {
-  "component":true,
+  "navigationBarTitleText": "HouseRent 租房",
+  "enablePullDownRefresh": true,
   "usingComponents": {
-    "i-button": "../../dist/button/index",
-    "i-notice-bar":"../../dist/notice-bar/index",
-    "i-tab-bar": "../../dist/tab-bar/index",
-    "i-tab-bar-item": "../../dist/tab-bar-item/index",
-    "i-input": "../../dist/input/index",
-    "i-drawer":"../../dist/drawer/index",
-    "i-icon": "../../dist/icon/index",
-    "i-avatar": "../../dist/avatar/index",
-    "i-row": "../../dist/row/index",
-    "i-col": "../../dist/col/index",
-    "i-card": "../../dist/card/index",
-    "i-tag": "../../dist/tag/index",
-    "i-load-more": "../../dist/load-more/index",
-    "i-toast": "../../dist/toast/index"
+    "van-icon": "@vant/weapp/icon/index",
+    "van-skeleton": "@vant/weapp/skeleton/index",
+    "van-empty": "@vant/weapp/empty/index",
+    "van-tag": "@vant/weapp/tag/index",
+    "van-button": "@vant/weapp/button/index"
   }
 }

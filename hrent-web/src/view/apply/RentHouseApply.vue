@@ -28,21 +28,19 @@
             >查询</el-button
           >
         </el-form>
+        <ListState
+          :loading="loading"
+          :error="loadErr"
+          :empty="!loading && !loadErr && rentApplyList.length === 0"
+          empty-text="暂无租房申请"
+          @retry="findRentApplyByCondition"
+        >
         <el-table
           :data="rentApplyList"
-          :header-cell-style="{
-            'background-color': '#E8E8E8',
-            height: '3.56vw',
-            padding: '0',
-            border: 'none',
-            'font-size': '0.7vw',
-            color: '#666666'
-          }"
-          height="600"
           :row-class-name="tableRowClassName"
-          style="width: 100%;overflow: scroll;overflow-x: hidden !important;"
+          style="width: 100%;"
         >
-          <el-table-column type="index" label="序号"></el-table-column>
+          <el-table-column type="index" label="序号" :index="i => (rentApplyPage.pageNo - 1) * rentApplyPage.pageSize + i + 1"></el-table-column>
           <el-table-column
             prop="applyUserId"
             label="申请人id"
@@ -109,6 +107,7 @@
             </template>
           </el-table-column>
         </el-table>
+        </ListState>
         <el-pagination
           @size-change="sizeChange"
           @current-change="currentChange"
@@ -129,169 +128,16 @@
         :key="item.name"
         closable
       >
-        <div class="applyDetail">
-          <el-carousel :interval="4000" type="card" height="400px">
-            <el-carousel-item
-              v-for="item in handleApply.houseResource.picList"
-              :key="item.id"
-            >
-              <img :src="picLocal + item.url" width="400" height="320" />
-            </el-carousel-item>
-          </el-carousel>
-          <div class="house">
-            <div class="houseInfoTitle"><span>房屋信息</span></div>
-            <div>
-              <span class="houseMoney">{{
-                handleApply.houseResource.money
-              }}</span
-              >元/月
-            </div>
-            <el-divider></el-divider>
-            <div class="houseInfoContent">
-              <el-row :gutter="30">
-                <el-col :span="6"
-                  >所在地区：{{
-                    handleApply.houseResource.province +
-                      handleApply.houseResource.city +
-                      handleApply.houseResource.county
-                  }}</el-col
-                >
-                <el-col :span="6"
-                  >地址：{{ handleApply.houseResource.address }}</el-col
-                >
-                <el-col :span="6"
-                  >面积：{{ handleApply.houseResource.area }}平方米</el-col
-                >
-                <el-col :span="6"
-                  >户型：{{ handleApply.houseResource.houseType }}</el-col
-                >
-              </el-row>
-              <el-row :gutter="30">
-                <el-col :span="6"
-                  >层数：{{ handleApply.houseResource.floor }}</el-col
-                >
-                <el-col :span="6"
-                  >修建时间：{{ handleApply.houseResource.buildTime }}</el-col
-                >
-                <el-col :span="6"></el-col>
-                <el-col :span="6"></el-col>
-              </el-row>
-            </div>
-            <el-divider></el-divider>
-            <div class="houseInfoDescribe">
-              <div class="describeTitle">
-                <span>房源描述</span>
-              </div>
-              <div class="describeContent">
-                <span>{{ handleApply.houseResource.describe }}</span>
-              </div>
-            </div>
-          </div>
-          <el-divider></el-divider>
-          <div class="apply">
-            <div class="applyTitle">申请详情</div>
-            <el-divider></el-divider>
-            <div class="applyFirst">
-              <div class="applyUser">
-                <div class="applyUserTitle">申请人</div>
-                <div class="applyUserContent">
-                  <el-card :body-style="{ padding: '0px' }" class="userCard">
-                    <div class="infoOut">
-                      <!-- <img
-                        :src="picLocal + applyUser.headUrl"
-                        class="userHead"
-                      /> -->
-                      <div class="infoDetail">
-                        <el-row :gutter="20" style="margin-top: 10px">
-                          <el-col :span="12"
-                            ><div class="userName">
-                              {{ applyUser.name }}
-                            </div></el-col
-                          >
-                          <el-col :span="12"
-                            ><div>
-                              {{ applyUser.sex == 0 ? "男" : "女" }}
-                            </div></el-col
-                          >
-                        </el-row>
-                        <div class="birthday">{{ applyUser.birthday }}</div>
-                        <div class="mobile">手机号：{{ applyUser.mobile }}</div>
-                        <div class="email" v-if="applyUser.email">
-                          邮箱：{{ applyUser.email }}
-                        </div>
-                      </div>
-                    </div>
-                  </el-card>
-                </div>
-              </div>
-              <div class="detail">
-                <div class="detailTitle">详情信息</div>
-                <div class="detailContent">
-                  <el-card
-                    :body-style="{ padding: '0px' }"
-                    class="applyDetailCard"
-                    style="text-align: left"
-                  >
-                    <div style="margin-left: 20px;margin-top: 10px">
-                      创建时间：{{ handleApply.createDate }}
-                    </div>
-                    <div>
-                      <el-tag v-if="handleApply.state == 0" class="tag"
-                        >申请中</el-tag
-                      >
-                      <el-tag
-                        v-if="handleApply.state == 1"
-                        type="success"
-                        class="tag"
-                        >申请通过</el-tag
-                      >
-                      <el-tag
-                        v-if="handleApply.state == 2"
-                        type="danger"
-                        class="tag"
-                        >申请拒绝</el-tag
-                      >
-                      <el-tag
-                        v-if="handleApply.state == 3"
-                        type="success"
-                        class="tag"
-                        >押金已支付</el-tag
-                      >
-                      <el-tag
-                        v-if="handleApply.state == 4"
-                        type="danger"
-                        class="tag"
-                        >押金未支付</el-tag
-                      >
-                      <el-tag
-                        v-if="handleApply.state == 5"
-                        type="info"
-                        class="tag"
-                        >已结束</el-tag
-                      >
-                    </div>
-                    <div class="funBtn" v-if="canApprove">
-                      <el-button
-                        type="primary"
-                        v-if="handleApply.state == 0"
-                        size="mini"
-                        @click="adoptApply"
-                        >通过申请</el-button
-                      >
-                      <el-button
-                        type="primary"
-                        v-if="handleApply.state == 0"
-                        size="mini"
-                        @click="refuseApply"
-                        >拒绝申请</el-button
-                      >
-                    </div>
-                  </el-card>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <ApplyDetailPanel
+          :key="handleApply.id || 'apply-detail'"
+          :apply="handleApply"
+          :user="applyUser"
+          :pic-local="picLocal"
+          :can-approve="canApprove"
+          @approve="adoptApply"
+          @reject="refuseApply"
+          @back="backToList"
+        />
       </el-tab-pane>
     </el-tabs>
   </div>
@@ -301,12 +147,17 @@
 import { base } from "../../config";
 import { baseMessage } from "../../network/message";
 import { applyLocalPage } from "../../utils/page";
+import ListState from "../../components/ListState";
+import ApplyDetailPanel from "./ApplyDetailPanel";
 
 export default {
   name: "RentHouseApply",
+  components: { ListState, ApplyDetailPanel },
   data() {
     return {
       picLocal: base.picLocal,
+      loading: false,
+      loadErr: null,
       tableTabsValue: "rentApplyList",
       rentApplyList: [],
       rentApplyPage: {
@@ -379,6 +230,11 @@ export default {
         this.findRentApplyByCondition();
       }
     },
+    //详情页左上角“返回列表”，不重新请求接口，保留当前筛选与分页
+    backToList() {
+      this.tabList = [];
+      this.tableTabsValue = "rentApplyList";
+    },
     tableRowClassName({ row, rowIndex }) {
       let index = rowIndex;
       if (index % 2 == 0) {
@@ -408,10 +264,13 @@ export default {
       // 一旦把 startTimeApply/endTimeApply 传给后端就会 SQL 报错（Unknown column 'a.createDate'）。
       // 后端 findPage 本来就返回全量 list，前端按 createDate 过滤即可，逻辑等价且不会 500。
       //向后端发送请求，查询数据
+      this.loading = true;
+      this.loadErr = null;
       this.$network
         .findRentApplyPage(params)
         .then(res => {
           if (!res.data || res.data.code != "200") {
+            this.loadErr = new Error((res.data && res.data.message) || "租房申请列表获取失败");
             return;
           }
           //后端返回的是全量 list 且 count 恒 0，这里落地全量后按时间过滤 + 本地切页
@@ -426,6 +285,10 @@ export default {
         })
         .catch(err => {
           console.log(err);
+          this.loadErr = err || new Error("租房申请列表获取失败");
+        })
+        .then(() => {
+          this.loading = false;
         });
     },
     /**按申请时间区间（yyyy-MM-dd HH:mm:ss 字符串）过滤，区间为空时不过滤 */
@@ -705,108 +568,33 @@ export default {
 </script>
 
 <style scoped>
-.applyDetail {
-  margin: 0 auto;
-  width: 1200px;
-  height: 600px;
-  overflow: scroll;
-  overflow-x: hidden !important;
+.rentApply {
+  min-height: calc(100vh - 100px);
+  padding: 4px 0 24px;
+  background: #f7f8fa;
 }
 
-.houseInfoTitle {
-  font-size: 22px;
-  font-family: 黑体;
+/* 详情 tab 去掉卡片边框，让内容自己组成 1200px 栅格 */
+.rentApply /deep/ .el-tabs--card > .el-tabs__header {
+  border-bottom: 0;
+  margin-bottom: 12px;
 }
-.houseInfoContent {
-  width: 1000px;
+.rentApply /deep/ .el-tabs--card > .el-tabs__header .el-tabs__nav {
+  border: 0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
 }
-.houseMoney {
-  font-size: 30px;
-  font-family: 新細明體-ExtB;
-  color: red;
+.rentApply /deep/ .el-tabs--card > .el-tabs__header .el-tabs__item {
+  height: 42px;
+  line-height: 42px;
+  border-left: 0;
+  color: #5a6068;
+  font-size: 14px;
 }
-.el-col-6 {
-  text-align: left;
-  margin-top: 30px;
-}
-.houseInfoDescribe {
-  width: 1200px;
-}
-.describeTitle {
-  font-size: 18px;
-  left: 0;
-}
-.describeContent {
-  text-align: left;
-}
-
-.applyTitle {
-  font-size: 18px;
-}
-
-.apply {
-  width: 1200px;
-}
-
-.applyFirst {
-  display: flex;
-}
-
-.applyUser {
-  width: 600px;
-}
-.detail {
-  width: 600px;
-}
-.applyUserTitle {
-  font-size: 15px;
-}
-.detailTitle {
-  font-size: 15px;
-}
-.infoOut {
-  display: flex;
-}
-
-.userCard {
-  width: 400px;
-  margin: 0 auto;
-}
-.infoDetail {
-  display: block;
-  width: 100%;
-}
-
-.userName {
-  font-size: 20px;
-  font-family: 华文楷体;
-}
-
-.birthday {
-  height: 40px;
-}
-
-.mobile {
-  text-align: left;
-  margin-left: 10px;
-}
-.email {
-  text-align: left;
-  margin-left: 10px;
-}
-.applyDetailCard {
-  width: 400px;
-  margin: 0 auto;
-}
-.funBtn {
-  justify-content: space-between;
-  margin-top: 10px;
-  margin-left: 115px;
-}
-.tag {
-  text-align: center;
-  display: block;
-  margin: 0px 100px;
-  margin-top: 10px;
+.rentApply /deep/ .el-tabs--card > .el-tabs__header .el-tabs__item.is-active {
+  color: #0b6ef8;
+  background: #f2f7ff;
 }
 </style>

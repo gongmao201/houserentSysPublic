@@ -3,6 +3,7 @@ package com.wt.hrentSystem.hrent.controller;
 import com.wt.hrentSystem.common.config.ResponseCodeCanstants;
 import com.wt.hrentSystem.common.entity.Page;
 import com.wt.hrentSystem.common.entity.ResponseResult;
+import com.wt.hrentSystem.common.entity.User;
 import com.wt.hrentSystem.common.util.FileUpLoadUtils;
 import com.wt.hrentSystem.common.util.UserUtils;
 import com.wt.hrentSystem.hrent.entity.HouseRenting;
@@ -62,22 +63,50 @@ public class HouseResourceController {
 
     /**
      * 增加或修改
+     * 越权：房东只能改自己名下的房源；管理员例外（docs/46 P0-1 验收）。
      */
     @RequestMapping("save")
     public ResponseResult save(HttpServletRequest request,@RequestBody HouseResource houseResource){
-        houseResource.setCurrentUser(userUtils.getUser(request));
+        User current = userUtils.getUser(request);
+        if (!canWrite(houseResource.getId(), current)) {
+            return new ResponseResult("403", null, "无权修改他人房源");
+        }
+        houseResource.setCurrentUser(current);
         houseResourceService.save(houseResource);
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,"成功");
     }
 
     /**
      * 删除
+     * 越权：房东只能删自己名下的房源；管理员例外。
      */
     @RequestMapping("delete")
     public ResponseResult delete(HouseResource houseResource,HttpServletRequest request){
-        houseResource.setCurrentUser(userUtils.getUser(request));
+        User current = userUtils.getUser(request);
+        if (!canWrite(houseResource.getId(), current)) {
+            return new ResponseResult("403", null, "无权删除他人房源");
+        }
+        houseResource.setCurrentUser(current);
         houseResourceService.delete(houseResource);
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,"成功");
+    }
+
+    /**
+     * 新增（id 为空）允许；修改/删除时必须本人或管理员。
+     */
+    private boolean canWrite(String houseId, User current) {
+        if (houseId == null || houseId.trim().isEmpty()) {
+            return true;
+        }
+        HouseResource existing = houseResourceService.get(houseId);
+        if (existing == null) {
+            return true;
+        }
+        if (userUtils.isAdmin(current)) {
+            return true;
+        }
+        String ownerId = existing.getCreateBy() == null ? null : existing.getCreateBy().getId();
+        return ownerId != null && !ownerId.isEmpty() && ownerId.equals(current.getId());
     }
 
     /**

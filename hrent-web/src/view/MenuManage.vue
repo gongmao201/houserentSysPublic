@@ -14,7 +14,17 @@
               </el-option>
             </el-select>
             <div class="menuTitle">为角色分配菜单</div>
-            <div class="TreeMenu">
+            <div class="TreeMenu" v-loading="loading">
+              <el-alert
+                v-if="treeErr"
+                type="error"
+                :closable="false"
+                show-icon
+                :title="treeErr.message || '菜单树获取失败'"
+                style="margin-bottom: 8px"
+              >
+                <el-button size="mini" type="primary" icon="el-icon-refresh" @click="loadAllMenus">重试</el-button>
+              </el-alert>
               <el-tree
                 :data="allMenuList"
                 :props="props"
@@ -25,6 +35,11 @@
                 ref="tree">
 
               </el-tree>
+              <el-empty
+                v-if="!loading && !treeErr && allMenuList.length === 0"
+                description="暂无菜单"
+                :image-size="60"
+              ></el-empty>
             </div>
             <el-button type="primary" @click="getCheckedNodes">保存</el-button>
           </el-col>
@@ -43,6 +58,8 @@ export default {
   data(){
     return{
       allMenuList:[],
+      loading:false,
+      treeErr:null,
       props: {
         label: 'name',
         children:'children',
@@ -131,10 +148,15 @@ export default {
      * 树永远是空的、保存还会把角色菜单删空。这里改为取全部菜单后按 url 去重。
      */
     loadAllMenus(){
+      this.loading = true;
+      this.treeErr = null;
       this.$network.findMenu({ system:1 }).then(res=>{
         this.allMenuList = this.dedupeMenus((res.data && res.data.data) || []);
       }).catch(err=>{
         console.log(err)
+        this.treeErr = err || new Error('菜单树获取失败');
+      }).then(()=>{
+        this.loading = false;
       })
     },
     dedupeMenus(tree){
@@ -190,6 +212,6 @@ export default {
   float: left;
   font-family: 华文楷体;
   font-size: 20px;
-  color: #409EFF;
+  color: var(--brand-primary);
 }
 </style>

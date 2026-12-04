@@ -1,10 +1,20 @@
 package com.wt.hrentSystem.common.config;
 
+import com.wt.hrentSystem.common.security.LegacyAuthInterceptor;
 import com.wt.hrentSystem.common.util.YmlUtil;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.CorsRegistration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
+import javax.annotation.Resource;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 静态资源映射配置
@@ -13,6 +23,17 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  */
 @Configuration
 public class WebMvcConfig implements WebMvcConfigurer {
+
+    private static final Logger log = LoggerFactory.getLogger(WebMvcConfig.class);
+
+    /** 默认只允许本地开发端；生产用 HRENT_CORS_ORIGINS 显式指定域名 */
+    private static final String DEFAULT_CORS_ORIGINS = "http://localhost:8080,http://127.0.0.1:8080";
+
+    @Value("${hrent.cors.allowed-origins:" + DEFAULT_CORS_ORIGINS + "}")
+    private String corsAllowedOrigins;
+
+    @Resource
+    private LegacyAuthInterceptor legacyAuthInterceptor;
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
@@ -52,16 +73,55 @@ public class WebMvcConfig implements WebMvcConfigurer {
     }
 
     /**
-     * 全局跨域配置：允许开发环境前端（localhost:8080 / 127.0.0.1:8080）直接访问后端接口。
-     * 生产环境应把 allowedOriginPatterns 收紧为具体域名。
+     * 存量接口鉴权拦截器。
+     * v2 由 V2Context 严格校验（600），这里排除，避免双重拦截影响 v2 的 traceId/错误码。
+     * 静态资源、/web 前端产物、actuator、/error 不参与鉴权。
+     */
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(legacyAuthInterceptor)
+                .addPathPatterns("/**")
+                .excludePathPatterns("/api/v2/**", "/images/**", "/web/**",
+                        "/actuator/**", "/error", "/favicon.ico");
+    }
+
+    /**
+     * 全局跨域配置：来源由 HRENT_CORS_ORIGINS 显式指定（逗号分隔）。
+     * 安全约束：Allow-Origin: * 与 credentials 不能同时使用；
+     * 配置为 * 时自动关闭 credentials 并告警，生产必须改成具体域名。
      */
     @Override
     public void addCorsMappings(CorsRegistry registry) {
-        registry.addMapping("/**")
-                .allowedOriginPatterns("*")
+        List<String> origins = parseCorsOrigins(corsAllowedOrigins);
+        boolean wildcard = origins.contains("*");
+        CorsRegistration registration = registry.addMapping("/**")
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH")
                 .allowedHeaders("*")
-                .allowCredentials(true)
+                .exposedHeaders("traceId")
                 .maxAge(3600);
+        if (wildcard) {
+            registration.allowedOriginPatterns("*").allowCredentials(false);
+            log.warn("CORS 来源配置为 *，已禁用 credentials；生产环境请用 HRENT_CORS_ORIGINS 指定具体域名");
+        } else {
+            registration.allowedOrigins(origins.toArray(new String[0])).allowCredentials(true);
+            log.info("CORS 允许来源：{}（credentials=true）", origins);
+        }
+    }
+
+    private List<String> parseCorsOrigins(String raw) {
+        List<String> origins = new ArrayList<>();
+        if (raw != null) {
+            for (String part : raw.split(",")) {
+                String origin = part.trim();
+                if (!origin.isEmpty()) {
+                    origins.add(origin);
+                }
+            }
+        }
+        if (origins.isEmpty()) {
+            origins.add("http://localhost:8080");
+            origins.add("http://127.0.0.1:8080");
+        }
+        return origins;
     }
 }

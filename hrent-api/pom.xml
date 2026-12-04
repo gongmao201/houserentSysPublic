@@ -131,7 +131,8 @@
         <dependency>
             <groupId>com.alibaba</groupId>
             <artifactId>fastjson</artifactId>
-            <version>1.2.71</version>
+            <!-- 1.2.83：修复 autoType 反序列化链；并在 FastjsonConfig 中开启 safeMode 双保险 -->
+            <version>1.2.83</version>
         </dependency>
         <dependency>
             <groupId>cn.hutool</groupId>

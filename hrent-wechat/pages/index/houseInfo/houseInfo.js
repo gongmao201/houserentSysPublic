@@ -18,6 +18,7 @@ Page({
     markers: [{
       id: 1,
       iconPath: "../../../images/icon/location.png",
+      width: 34,
       height: 34,
       latitude: 23.099994,
       longitude: 113.324520,

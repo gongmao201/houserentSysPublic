@@ -37,4 +37,4 @@ if ($ResetOnly) {
 
 & $run $seedSql
 Write-Output "W9 种子已导入：200 房 / 53 租约 / 50 评价 / 90 账单（30 租约 × 3 月）"
-Write-Output "演示账号：seed_l1..3 / seed_t1..6，口令均为 123456"
+Write-Output "W9 账号（口令均为 123456）：seed_l1..3 房东 / seed_t1..6 租客（属 200 套压测库，与演示库账号不通用）"

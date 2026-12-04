@@ -1,17 +1,90 @@
+<!-- pages/userInfo/message/message.wxml · 站内信中心（设计文档 §4.8）
+     房东额外看到「待处理申请」，可直接通过 / 拒绝 -->
 <view class="page">
-  <view class="card" wx:for="{{list}}" wx:key="id" data-index="{{index}}" bindtap="openMessage">
-    <view class="card-title">
-      <text wx:if="{{!item._read}}" class="status">● </text>{{item.title || '系统消息'}}
+  <!-- 房东：待处理申请 -->
+  <block wx:if="{{isLandlord}}">
+    <view class="apply-head">
+      <text class="apply-title">待处理的申请</text>
+      <text class="apply-count" wx:if="{{applies.length}}">{{applies.length}} 条</text>
+      <text class="apply-all" bindtap="toApplyManage">全部记录 ›</text>
     </view>
-    <view class="addr">{{item.text}}</view>
-    <view class="row">
-      <text>{{item._time}}</text>
-      <text class="status gray" wx:if="{{item._read}}">已读</text>
-      <text class="status" wx:else>未读</text>
-    </view>
-    <view class="actions">
-      <button size="mini" type="warn" data-id="{{item.id}}" catchtap="deleteMessage">删除</button>
-    </view>
+
+    <view class="apply-skel" wx:if="{{applyLoading}}">加载中…</view>
+
+    <block wx:elif="{{applies.length}}">
+      <view class="apply" wx:for="{{applies}}" wx:key="id">
+        <view class="apply-top">
+          <text class="apply-type {{item._type}}">{{item._typeText}}</text>
+          <text class="apply-create">{{item._create}}</text>
+        </view>
+        <view class="apply-house">{{item._title}}</view>
+        <view class="apply-addr">{{item._addr}}</view>
+        <view class="apply-time">{{item._type === 'view' ? '看房时间' : '租期'}}：{{item._time}}</view>
+        <view class="apply-actions">
+          <view
+            class="btn ghost"
+            data-type="{{item._type}}"
+            data-id="{{item.id}}"
+            data-state="{{item._type === 'view' ? 3 : 2}}"
+            bindtap="handleApply"
+          >拒绝</view>
+          <view
+            class="btn primary"
+            data-type="{{item._type}}"
+            data-id="{{item.id}}"
+            data-state="1"
+            bindtap="handleApply"
+          >通过</view>
+        </view>
+      </view>
+    </block>
+
+    <view class="apply-empty" wx:else>暂无待处理的看房 / 租房申请</view>
+  </block>
+
+  <!-- 站内信 -->
+  <view class="head" wx:if="{{list.length}}">
+    <text class="head-title">系统消息</text>
+    <text class="head-unread" wx:if="{{unread}}">{{unread}} 条未读</text>
+    <text class="head-unread read" wx:else>都看完啦</text>
   </view>
-  <view class="empty" wx:if="{{!list.length}}">暂无消息</view>
+
+  <block wx:if="{{loading}}">
+    <view class="sk" wx:for="{{[1,2,3]}}" wx:key="*this">
+      <view class="sk-line w40"></view>
+      <view class="sk-line"></view>
+      <view class="sk-line w20"></view>
+    </view>
+  </block>
+
+  <block wx:else>
+    <view
+      class="msg {{item.open ? 'msg-open' : ''}}"
+      wx:for="{{list}}"
+      wx:key="id"
+      data-index="{{index}}"
+      data-id="{{item.id}}"
+      bindtap="toggle"
+      bindlongpress="remove"
+    >
+      <view class="msg-top">
+        <view class="msg-title">{{item.title || '系统消息'}}</view>
+        <view class="dot" wx:if="{{!item._read}}"></view>
+      </view>
+      <view class="msg-text {{item.open ? 'msg-text-open' : ''}}">{{item.text}}</view>
+      <view class="msg-foot">
+        <text class="msg-time">{{item._time}}</text>
+        <text class="msg-tip" wx:if="{{!item._read}}">未读</text>
+        <text class="msg-tip gray" wx:else>已读</text>
+      </view>
+    </view>
+
+    <view class="empty" wx:if="{{!list.length}}">
+      <van-icon name="chat-o" size="64rpx" color="#9CA3AF" />
+      <view class="empty-text">还没有消息</view>
+      <view class="empty-sub">{{isLandlord ? '房客提交申请后会推到这里' : '账单逾期、报修进度、退租确认都会推到这里'}}</view>
+    </view>
+
+    <view class="foot-tip" wx:if="{{list.length}}">点开可展开全文，长按可删除</view>
+  </block>
 </view>

@@ -224,7 +224,9 @@
     </select>
 
     <select id="getRentingBrief" resultType="map">
-        SELECT g.id AS rentingId, g.tenant_id AS tenantId, g.money_fen AS moneyFen,
+        SELECT g.id AS rentingId, g.house_id AS houseId, g.tenant_id AS tenantId,
+               g.money_fen AS moneyFen, g.deposit_fen AS depositFen,
+               g.start_date AS startDate, g.end_date AS endDate,
                g.status AS statusCode, h.create_by AS landlordId, h.address AS houseTitle
         FROM hrent_house_renting g
         LEFT JOIN hrent_house_resource h ON h.id = g.house_id
@@ -242,7 +244,8 @@
     </insert>
 
     <select id="findRentingsForMonthlyBill" resultType="map">
-        SELECT g.id AS rentingId, g.tenant_id AS tenantId, g.money_fen AS moneyFen,
+        SELECT g.id AS rentingId, g.house_id AS houseId, g.tenant_id AS tenantId,
+               g.money_fen AS moneyFen, g.deposit_fen AS depositFen,
                g.start_date AS startDate, g.end_date AS endDate,
                h.create_by AS landlordId, h.address AS houseTitle
         FROM hrent_house_renting g

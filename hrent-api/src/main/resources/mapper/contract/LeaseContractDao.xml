@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wt.hrentSystem.contract.dao.LeaseContractDao">
+
+    <sql id="contractCols">
+        c.id, c.contract_no AS contractNo, c.house_id AS houseId,
+        c.landlord_id AS landlordId, c.tenant_id AS tenantId,
+        c.start_date AS startDate, c.end_date AS endDate,
+        c.rent_fen AS rentFen, c.deposit_fen AS depositFen, c.pay_day AS payDay,
+        c.status, c.renewal_of AS renewalOf, c.lease_id AS leaseId,
+        c.template_version AS templateVersion, c.remark, c.version,
+        c.create_by AS createBy, c.create_time AS createTime, c.update_time AS updateTime,
+        h.address AS houseTitle, t.name AS tenantName, l.name AS landlordName
+    </sql>
+
+    <select id="findById" resultType="map">
+        SELECT <include refid="contractCols"/>
+        FROM lease_contract c
+        LEFT JOIN hrent_house_resource h ON h.id = c.house_id AND h.del_flag = 0
+        LEFT JOIN sys_user t ON t.id = c.tenant_id AND t.del_flag = 0
+        LEFT JOIN sys_user l ON l.id = c.landlord_id AND l.del_flag = 0
+        WHERE c.id = #{id}
+        LIMIT 1
+    </select>
+
+    <select id="findMine" resultType="map">
+        SELECT <include refid="contractCols"/>
+        FROM lease_contract c
+        LEFT JOIN hrent_house_resource h ON h.id = c.house_id AND h.del_flag = 0
+        LEFT JOIN sys_user t ON t.id = c.tenant_id AND t.del_flag = 0
+        LEFT JOIN sys_user l ON l.id = c.landlord_id AND l.del_flag = 0
+        WHERE 1 = 1
+        <if test="!isAdmin">
+            AND (c.tenant_id = #{userId} OR c.landlord_id = #{userId})
+        </if>
+        <if test="status != null and status != ''">
+            AND c.status = #{status}
+        </if>
+        ORDER BY c.create_time DESC
+        LIMIT 200
+    </select>
+
+    <select id="findLogs" resultType="map">
+        SELECT id, contract_id AS contractId, action, from_status AS fromStatus,
+               to_status AS toStatus, operator_id AS operatorId, remark,
+               create_time AS createTime
+        FROM lease_contract_log
+        WHERE contract_id = #{contractId}
+        ORDER BY create_time ASC
+    </select>
+
+    <insert id="insert">
+        INSERT INTO lease_contract
+            (id, contract_no, house_id, landlord_id, tenant_id, start_date, end_date,
+             rent_fen, deposit_fen, pay_day, status, renewal_of, template_version,
+             remark, version, create_by, create_time)
+        VALUES
+            (#{id}, #{contractNo}, #{houseId}, #{landlordId}, #{tenantId}, #{startDate}, #{endDate},
+             #{rentFen}, #{depositFen}, #{payDay}, 'DRAFT', #{renewalOf}, 'v1',
+             #{remark}, 0, #{operatorId}, NOW())
+    </insert>
+
+    <update id="updateDraft">
+        UPDATE lease_contract
+        SET house_id = #{houseId},
+            tenant_id = #{tenantId},
+            start_date = #{startDate},
+            end_date = #{endDate},
+            rent_fen = #{rentFen},
+            deposit_fen = #{depositFen},
+            pay_day = #{payDay},
+            remark = #{remark},
+            version = version + 1,
+            update_time = NOW()
+        WHERE id = #{id} AND status = 'DRAFT' AND version = #{version}
+    </update>
+
+    <update id="transition">
+        UPDATE lease_contract
+        SET status = #{toStatus},
+            lease_id = COALESCE(#{leaseId}, lease_id),
+            version = version + 1,
+            update_time = NOW()
+        WHERE id = #{id} AND status = #{fromStatus} AND version = #{version}
+    </update>
+
+    <select id="countActiveRentingByHouse" resultType="int">
+        SELECT COUNT(*) FROM hrent_house_renting
+        WHERE house_id = #{houseId} AND del_flag = 0 AND status = 0
+    </select>
+
+    <insert id="insertRenting">
+        INSERT INTO hrent_house_renting
+            (id, house_id, tenant_id, money, money_fen, start_time, start_date,
+             end_time, end_date, status, version, create_by, create_time, del_flag, deposit_fen)
+        VALUES
+            (#{id}, #{houseId}, #{tenantId}, #{rentFen} / 100.0, #{rentFen}, #{startDate}, #{startDate},
+             #{endDate}, #{endDate}, 0, 0, #{landlordId}, NOW(), 0, #{depositFen})
+    </insert>
+
+    <update id="markHouseRented">
+        UPDATE hrent_house_resource
+        SET state = 2, update_time = NOW()
+        WHERE id = #{houseId} AND del_flag = 0 AND state &lt;&gt; 2
+    </update>
+
+    <insert id="insertLog">
+        INSERT INTO lease_contract_log
+            (id, contract_id, action, from_status, to_status, operator_id, remark, create_time)
+        VALUES
+            (#{id}, #{contractId}, #{action}, #{fromStatus}, #{toStatus}, #{operatorId}, #{remark}, NOW())
+    </insert>
+</mapper>

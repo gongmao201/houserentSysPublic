@@ -61,7 +61,23 @@ const path={
   deleteCollection:'collection/delete',
 
   //图片
-  findAllPic:'pic/findAllJson'
+  findAllPic:'pic/findAllJson',
+
+  //v2 账单
+  v2BillMine:'api/v2/bill/mine',
+  v2BillGet:'api/v2/bill/',
+  v2BillMarkPaid:'api/v2/bill/',
+  //v2 报修
+  v2RepairMine:'api/v2/repair/mine',
+  v2RepairCreate:'api/v2/repair',
+  v2RepairAction:'api/v2/repair/',
+  //v2 租约
+  v2LeaseMine:'api/v2/lease/mine',
+  //v2 文件上传
+  v2FileUpload:'api/v2/file/upload',
+  //v2 AI
+  v2AiRecommend:'api/v2/ai/recommend',
+  v2AiFeedback:'api/v2/ai/feedback'
 }
 
 module.exports={

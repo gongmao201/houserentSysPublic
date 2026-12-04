@@ -10,6 +10,7 @@ import com.wt.hrentSystem.common.service.UserService;
 import com.wt.hrentSystem.common.util.FileUpLoadUtils;
 import com.wt.hrentSystem.common.util.MD5Utils;
 import com.wt.hrentSystem.common.util.PasswordUtils;
+import com.wt.hrentSystem.common.util.SensitiveUtils;
 import com.wt.hrentSystem.common.util.TokenUtils;
 import com.wt.hrentSystem.common.util.UserUtils;
 import com.wt.hrentSystem.hrent.entity.ApplyView;
@@ -82,11 +83,17 @@ public class UserController {
 
     /**
      * 根据id查询某个用户
+     * 手机号：本人或管理员返回完整值，其他人看到 138****8000；password 由 @JsonProperty(WRITE_ONLY) 保证不回传。
      */
     @RequestMapping("get")
-    public ResponseResult<User> get(String id){
+    public ResponseResult<User> get(String id, HttpServletRequest request){
         User user = userService.get(id);
         if(user!=null){
+            User current = userUtils.getUser(request);
+            boolean self = current.getId() != null && current.getId().equals(user.getId());
+            if(!self && !userUtils.isAdmin(current)){
+                user.setMobile(SensitiveUtils.maskMobile(user.getMobile()));
+            }
             return new ResponseResult(ResponseCodeCanstants.SUCCESS,user,"成功");
         }else{
             return new ResponseResult(ResponseCodeCanstants.FAILED,"没有该用户");
@@ -95,11 +102,13 @@ public class UserController {
 
     /**
      * 分页查询
+     * 列表一律脱敏手机号，避免管理员账号之外的任何登录用户批量导出手机号。
      */
     @RequestMapping("findPage")
     public ResponseResult<Page> findPage(User user, HttpServletRequest request, HttpServletResponse response){
         Page<User> page = new Page<>(request, response);
         Page<User> page1 = userService.findPage(page, user);
+        maskMobile(page1);
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,page1,"成功");
     }
 
@@ -127,6 +136,11 @@ public class UserController {
     @RequestMapping("findAll")
     public ResponseResult<List<User>> findAll(User user, HttpServletRequest request, HttpServletResponse response){
         List<User> list = userService.findList(user);
+        if(list != null){
+            for(User item : list){
+                item.setMobile(SensitiveUtils.maskMobile(item.getMobile()));
+            }
+        }
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,list,"成功");
     }
 
@@ -260,6 +274,16 @@ public class UserController {
         Integer messageCount = messageService.getCountByUserId(user.getId());
         resultMap.put("messageCount",messageCount);
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,resultMap,"查询成功");
+    }
+
+    /** 列表统一脱敏，避免任何登录用户批量拿到手机号 */
+    private void maskMobile(Page<User> page) {
+        if (page == null || page.getList() == null) {
+            return;
+        }
+        for (User item : page.getList()) {
+            item.setMobile(SensitiveUtils.maskMobile(item.getMobile()));
+        }
     }
 
 }

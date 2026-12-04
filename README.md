@@ -78,6 +78,8 @@
 
 房东账号密码为：lisi/<DEMO_PASSWORD>
 
+租客账号密码为：liuyang/<DEMO_PASSWORD>
+
 ## 六、安装教程
 
 1. 使用Navicat或者其它工具，在mysql中创建对应名称的数据库，并执行项目的sql

@@ -1,0 +1,13 @@
+<!-- custom-tab-bar/index.wxml · 自定义 tabBar -->
+<view class="tabbar">
+  <view
+    class="tab"
+    wx:for="{{list}}"
+    wx:key="pagePath"
+    data-path="{{item.pagePath}}"
+    bindtap="switchTab"
+  >
+    <image class="tab-icon" src="/images/icon/{{item.src}}" mode="aspectFit" />
+    <text class="tab-text {{item.pagePath === current ? 'on' : ''}}">{{item.text}}</text>
+  </view>
+</view>

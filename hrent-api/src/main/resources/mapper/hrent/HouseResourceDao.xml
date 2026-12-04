@@ -124,12 +124,18 @@
                 having count(house_id) &gt;= #{tagNum})
             </if>
             <if test="condition != null and condition != ''">
-                and (a.create_by like concat('%',#{condition},'%')
+                <!--原来这里写的是 a.create_by like，把“地址或房源编号”变成了按房东ID模糊查，永远搜不到地址-->
+                and (a.address like concat('%',#{condition},'%')
+                    or a.id like concat('%',#{condition},'%')
                     )
             </if>
             <!--如果当前用户为租户，那么就只查询正在出租的房源-->
-            <if test="currentUser.role==0">
+            <if test="currentUser != null and currentUser.role==0">
                 and a.state = 1
+            </if>
+            <!--房东只能看到自己发布的房源：原来缺这一段，房东账号能翻到全库 60 条-->
+            <if test="currentUser != null and currentUser.role==1">
+                and a.create_by = #{currentUser.id}
             </if>
         </where>
     </select>

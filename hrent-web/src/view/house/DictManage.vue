@@ -14,17 +14,17 @@
           <el-button type="primary" size="small" @click="findDictPage">搜索</el-button>
           <el-button type="primary" size="small" @click="addDict">添加字典</el-button>
         </el-form>
-        <el-table :data="dictList" :header-cell-style="{
-                'background-color': '#E8E8E8',
-                'height': '3.56vw',
-                'padding':'0',
-                'border': 'none',
-                'font-size':'0.7vw',
-                'color':'#666666'
-            }" height="600"
+        <ListState
+          :loading="loading"
+          :error="loadErr"
+          :empty="!loading && !loadErr && dictList.length === 0"
+          empty-text="暂无字典"
+          @retry="findDictPage"
+        >
+        <el-table :data="dictList"
             :row-class-name="tableRowClassName"
-            style="width: 100%;overflow: scroll;overflow-x: hidden !important;">
-          <el-table-column type="index"></el-table-column>
+            style="width: 100%;">
+        <el-table-column type="index" :index="i => (dictPage.pageNo - 1) * dictPage.pageSize + i + 1"></el-table-column>
           <el-table-column prop="value" label="字典值" sortable></el-table-column>
           <el-table-column prop="label" label="字典意思"></el-table-column>
           <el-table-column prop="type" label="字典类型"></el-table-column>
@@ -44,6 +44,7 @@
             </template>
           </el-table-column>
         </el-table>
+        </ListState>
 
         <el-dialog :visible.sync="dictDialogVisible" title="修改字典" width="30%">
           <el-form :model="dictEdit" :rules="rules" ref="dictEdit">
@@ -111,6 +112,7 @@
 
 <script>
 import { applyLocalPage } from "../../utils/page";
+import ListState from "../../components/ListState";
 
 //字典表单的空值：每次返回新对象，避免多个表单共用同一引用
 function emptyDict() {
@@ -126,8 +128,11 @@ function emptyDict() {
 
 export default {
   name: "DictManage",
+  components: { ListState },
   data(){
     return{
+      loading:false,
+      loadErr:null,
       ruleForm:{
         value:'',
         label:'',
@@ -370,15 +375,22 @@ export default {
         type:this.searchDict.type,
         condition:this.searchDict.condition,
       }
+      this.loading = true;
+      this.loadErr = null;
       this.$network.findDictPage(params).then(res=>{
         if(res.data.code=="200"){
           //后端返回全量 list 且 count 恒 0，先落地全量再本地切页
           this.allRows = (res.data.data && res.data.data.list) || [];
           this.dictPage.pageNo = 1;
           this.applyDictPage();
+        }else{
+          this.loadErr = new Error(res.data.message || "字典列表获取失败");
         }
       }).catch(err=>{
         console.log(err);
+        this.loadErr = err || new Error("字典列表获取失败");
+      }).then(()=>{
+        this.loading = false;
       })
     },
   },
@@ -391,8 +403,17 @@ export default {
 </script>
 
 <style scoped>
+/* float 会脱离文档流，表单高度不计入父级、下面的表格会顶上来；改 flex 行 */
 .searchDict{
-  float: left;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  margin-bottom: var(--space-3);
+  float: none;
+}
+.searchDict .el-form-item{
+  margin: 0;
 }
 .addDictCols{
   width: 300px;

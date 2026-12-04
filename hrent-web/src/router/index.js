@@ -5,11 +5,23 @@ import HouseManage from "../view/house/HouseManage";
 import HouseRenting from "../view/house/HouseRenting";
 import RentRecord from "../view/house/RentRecord";
 import LookHouseApply from "../view/apply/LookHouseApply";
-import ShowData from "../view/ShowData";
-import RatingManage from "../view/v2/RatingManage";
+// 图表页单独分包：ECharts 只在这个异步 chunk 里加载，不进首屏（webpack3 用 require.ensure，无需新增 babel 插件）
+const ShowData = resolve => {
+  require.ensure(['../view/ShowData'], () => {
+    resolve(require('../view/ShowData'))
+  })
+};
+// 评分管理含雷达图（ECharts），同样异步分包，避免图表库进首屏
+const RatingManage = resolve => {
+  require.ensure(['../view/v2/RatingManage'], () => {
+    resolve(require('../view/v2/RatingManage'))
+  })
+};
 import RepairManage from "../view/v2/RepairManage";
 import BillManage from "../view/v2/BillManage";
 import AiRecommend from "../view/v2/AiRecommend";
+import AiWorkbench from "../view/v2/AiWorkbench";
+import FundManage from "../view/v2/FundManage";
 import LeaseManage from "../view/v2/LeaseManage";
 import PicManage from "../view/PicManage";
 import UserManage from "../view/UserManage";
@@ -105,6 +117,16 @@ const router = new Router({
           path: '/aiRecommend',
           name: 'aiRecommend',
           component: AiRecommend
+        },
+        {
+          path: '/aiWorkbench',
+          name: 'aiWorkbench',
+          component: AiWorkbench
+        },
+        {
+          path: '/fundManage',
+          name: 'fundManage',
+          component: FundManage
         },
         {
           path: '/leaseManage',

@@ -45,7 +45,7 @@ function openLoading(which) {
     lock: true,
     text: 'Loading',
     spinner: 'el-icon-loading',
-    background: 'rgba(0, 0, 0, 0.5)'
+    background: 'rgba(0, 0, 0, 0.5)' // color-ok: Element Loading 遮罩入参，第三方组件配置，非主题色
   });
   if (which === 'json') {
     jsonLoading = overlay;

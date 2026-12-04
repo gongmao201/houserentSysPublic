@@ -1,35 +1,70 @@
-<!--pages/userInfo/collection/collection.wxml-->
-<view class="collectionPage">
-  <view class="houseList">
-    <block wx:for="{{houseList}}" wx:key="*this">
-      <view class="houseCard" bindtap="toHouseInfo" data-id="{{item.id}}">
-        <view class="housePic">
-          <image src="{{picLocal+item.picList[0].url}}" style="width: 200rpx;height: 150rpx;"></image>
-        </view>
-        <view class="hosueInfo">
-          <view class="infoTitle">{{item.rentType==0?'整租':'合租'}}|{{item.houseType}}|{{item.area}}㎡|{{item.buildTime}}年建</view>
-          <view class="tagInfo">
-            <block wx:for="{{item.tagList}}" wx:for-item="tag">
-              <i-tag color="blue">{{tag.name}}</i-tag>
-            </block>
-            <view class="housePrice">
-              <view class="price">{{item.money}}</view>
-              <view class="priceUnit">元/月</view>
-            </view>
-            <view class="address">
-              <view class="addTitle">
-                地址：
-              </view>
-              <view class="addressDetail">
-                {{item.province}}{{item.city}}{{item.county}}{{item.address}}
-              </view>
-            </view>
-          </view>
-        </view>
-
-      </view>
-    </block>
+<!--pages/userInfo/collection/collection.wxml · 我的收藏（房源卡列表）-->
+<view class="collection-page">
+  <view class="list-head" wx:if="{{total > 0}}">
+    <text class="list-count">共收藏 {{total}} 套房源</text>
   </view>
-  <i-load-more loading="{{ bottomLoading }}" />
+
+  <!-- 骨架屏 -->
+  <block wx:if="{{loading}}">
+    <view class="card skeleton" wx:for="{{[1,2,3]}}" wx:key="*this">
+      <view class="card-cover sk-block"></view>
+      <view class="card-body">
+        <view class="sk-line sk-title"></view>
+        <view class="sk-line sk-sub"></view>
+        <view class="sk-line sk-price"></view>
+      </view>
+    </view>
+  </block>
+
+  <!-- 列表 -->
+  <block wx:elif="{{houseList.length > 0}}">
+    <view
+      class="card"
+      wx:for="{{houseList}}"
+      wx:key="id"
+      hover-class="card-hover"
+      bindtap="toHouseInfo"
+      data-id="{{item.id}}"
+    >
+      <view class="card-cover">
+        <image
+          wx:if="{{item.picList && item.picList.length > 0}}"
+          class="cover-img"
+          src="{{picLocal + item.picList[0].url}}"
+          mode="aspectFill"
+        />
+        <view wx:else class="cover-empty">
+          <van-icon name="wap-home-o" size="40rpx" />
+        </view>
+      </view>
+
+      <view class="card-body">
+        <view class="card-title">
+          {{item.rentType == 0 ? '整租' : '合租'}} · {{item.houseType || '户型未知'}} · {{item.area}}㎡
+        </view>
+        <view class="card-sub">{{item.province}}{{item.city}}{{item.county}}{{item.address}}</view>
+        <view class="card-tags" wx:if="{{item.tagList && item.tagList.length > 0}}">
+          <text class="tag-mini" wx:for="{{item.tagList}}" wx:for-item="tag" wx:key="name">{{tag.name}}</text>
+        </view>
+        <view class="card-foot">
+          <text class="price"><text class="price-symbol">¥</text>{{item.money}}</text>
+          <text class="price-unit">/月</text>
+          <text class="build" wx:if="{{item.buildTime}}">{{item.buildTime}}年建</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="list-tip" wx:if="{{noMore}}">到底啦，共 {{total}} 套</view>
+  </block>
+
+  <!-- 空态 -->
+  <view class="empty" wx:else>
+    <van-icon name="star-o" size="56rpx" />
+    <text class="empty-title">还没有收藏的房源</text>
+    <text class="empty-desc">在房源详情页点一下收藏，就会出现在这里</text>
+    <view class="empty-btn" bindtap="toIndex">去逛逛</view>
+  </view>
+
+  <view class="loading-more" wx:if="{{bottomLoading}}">正在加载…</view>
 </view>
 <i-toast id="toast" />

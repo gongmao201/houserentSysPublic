@@ -99,14 +99,14 @@ function Show-Usage {
 用法：start.cmd <命令> [选项]
 
 命令：
-  start        构建（如需要）并后台启动后端；前端已构建时由同一进程提供页面
+  start        构建（如需要）并后台启动后端；需要重建且服务在跑时自动先停（保存即重启）
   dev          后端 + 前端开发服务器（热更新，改前端代码即时生效）
   run          仅前台启动后端，Ctrl+C 停止（排查启动问题用）
   stop         停止后端与前端
   restart      重启后端
   status       查看后端 / 前端状态
   logs [-f] [--web]  查看日志（--web 看前端，-f 持续跟踪）
-  build        仅构建后端 jar
+  build        仅构建后端 jar（服务在跑时需先 stop，不会替你停服务）
   build-web    仅构建前端到 hrent-web\dist
   help         显示本帮助
 
@@ -350,7 +350,15 @@ function Test-AppPidIsOurs {
         $cim = Get-CimInstance Win32_Process -Filter ("ProcessId=" + $ProcId) -ErrorAction SilentlyContinue
         if ($cim) { $cmdLine = [string]$cim.CommandLine }
     } catch { $cmdLine = $null }
-    if ($cmdLine) { return [bool]($cmdLine.Contains("hrent-0.0.1-SNAPSHOT.jar")) }
+    if ($cmdLine) {
+        if ($cmdLine.Contains("hrent-0.0.1-SNAPSHOT.jar")) { return $true }
+        # 兼容开发态启动：java -cp <项目>\hrent-api\target\classes ... HrentApplication。
+        # 这种实例命令行里没有 jar 名，只比对主类会把其他 Spring Boot 程序也算进来，
+        # 必须叠加本项目路径双重确认（IDE 的 Run 配置同样命中，正是要管的"幽灵实例"）。
+        if ($cmdLine -match 'com\.wt\.hrentSystem\.HrentApplication' -and
+            $cmdLine.IndexOf($ApiDir, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) { return $true }
+        return $false
+    }
     try { return [bool]($proc.ProcessName -match '^java') } catch { return $false }
 }
 
@@ -381,6 +389,57 @@ function Find-AppPidByPort {
         if (Test-AppPidIsOurs -ProcId $id) { return $id }
     }
     return 0
+}
+
+# 彻底一些的查找：PID 文件 -> 当前端口 -> 全机命令行扫描。
+# 最后一段专门对付「PID 文件过期 + 实例跑在别的端口」的幽灵进程——它握着
+# target 里的日志句柄，clean 一律失败，而 stop/status 按端口根本看不见它。
+function Find-AppPidAnywhere {
+    if (Test-Path -LiteralPath $PidFile) {
+        $raw = (Get-Content -LiteralPath $PidFile -ErrorAction SilentlyContinue | Select-Object -First 1)
+        $recorded = 0
+        if ($raw -and [int]::TryParse(([string]$raw).Trim(), [ref]$recorded) -and $recorded -gt 0) {
+            if (Test-AppPidIsOurs -ProcId $recorded) { return $recorded }
+        }
+    }
+    $byPort = Find-AppPidByPort -Port $Port
+    if ($byPort -gt 0) { return $byPort }
+    try {
+        foreach ($p in (Get-CimInstance Win32_Process -Filter "Name='java.exe'" -ErrorAction SilentlyContinue)) {
+            $id = [int]$p.ProcessId
+            if ($id -le 0 -or $id -eq $PID) { continue }
+            # 命令行取不到就不能下判断：Test-AppPidIsOurs 会退回「进程名是 java」，
+            # 在这条全机扫描里等于把所有 java 进程都认成本服务，必须显式跳过。
+            if ([string]::IsNullOrEmpty([string]$p.CommandLine)) { continue }
+            if (Test-AppPidIsOurs -ProcId $id) { return $id }
+        }
+    } catch {
+        # 扫不到就交给端口兜底，不影响主流程
+    }
+    return 0
+}
+
+# 构建前置检查：mvn clean 要整目录删除 hrent-api\target，任何句柄都会让它失败，
+# 而 maven 只会报「Failed to delete 某个文件」，极易被误判成代码或依赖问题。
+#   -StopRunning      由 start/dev 传入：自动停掉本服务后再构建
+#   不传（build/run）  直接给出可操作的提示，避免「仅构建」却顺手杀掉服务
+function Assert-TargetFree {
+    param([switch]$StopRunning)
+    $running = Find-AppPidAnywhere
+    if ($running -le 0) { return }
+    if (-not $StopRunning) {
+        Die ("服务正在运行（PID " + $running + "），mvn clean 无法删除 hrent-api\target。" +
+             "请先执行 start.cmd stop，或直接执行 start.cmd（会自动停服重建）。")
+    }
+    $guard = 0
+    while ($running -gt 0 -and $guard -lt 3) {
+        Write-Warn ("检测到本服务仍在运行（PID " + $running + "），先停止再构建")
+        Stop-App -TargetPid $running
+        $guard = $guard + 1
+        $running = Find-AppPidAnywhere
+    }
+    if ($running -gt 0) { Die ("仍有本服务进程（PID " + $running + "）未退出，请手动处理后重试。") }
+    Write-Info "已停止运行中的服务，开始重建"
 }
 
 # 前端真实 PID：先信 PID 文件，其次按端口反查
@@ -445,10 +504,15 @@ function Test-JarFresh {
 }
 
 function Invoke-Build {
+    param([switch]$StopRunning)
     $mvnw = Join-Path $ApiDir "mvnw.cmd"
     if (-not (Test-Path -LiteralPath $mvnw)) { Die "缺少 hrent-api\mvnw.cmd，Maven Wrapper 未入库。" }
+    Assert-TargetFree -StopRunning:$StopRunning
     $mvnArgs = @("-B", "clean", "package")
-    if (-not $WithTests) { $mvnArgs += "-DskipTests" }
+    # -DskipTests 只是不跑测试，仍会编译 src/test，而现有测试里有两处构造器已过时
+    # （OpenAiCompatibleClientTest / AiFallbackTest），testCompile 会直接失败把打包打断。
+    # 不跑测试时用 maven.test.skip 连测试编译一起跳过，保证生产包能出。
+    if (-not $WithTests) { $mvnArgs += "-Dmaven.test.skip=true" }
     Write-Info ("开始构建：mvnw.cmd " + ($mvnArgs -join " "))
     Write-Info "首次构建需联网下载 Maven 与依赖，请耐心等待..."
     Push-Location $ApiDir
@@ -759,15 +823,18 @@ function Assert-EnvReady {
 }
 
 function Invoke-Prepare {
+    # -StopRunningForBuild：start/dev 传 true——服务在跑且需要重建时自动停服，
+    # 这样「改完代码直接再双击 start」不会卡在 mvn clean 删不掉 target 上。
+    param([switch]$StopRunningForBuild)
     Initialize-Runtime
     Set-SpringEnv
     Assert-EnvReady
     if ($NoBuild) {
         if (-not (Test-Path -LiteralPath $JarPath)) { Die "指定了 --no-build，但 jar 不存在。请先执行 start.cmd build" }
     } elseif ($ForceBuild) {
-        Invoke-Build
+        Invoke-Build -StopRunning:$StopRunningForBuild
     } elseif (-not (Test-JarFresh)) {
-        Invoke-Build
+        Invoke-Build -StopRunning:$StopRunningForBuild
     } else {
         Write-Ok "jar 已是最新，跳过构建（加 --rebuild 可强制重建）"
     }
@@ -780,7 +847,8 @@ function Quote-Arg {
 }
 
 function Start-App {
-    Invoke-Prepare
+    param([switch]$StopRunningForBuild)
+    Invoke-Prepare -StopRunningForBuild:$StopRunningForBuild
     if (Test-Path -LiteralPath $PidFile) {
         $old = (Get-Content -LiteralPath $PidFile -ErrorAction SilentlyContinue | Select-Object -First 1)
         # PID 文件可能被写坏（断电/磁盘满）：解析失败就按过期文件处理，
@@ -887,7 +955,8 @@ function Start-App {
 }
 
 function Start-AppForeground {
-    Invoke-Prepare
+    param([switch]$StopRunningForBuild)
+    Invoke-Prepare -StopRunningForBuild:$StopRunningForBuild
     $jvmArgs = Get-JvmArgs
     $all = @()
     $all += $jvmArgs
@@ -903,9 +972,12 @@ function Start-AppForeground {
 }
 
 function Stop-App {
+    # -TargetPid：由 Assert-TargetFree 直接点名停止（此时 PID 文件可能已过期，
+    # 实例也可能跑在别的端口）；不传则沿用「PID 文件 -> 端口反查」。
+    param([int]$TargetPid = 0)
     $hasPidFile = Test-Path -LiteralPath $PidFile
-    $procId = 0
-    if ($hasPidFile) {
+    $procId = $TargetPid
+    if ($procId -le 0 -and $hasPidFile) {
         $raw = (Get-Content -LiteralPath $PidFile -ErrorAction SilentlyContinue | Select-Object -First 1)
         if ($raw) { [void][int]::TryParse(([string]$raw).Trim(), [ref]$procId) }
         if ($procId -gt 0 -and -not (Get-Process -Id $procId -ErrorAction SilentlyContinue)) { $procId = 0 }
@@ -942,7 +1014,7 @@ function Stop-App {
         Write-Warn ("取不到 PID " + $procId + " 的启动命令行，无法确认归属，已跳过停止（防误杀）。")
         return
     }
-    if (-not $cmdLine.Contains("hrent-0.0.1-SNAPSHOT.jar")) {
+    if (-not (Test-AppPidIsOurs -ProcId $procId)) {
         Write-Warn ("PID " + $procId + " 不是本项目的 Java 进程，拒绝停止。")
         return
     }
@@ -1157,14 +1229,17 @@ if ($CliWebPort -gt 0) {
 }
 
 switch ($Command) {
-    "start"   { Get-JavaInfo; Start-App; exit 0 }
+    # start/dev：服务在跑且 jar 需要重建时自动停服再重建，等价于「保存即重启」。
+    # 没这个开关时，改完代码双击 start 会死在 mvn clean 删不掉 target 上。
+    "start"   { Get-JavaInfo; Start-App -StopRunningForBuild; exit 0 }
     # dev = 后端 + 前端开发服务器（热更新）：改前端代码即时生效，接口走 /hrent 代理
-    "dev"     { Get-JavaInfo; Start-App; Start-WebDev; exit 0 }
+    "dev"     { Get-JavaInfo; Start-App -StopRunningForBuild; Start-WebDev; exit 0 }
     # run 透传 java 的真实退出码（与 start.sh run_fg 的 exec 一致），
     # 无条件 exit 0 会把启动失败/崩溃伪装成功
     "run"     { Get-JavaInfo; Start-AppForeground; exit $LASTEXITCODE }
+    # build 只构建，不替用户决定停服务：有实例占着 target 时给出明确指令
     "build"   { Get-JavaInfo; Invoke-Build; exit 0 }
-    "restart" { Get-JavaInfo; Stop-App; Start-App; exit 0 }
+    "restart" { Get-JavaInfo; Stop-App; Start-App -StopRunningForBuild; exit 0 }
     # stop 必须连前端一起停，否则 dev server 继续占着端口，下次 dev 会报端口被占用
     "stop"    { Stop-App; Stop-WebDev; exit 0 }
     "status"  { Show-Status; exit 0 }

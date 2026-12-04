@@ -11,8 +11,8 @@
     <view class="field">
       <text class="label">性别</text>
       <radio-group bindchange="onSexChange">
-        <label><radio value="0" checked="{{sex == '0'}}" color="#d81e06" />男</label>
-        <label style="margin-left: 24rpx;"><radio value="1" checked="{{sex == '1'}}" color="#d81e06" />女</label>
+        <label><radio value="0" checked="{{sex == '0'}}" color="var(--brand-primary)" />男</label>
+        <label style="margin-left: 24rpx;"><radio value="1" checked="{{sex == '1'}}" color="var(--brand-primary)" />女</label>
       </radio-group>
     </view>
   </view>

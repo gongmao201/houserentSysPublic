@@ -1,8 +1,10 @@
 # Prometheus 抓取配置（hrent-api）
-# 用法：docker run -p 9090:9090 \
+# 用法（同机，Prometheus 直接跑在宿主机）：docker run --network host -p 9090:9090 \
 #         -v $(pwd)/deploy/prometheus:/etc/prometheus \
 #         prom/prometheus:v2.45.0
-# 注意：服务上下文路径是 /hrent，Actuator 出口在 /hrent/actuator/prometheus。
+# 说明（docs/46 P0-6）：Actuator 已改到独立管理端口 127.0.0.1:9090，
+#   指标路径为 /actuator/prometheus（管理端口不带 /hrent 上下文）。
+#   跨机抓取时改 MANAGEMENT_ADDRESS=0.0.0.0 并用防火墙限制来源。
 
 global:
   scrape_interval: 15s
@@ -15,10 +17,10 @@ rule_files:
 
 scrape_configs:
   - job_name: hrent-api
-    metrics_path: /hrent/actuator/prometheus
+    metrics_path: /actuator/prometheus
     scheme: http
     static_configs:
-      # 同机部署；跨机时把 targets 换成实际主机名/IP
-      - targets: ["host.docker.internal:8888"]
+      # 同机部署；容器内抓宿主机改用 host.docker.internal 并确保管理端口可被访问
+      - targets: ["127.0.0.1:9090"]
         labels:
-          instance: hrent-api-8888
+          instance: hrent-api-9090

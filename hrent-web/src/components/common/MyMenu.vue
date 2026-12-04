@@ -4,9 +4,9 @@
       class="sidebar-el-menu"
       :default-active="$route.path"
       :collapse="collapse"
-      background-color="rgb(54,52,51)"
-      text-color="rgb(242,230,206)"
-      active-text-color="rgba(81,196,211)"
+      background-color="var(--bg-card)"
+      text-color="var(--text-secondary)"
+      active-text-color="var(--brand-primary)"
       unique-opened
       :router="true"
       :collapse-transition="false"
@@ -65,7 +65,9 @@ const LOCAL_MENUS = [
       { url: '/ratingManage', name: '评分管理' },
       { url: '/repairManage', name: '报修工单' },
       { url: '/billManage', name: '账单管理' },
-      { url: '/aiRecommend', name: 'AI 推荐' }
+      { url: '/fundManage', name: '押金与支付' },
+      { url: '/aiRecommend', name: 'AI 推荐' },
+      { url: '/aiWorkbench', name: 'AI 工作台' }
     ]
   }
 ];
@@ -98,9 +100,15 @@ const FALLBACK_MENUS = [
 
 export default {
   name: 'MyMenu',
+  props: {
+    /** 1024 及以下由 Init 传入 true，侧栏收成 64px 图标栏 */
+    collapse: {
+      type: Boolean,
+      default: false
+    }
+  },
   data() {
     return {
-      collapse: false,
       role: null,
       menuList: []
     };
@@ -197,12 +205,15 @@ export default {
 <style scoped>
 .myMenu {
   height: 100%;
-  background-color: #324157;
-  float: right;
+  background-color: var(--bg-card);
 }
 
 .sidebar-el-menu {
-  width: 150px;
+  width: var(--sidebar-width);
+}
+
+.sidebar-el-menu.el-menu--collapse {
+  width: var(--sidebar-collapsed-width);
 }
 
 ul {
@@ -210,8 +221,7 @@ ul {
 }
 
 .sidebar-el-menu:not(.el-menu--collapse) {
-  width: 250px;
-  float: left;
+  width: var(--sidebar-width);
 }
 
 .sidebar > ul {
@@ -219,10 +229,10 @@ ul {
 }
 
 .el-submenu .el-menu-item {
-  height: 50px;
-  line-height: 50px;
+  height: 48px;
+  line-height: 48px;
   padding: 0;
-  min-width: 200px;
+  min-width: 170px;
   margin-left: 30px;
 }
 

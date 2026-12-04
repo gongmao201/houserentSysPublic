@@ -29,21 +29,19 @@
         </el-form>
         <!--申请列表-->
         <div class="applyList">
+          <ListState
+            :loading="loading"
+            :error="loadErr"
+            :empty="!loading && !loadErr && applyList.length === 0"
+            empty-text="暂无看房申请"
+            @retry="findLookApplyByCondition"
+          >
           <el-table
             :data="applyList"
-            :header-cell-style="{
-              'background-color': '#E8E8E8',
-              height: '3.56vw',
-              padding: '0',
-              border: 'none',
-              'font-size': '0.7vw',
-              color: '#666666'
-            }"
-            height="600"
             :row-class-name="tableRowClassName"
-            style="width: 100%;overflow: scroll;overflow-x: hidden !important;"
+            style="width: 100%;"
           >
-            <el-table-column type="index" label="序号"></el-table-column>
+            <el-table-column type="index" label="序号" :index="i => (lookApplyPage.pageNo - 1) * lookApplyPage.pageSize + i + 1"></el-table-column>
             <el-table-column
               prop="applyUserId"
               label="申请人id"
@@ -108,6 +106,7 @@
               </template>
             </el-table-column>
           </el-table>
+          </ListState>
           <el-pagination
             @size-change="sizeChange"
             @current-change="currentChange"
@@ -356,14 +355,18 @@
 import { base } from "../../config";
 import { baseMessage } from "../../network/message";
 import { applyLocalPage } from "../../utils/page";
+import ListState from "../../components/ListState";
 
 export default {
   name: "LookHouseApply",
+  components: { ListState },
   data() {
     return {
       baseUrl: base.picLocal,
       dialogVisible: false,
       picLocal: base.picLocal,
+      loading: false,
+      loadErr: null,
       tableTabsValue: "lookHouseApplyList",
       tabList: [],
       //登录用户（{id, role}）：审批类操作只对房东(1)和管理员(2)开放
@@ -466,10 +469,13 @@ export default {
         params["endTime"] = applyDate.endTime;
       }
       //向后端发送请求
+      this.loading = true;
+      this.loadErr = null;
       this.$network
         .findViewApplyPage(params)
         .then(res => {
           if (!res.data || res.data.code != "200") {
+            this.loadErr = new Error((res.data && res.data.message) || "看房申请列表获取失败");
             return;
           }
           //后端返回的是全量 list 且 count 恒 0，这里落地全量后本地切页
@@ -483,6 +489,10 @@ export default {
         })
         .catch(err => {
           console.log(err);
+          this.loadErr = err || new Error("看房申请列表获取失败");
+        })
+        .then(() => {
+          this.loading = false;
         });
     },
     tableRowClassName({ row, rowIndex }) {
@@ -808,10 +818,9 @@ export default {
 
 .applyDetail {
   margin: 0 auto;
-  width: 1200px;
-  height: 600px;
-  overflow: scroll;
-  overflow-x: hidden !important;
+  width: 100%;
+  /* 原来写死 1200px + 600px + overflow:scroll：1280 视口下横向溢出、且常驻两条滚动条 */
+  max-width: 1200px;
 }
 
 .houseInfoTitle {
@@ -824,7 +833,7 @@ export default {
 .houseMoney {
   font-size: 30px;
   font-family: 新細明體-ExtB;
-  color: red;
+  color: var(--color-danger);
 }
 .el-col-6 {
   text-align: left;

@@ -8,7 +8,7 @@
 --   mysql -uroot -p house_rent < reset_dev.sql
 --
 -- ID 约定（全部以 SEED 开头，便于一键清理）：
---   房东 SEEDL1..3   租客 SEEDT1..6   房源 SEEDH0001..0060
+--   房东 SEEDL1..5   租客 SEEDT1..8   房源 SEEDH0001..0060
 --   租约 SEEDG001..040   账单 SEEDR001-1..030-3   评价 SEEDVH/VL001..025
 --   核验 SEEDA001..060   图片 SEEDP001..060
 --
@@ -35,19 +35,25 @@ DELETE FROM user_role        WHERE user_id   LIKE 'SEED%';
 DELETE FROM sys_user         WHERE id        LIKE 'SEED%';
 
 -- ---------------------------------------------------------------------
--- 1. 用户：3 房东 + 6 租客（演示口令统一为 <DEMO_PASSWORD> = MD5）
+-- 1. 用户：5 房东 + 8 租户（全部真实姓名，登录名=姓名拼音，口令统一 123456）
+--    password 存 MD5('123456') = e10adc3949ba59abbe56e057f20f883e；
+--    pwd_algo=md5 与存量口径一致，首次登录成功后由 PasswordUtils 静默升级为 bcrypt。
 -- ---------------------------------------------------------------------
 INSERT INTO sys_user (id, role, role_str, name, login_name, password, pwd_algo, mobile, real_name_status, sex, create_by, create_time, del_flag)
 VALUES
- ('SEEDL1', 1, '房东', '演示用户', 'seed_l1', '00000000000000000000000000000000', 'md5', '138****0000', 1, '0', '1', NOW(), 0),
- ('SEEDL2', 1, '房东', '演示用户', 'seed_l2', '00000000000000000000000000000000', 'md5', '138****0000', 1, '1', '1', NOW(), 0),
- ('SEEDL3', 1, '房东', '演示用户', 'seed_l3', '00000000000000000000000000000000', 'md5', '138****0000', 0, '0', '1', NOW(), 0),
- ('SEEDT1', 0, '租户', '演示用户', 'seed_t1', '00000000000000000000000000000000', 'md5', '138****0000', 1, '1', '1', NOW(), 0),
- ('SEEDT2', 0, '租户', '演示用户', 'seed_t2', '00000000000000000000000000000000', 'md5', '138****0000', 1, '0', '1', NOW(), 0),
- ('SEEDT3', 0, '租户', '演示用户', 'seed_t3', '00000000000000000000000000000000', 'md5', '138****0000', 0, '1', '1', NOW(), 0),
- ('SEEDT4', 0, '租户', '演示用户', 'seed_t4', '00000000000000000000000000000000', 'md5', '138****0000', 1, '0', '1', NOW(), 0),
- ('SEEDT5', 0, '租户', '演示用户', 'seed_t5', '00000000000000000000000000000000', 'md5', '138****0000', 0, '1', '1', NOW(), 0),
- ('SEEDT6', 0, '租户', '演示用户', 'seed_t6', '00000000000000000000000000000000', 'md5', '138****0000', 1, '0', '1', NOW(), 0);
+ ('SEEDL1', 1, '房东', '张三', 'zhangsan', 'e10adc3949ba59abbe56e057f20f883e', 'md5', '13800138001', 1, '0', '1', NOW(), 0),
+ ('SEEDL2', 1, '房东', '李四', 'lisi',     'e10adc3949ba59abbe56e057f20f883e', 'md5', '13800138002', 1, '1', '1', NOW(), 0),
+ ('SEEDL3', 1, '房东', '王五', 'wangwu',   'e10adc3949ba59abbe56e057f20f883e', 'md5', '13800138003', 1, '0', '1', NOW(), 0),
+ ('SEEDL4', 1, '房东', '赵六', 'zhaoliu',  'e10adc3949ba59abbe56e057f20f883e', 'md5', '13800138004', 1, '1', '1', NOW(), 0),
+ ('SEEDL5', 1, '房东', '孙七', 'sunqi',    'e10adc3949ba59abbe56e057f20f883e', 'md5', '13800138005', 1, '0', '1', NOW(), 0),
+ ('SEEDT1', 0, '租户', '刘洋', 'liuyang',  'e10adc3949ba59abbe56e057f20f883e', 'md5', '13900139001', 1, '0', '1', NOW(), 0),
+ ('SEEDT2', 0, '租户', '陈静', 'chenjing', 'e10adc3949ba59abbe56e057f20f883e', 'md5', '13900139002', 1, '1', '1', NOW(), 0),
+ ('SEEDT3', 0, '租户', '杨帆', 'yangfan',  'e10adc3949ba59abbe56e057f20f883e', 'md5', '13900139003', 1, '0', '1', NOW(), 0),
+ ('SEEDT4', 0, '租户', '黄磊', 'huanglei', 'e10adc3949ba59abbe56e057f20f883e', 'md5', '13900139004', 1, '0', '1', NOW(), 0),
+ ('SEEDT5', 0, '租户', '周敏', 'zhoumin',  'e10adc3949ba59abbe56e057f20f883e', 'md5', '13900139005', 1, '1', '1', NOW(), 0),
+ ('SEEDT6', 0, '租户', '吴昊', 'wuhao',    'e10adc3949ba59abbe56e057f20f883e', 'md5', '13900139006', 1, '0', '1', NOW(), 0),
+ ('SEEDT7', 0, '租户', '徐杰', 'xujie',    'e10adc3949ba59abbe56e057f20f883e', 'md5', '13900139007', 1, '0', '1', NOW(), 0),
+ ('SEEDT8', 0, '租户', '孙丽', 'sunli',    'e10adc3949ba59abbe56e057f20f883e', 'md5', '13900139008', 1, '1', '1', NOW(), 0);
 
 INSERT INTO user_role (id, user_id, role, create_time)
 SELECT CONCAT('UR', u.id), u.id,
@@ -69,14 +75,14 @@ SELECT CONCAT('SEEDH', LPAD(n, 4, '0')),
        1200 + (n % 12) * 200,
        (1200 + (n % 12) * 200) * 100,
        40 + (n % 8) * 10,
-       CONCAT('SEED 演示房源｜', ELT(1 + (n % 3), '云栖花园', '锦官苑', '天府雅居'),
+       CONCAT('整租｜', ELT(1 + (n % 3), '云栖花园', '锦官苑', '天府雅居'),
               '｜采光好，近地铁，可养宠，拎包入住'),
        CAST(1 + (n % 6) AS CHAR),
        3 + (n % 25), '2015',
        n % 2, 1,
        ROUND(30.600000 + n * 0.001, 6),
        ROUND(104.000000 + n * 0.001, 6),
-       1, ELT(1 + (n % 3), 'SEEDL1', 'SEEDL2', 'SEEDL3'), NOW(), '1', NOW(), 0
+       1, ELT(1 + (n % 5), 'SEEDL1', 'SEEDL2', 'SEEDL3', 'SEEDL4', 'SEEDL5'), NOW(), '1', NOW(), 0
 FROM seq;
 
 -- 房源主图（25 张真实房源照片轮换：/default/house/house01.jpg ~ house25.jpg）
@@ -120,7 +126,7 @@ WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < 41)
 SELECT CONCAT('SEEDG', LPAD(n, 3, '0')),
        CONCAT('SEEDH', LPAD(n, 4, '0')),
        NULL,
-       ELT(1 + (n % 6), 'SEEDT1', 'SEEDT2', 'SEEDT3', 'SEEDT4', 'SEEDT5', 'SEEDT6'),
+       ELT(1 + (n % 8), 'SEEDT1', 'SEEDT2', 'SEEDT3', 'SEEDT4', 'SEEDT5', 'SEEDT6', 'SEEDT7', 'SEEDT8'),
        1200 + (n % 12) * 200,
        (1200 + (n % 12) * 200) * 100,
        DATE_FORMAT(IF(n <= 25 OR n = 41, CURDATE() - INTERVAL 400 DAY,
@@ -132,18 +138,20 @@ SELECT CONCAT('SEEDG', LPAD(n, 3, '0')),
        IF(n <= 25 OR n = 41, 2, IF(n <= 35, 0, 1)),
        IF(n <= 25, CURDATE() - INTERVAL (n % 20) DAY, IF(n = 41, CURDATE() - INTERVAL 45 DAY, NULL)),
        0,
-       ELT(1 + (n % 3), 'SEEDL1', 'SEEDL2', 'SEEDL3'), NOW(), '1', NOW(), 0
+       ELT(1 + (n % 5), 'SEEDL1', 'SEEDL2', 'SEEDL3', 'SEEDL4', 'SEEDL5'), NOW(), '1', NOW(), 0
 FROM seq;
 
 -- 租约流转日志（已退租的补两条，时间线才有内容）
+-- 操作人取自租约本身：生效由该房源房东操作，退租由该租约租客确认
 INSERT INTO lease_log (id, lease_id, from_status, to_status, operator_id, remark, create_time)
-WITH RECURSIVE s(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM s WHERE n < 25)
-SELECT CONCAT('SLG', LPAD(n, 3, '0'), '-', k.k),
-       CONCAT('SEEDG', LPAD(n, 3, '0')),
+SELECT CONCAT('SLG', LPAD(g.n, 3, '0'), '-', k.k),
+       CONCAT('SEEDG', LPAD(g.n, 3, '0')),
        ELT(k.k, 0, 0), ELT(k.k, 0, 2),
-       ELT(k.k, 'SEEDL1', 'SEEDT1'),
+       IF(k.k = 1, g.create_by, g.tenant_id),
        ELT(k.k, '租约生效', '双方确认退租'), NOW()
-FROM s
+FROM (SELECT g.*, CAST(SUBSTRING(g.id, 6) AS UNSIGNED) AS n
+      FROM hrent_house_renting g
+      WHERE g.id LIKE 'SEEDG%' AND g.status = 2) g
 CROSS JOIN (SELECT 1 AS k UNION ALL SELECT 2) k;
 
 -- ---------------------------------------------------------------------
@@ -159,7 +167,10 @@ SELECT CONCAT('SEEDVH', LPAD(g.n, 3, '0')),
                    'costPerformance', 3.0 + ((g.n + 1) % 5) * 0.5,
                    'landlordCoop',    4.0,
                    'noise',      3.0 + ((g.n + 2) % 4) * 0.5),
-       CONCAT('SEED 演示评价：位置方便，房东响应及时。编号 ', g.n),
+       ELT(1 + (g.n % 4), '房子采光很好，房东人也爽快，退租时没扯皮。',
+                          '小区安静，出门就是地铁口，住着挺方便。',
+                          '家电都是新的，报修当天就上门处理了。',
+                          '性价比不错，房东沟通顺畅，续租会优先考虑这里。'),
        JSON_ARRAY(),
        'PUBLISHED',
        DATE_SUB(CURDATE(), INTERVAL (g.n % 20) DAY)
@@ -178,7 +189,10 @@ SELECT CONCAT('SEEDVL', LPAD(g.n, 3, '0')),
                    'repairSpeed',   3.5,
                    'depositRefund', 4.0,
                    'communication', 4.5),
-       CONCAT('SEED 演示评价：退押金干脆，沟通顺畅。编号 ', g.n),
+       ELT(1 + (g.n % 4), '房东人很好，退押金很干脆。',
+                          '有问题随时能找到人，处理速度很快。',
+                          '沟通顺畅，租金维修这些事从不拖。',
+                          '第一次租房就遇到这么靠谱的房东，推荐。'),
        JSON_ARRAY(),
        'PUBLISHED',
        DATE_SUB(CURDATE(), INTERVAL (g.n % 20) DAY)
@@ -200,7 +214,7 @@ SELECT CONCAT('SEEDA', LPAD(n, 3, '0')),
        1, 1, IF(n % 5 = 0, 0, 1), 1, 1, IF(n % 7 = 0, 0, 1), 1, IF(n % 11 = 0, 0, 1),
        ROUND((0.20 * 1 + 0.20 * 1 + 0.15 * IF(n % 5 = 0, 0, 1) + 0.15 * 1
             + 0.10 * 1 + 0.10 * IF(n % 7 = 0, 0, 1) + 0.05 * 1 + 0.05 * IF(n % 11 = 0, 0, 1)) * 5, 2),
-       'SEED 核验通过', NOW()
+       '核验通过', NOW()
 FROM seq;
 
 -- ---------------------------------------------------------------------

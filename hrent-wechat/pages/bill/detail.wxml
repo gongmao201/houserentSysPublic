@@ -1,0 +1,67 @@
+<!--bill/detail.wxml · 账单详情（设计文档 §4.6，严禁在线支付按钮）-->
+<view class="page {{canMark ? 'has-footer' : ''}}">
+  <van-skeleton wx:if="{{loading}}" row="5" title />
+
+  <view wx:elif="{{error}}" class="error-state">
+    <text class="error-text">账单加载失败</text>
+    <van-button size="mini" type="primary" bind:click="retry">重试</van-button>
+  </view>
+
+  <block wx:elif="{{bill}}">
+    <view class="card head">
+      <view class="head-row">
+        <text class="head-period">{{bill.period}} 账单</text>
+        <van-tag type="{{bill.tagType}}">{{bill.statusText}}</van-tag>
+      </view>
+      <view class="head-amount"><text class="cur">¥</text>{{bill.amountYuan}}</view>
+      <view class="head-line">应付日期 {{bill.payableDateText}}</view>
+      <view class="head-line">{{bill.houseTitle}}</view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">费用明细</view>
+      <view class="item-row" wx:for="{{items}}" wx:key="index">
+        <text class="item-name">{{item.name}}</text>
+        <text class="item-amount">¥{{item.amountYuan}}</text>
+      </view>
+      <view wx:if="{{items.length === 0}}" class="item-hint">明细待房东补录</view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">线下转账指引</view>
+      <view class="tip">1. 与房东确认收款方式（银行卡或微信转账）</view>
+      <view class="tip">2. 转账时备注「{{bill.period}} 房租」，便于房东核对</view>
+      <view class="tip">3. 转账后上传凭证并标记已缴，由房东确认到账</view>
+    </view>
+
+    <view class="card" wx:if="{{canMark}}">
+      <view class="card-title">线下缴费凭证 <text class="required">*</text></view>
+      <view class="uploader">
+        <view class="up-item" wx:if="{{voucherUrl}}">
+          <image class="up-img" src="{{voucherUrl}}" mode="aspectFill" />
+          <van-icon name="cross" class="up-del" bind:click="delVoucher" />
+        </view>
+        <view class="up-add" wx:else bindtap="pickVoucher">
+          <van-icon name="plus" size="22px" />
+          <text class="up-tip">上传转账截图</text>
+        </view>
+      </view>
+      <view class="amount-row">
+        <text class="amount-label">实付金额</text>
+        <input
+          class="amount-input"
+          type="digit"
+          value="{{paidYuan}}"
+          bindinput="onPaidInput"
+          placeholder="请输入实付金额"
+        />
+      </view>
+    </view>
+
+    <view class="footer" wx:if="{{canMark}}">
+      <van-button type="primary" block loading="{{submitting}}" bind:click="markPaid">
+        我已线下转账，标记已缴
+      </van-button>
+    </view>
+  </block>
+</view>

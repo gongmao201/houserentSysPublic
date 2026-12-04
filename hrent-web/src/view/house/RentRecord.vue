@@ -13,17 +13,17 @@
       </el-form-item>
       <el-button type="primary" size="small" @click="findRentPage">搜索</el-button>
     </el-form>
-    <el-table :data="rentList" :header-cell-style="{
-                'background-color': '#E8E8E8',
-                'height': '3.56vw',
-                'padding':'0',
-                'border': 'none',
-                'font-size':'0.7vw',
-                'color':'#666666'
-            }" height="600"
+    <ListState
+      :loading="loading"
+      :error="loadErr"
+      :empty="!loading && !loadErr && rentList.length === 0"
+      empty-text="暂无租金记录"
+      @retry="findRentPage"
+    >
+    <el-table :data="rentList"
             :row-class-name="tableRowClassName"
-            style="width: 100%;overflow: scroll;overflow-x: hidden !important;">
-      <el-table-column type="index" label="序号"></el-table-column>
+            style="width: 100%;">
+        <el-table-column type="index" label="序号" :index="i => (rentPage.pageNo - 1) * rentPage.pageSize + i + 1"></el-table-column>
       <el-table-column prop="id" label="记录编号" width="150px" show-overflow-tooltip sortable></el-table-column>
       <el-table-column prop="rentingId" label="在租编号" width="150px" show-overflow-tooltip></el-table-column>
       <el-table-column prop="tenantName" label="租客"></el-table-column>
@@ -43,6 +43,7 @@
         </template>
       </el-table-column>
     </el-table>
+    </ListState>
     <el-pagination
       @size-change="sizeChange"
       @current-change="currentChange"
@@ -58,11 +59,15 @@
 
 <script>
 import { applyLocalPage } from "../../utils/page";
+import ListState from "../../components/ListState";
 
 export default {
   name: "RentRecord",
+  components: { ListState },
   data() {
     return {
+      loading: false,
+      loadErr: null,
       searchRent: {
         state: null,
         rentingId: ""
@@ -105,6 +110,8 @@ export default {
       if (this.searchRent.state != null) {
         params["state"] = this.searchRent.state;
       }
+      this.loading = true;
+      this.loadErr = null;
       this.$network
         .findRentPage(params)
         .then(res => {
@@ -113,10 +120,16 @@ export default {
             this.allRows = (res.data.data && res.data.data.list) || [];
             this.rentPage.pageNo = 1;
             applyLocalPage(this, { all: this.allRows, page: this.rentPage, listKey: "rentList" });
+          } else {
+            this.loadErr = new Error(res.data.message || "租金记录获取失败");
           }
         })
         .catch(err => {
           console.log(err);
+          this.loadErr = err || new Error("租金记录获取失败");
+        })
+        .then(() => {
+          this.loading = false;
         });
     },
     deleteRent(id) {
@@ -151,7 +164,17 @@ export default {
 </script>
 
 <style scoped>
+/* float 会脱离文档流，表单高度不计入父级、下面的表格会顶上来；改 flex 行 */
 .searchRent {
-  float: left;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  margin-bottom: var(--space-3);
+  float: none;
+}
+
+.searchRent .el-form-item {
+  margin: 0;
 }
 </style>

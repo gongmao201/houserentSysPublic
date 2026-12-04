@@ -1,0 +1,124 @@
+/**bill/list.wxss · 账单列表 · 令牌驱动 */
+page {
+  background: var(--bg-page);
+  font-family: var(--app-font-family);
+}
+
+.page {
+  padding-bottom: 32rpx;
+}
+
+.tabs {
+  display: flex;
+  gap: 16rpx;
+  padding: 20rpx 32rpx;
+  background: var(--bg-card);
+}
+
+.tab {
+  padding: 10rpx 28rpx;
+  border-radius: 999rpx;
+  font-size: 26rpx;
+  color: var(--text-secondary);
+  background: var(--bg-page);
+}
+
+.tab-active {
+  color: var(--bg-card);
+  background: var(--brand-primary);
+}
+
+.body {
+  padding: 24rpx 32rpx 0;
+}
+
+.group {
+  margin-bottom: 32rpx;
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8rpx 16rpx;
+}
+
+.group-period {
+  font-size: var(--app-font-h2);
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.group-total {
+  font-size: 26rpx;
+  color: var(--text-muted);
+}
+
+.bill-card {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 32rpx;
+  margin-bottom: 16rpx;
+  border-radius: var(--app-radius-card);
+  background: var(--bg-card);
+  box-shadow: var(--app-shadow-card);
+}
+
+.bill-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.bill-title {
+  font-size: var(--app-font-body);
+  color: var(--text-primary);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bill-sub {
+  margin-top: 8rpx;
+  font-size: 26rpx;
+  color: var(--text-secondary);
+}
+
+.bill-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8rpx;
+}
+
+.bill-amount {
+  font-size: var(--app-font-body);
+  font-weight: 500;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.bill-arrow {
+  color: var(--text-muted);
+  font-size: 28rpx;
+}
+
+.error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16rpx;
+  padding: 96rpx 0;
+}
+
+.error-text {
+  font-size: 28rpx;
+  color: var(--text-secondary);
+}
+
+.list-end {
+  padding: 24rpx 0 40rpx;
+  text-align: center;
+  font-size: 26rpx;
+  color: var(--text-muted);
+}

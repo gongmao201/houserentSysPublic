@@ -83,13 +83,18 @@ const webpackConfig = merge(baseWebpackConfig, {
       name: 'vendor',
       minChunks (module) {
         // any required modules inside node_modules are extracted to vendor
-        return (
-          module.resource &&
-          /\.js$/.test(module.resource) &&
-          module.resource.indexOf(
-            path.join(__dirname, '../node_modules')
-          ) === 0
-        )
+        if (!module.resource || !/\.js$/.test(module.resource)) {
+          return false
+        }
+        if (module.resource.indexOf(path.join(__dirname, '../node_modules')) !== 0) {
+          return false
+        }
+        // ECharts / zrender 只被异步 chunk（ShowData、房源详情抽屉）引用，
+        // 不能抽进首屏 vendor，否则图表库会随登录页一起加载
+        if (/node_modules[\\/](echarts|zrender)[\\/]/.test(module.resource)) {
+          return false
+        }
+        return true
       }
     }),
     // extract webpack runtime and module manifest to its own file in order to
@@ -105,7 +110,9 @@ const webpackConfig = merge(baseWebpackConfig, {
       name: 'app',
       async: 'vendor-async',
       children: true,
-      minChunks: 3
+      // 异步 chunk 有 3 个（图表页 ShowData + 房源详情抽屉 + 评分管理），
+      // minChunks 取 2 才能把三者共用的 ECharts 抽到 vendor-async，避免图表库被打进多份
+      minChunks: 2
     }),
 
     // copy custom static assets

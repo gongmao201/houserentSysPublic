@@ -1,17 +1,16 @@
 <template>
   <div class="v2-page">
-    <el-form :inline="true" size="small">
-      <el-form-item label="账期"><el-input v-model="period" clearable placeholder="YYYY-MM" style="width: 130px"></el-input></el-form-item>
-      <el-form-item label="状态">
-        <el-select v-model="status" clearable placeholder="全部" style="width: 140px">
-          <el-option v-for="s in statuses" :label="s.label" :value="s.value" :key="s.value"></el-option>
-        </el-select>
-      </el-form-item>
-      <el-button type="primary" size="small" :loading="loading" @click="search">查询</el-button>
-      <el-button size="small" v-if="isManagerUser()" @click="openGenerate">生成账单</el-button>
-      <el-button size="small" @click="loadPending">待确认队列</el-button>
-      <el-button size="small" type="warning" v-if="isAdminUser()" @click="schedulerVisible = true">手动月结</el-button>
-    </el-form>
+    <div class="page-head">
+      <div>
+        <div class="page-title">账单管理</div>
+        <div class="page-sub">线下转账 → 租客标记已缴 → 房东核验确认到账</div>
+      </div>
+      <div class="page-actions">
+        <el-button size="small" icon="el-icon-refresh" :loading="loading" @click="search">刷新</el-button>
+        <el-button size="small" v-if="isManagerUser()" @click="openGenerate">生成账单</el-button>
+        <el-button size="small" type="warning" v-if="isAdminUser()" @click="schedulerVisible = true">手动月结</el-button>
+      </div>
+    </div>
 
     <el-alert
       v-if="roleOf() === 0"
@@ -19,45 +18,121 @@
       :closable="false"
       show-icon
       title="租客视角：线下转账后点「标记已缴」，等待房东确认到账"
-      style="margin-bottom: 10px"
+      class="role-alert"
     ></el-alert>
 
-    <el-table :data="list" border size="small" style="width: 100%">
-      <el-table-column prop="period" label="账期" width="100"></el-table-column>
-      <el-table-column prop="houseTitle" label="房源" show-overflow-tooltip></el-table-column>
-      <el-table-column label="应收(元)" width="120">
-        <template slot-scope="scope">¥ {{ fen2yuan(scope.row.amountFen) }}</template>
-      </el-table-column>
-      <el-table-column label="已收(元)" width="120">
-        <template slot-scope="scope">¥ {{ fen2yuan(scope.row.paidFen) }}</template>
-      </el-table-column>
-      <el-table-column label="状态" width="120">
-        <template slot-scope="scope"><el-tag :type="tagType(scope.row.billStatus)">{{ statusLabel(scope.row.billStatus) }}</el-tag></template>
-      </el-table-column>
-      <el-table-column prop="payableDate" label="应缴日" width="120"></el-table-column>
-      <el-table-column label="操作" width="320">
-        <template slot-scope="scope">
-          <el-button size="mini" @click="openDetail(scope.row.id)">明细</el-button>
-          <el-button size="mini" v-if="canAddItem(scope.row)" @click="openItem(scope.row)">追加明细</el-button>
-          <el-button size="mini" type="warning" v-if="canMark(scope.row)" @click="openMark(scope.row)">标记已缴</el-button>
-          <el-button size="mini" type="success" v-if="canConfirm(scope.row)" @click="confirm(scope.row.id)">确认到账</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <!-- 待确认队列前置：凭证缩略图 + 一键核销（房东/管理员） -->
+    <el-card v-if="isManagerUser()" class="pending-card" shadow="never">
+      <div slot="header" class="pending-head">
+        <span class="pending-title">待确认队列</span>
+        <el-tag v-if="pendingCount" type="warning" size="mini">{{ pendingCount }} 笔待核销</el-tag>
+        <span v-else class="muted">暂无待核销账单</span>
+      </div>
+      <ListState
+        :loading="pendingLoading"
+        :error="pendingErr"
+        :empty="!pendingLoading && !pendingErr && pendingList.length === 0"
+        empty-text="暂无待核销账单"
+        :rows="2"
+        @retry="loadPendingQueue"
+      >
+        <div class="queue-row" v-for="row in pendingList" :key="row.id">
+          <div class="queue-main">
+            <span class="queue-period tabular-nums">{{ row.period }}</span>
+            <span class="queue-house" :title="row.houseTitle || row.houseId">{{ row.houseTitle || row.houseId || '—' }}</span>
+            <span class="queue-tenant" :title="row.tenantId">租客 {{ row.tenantId || '—' }}</span>
+          </div>
+          <div class="queue-amount tabular-nums">¥ {{ fen2yuan(row.amountFen) }}</div>
+          <el-image
+            v-if="row.voucherPic"
+            :src="voucherUrl(row.voucherPic)"
+            :preview-src-list="[voucherUrl(row.voucherPic)]"
+            class="voucher-thumb"
+            fit="cover"
+          ></el-image>
+          <span v-else class="muted voucher-none">无凭证</span>
+          <el-button
+            size="small"
+            type="primary"
+            :loading="confirmingId === row.id"
+            :disabled="!canConfirm(row)"
+            @click="confirm(row.id)"
+          >核验并确认已缴</el-button>
+        </div>
+      </ListState>
+    </el-card>
 
-    <el-pagination v-if="!pendingView" style="margin-top: 12px" background layout="total, prev, pager, next"
-                   :total="page.count" :page-size="page.pageSize" :current-page="page.pageNo"
-                   @current-change="onPageChange"></el-pagination>
-    <el-empty v-if="!loading && list.length === 0" description="暂无账单"></el-empty>
+    <el-card class="list-card" shadow="never">
+      <el-form :inline="true" size="small" class="filter-bar">
+        <el-form-item label="账期"><el-input v-model="period" clearable placeholder="YYYY-MM" style="width: 130px"></el-input></el-form-item>
+        <el-form-item label="状态">
+          <el-select v-model="status" clearable placeholder="全部" style="width: 140px">
+            <el-option v-for="s in statuses" :label="s.label" :value="s.value" :key="s.value"></el-option>
+          </el-select>
+        </el-form-item>
+        <el-button type="primary" size="small" :loading="loading" @click="search">查询</el-button>
+        <el-button size="small" @click="loadPending">待确认队列</el-button>
+      </el-form>
+
+      <ListState
+        :loading="loading"
+        :error="loadErr"
+        :empty="!loading && !loadErr && list.length === 0"
+        empty-text="暂无账单"
+        @retry="loadList"
+      >
+        <el-table :data="list" border size="small" style="width: 100%">
+          <el-table-column prop="period" label="账期" width="100"></el-table-column>
+          <el-table-column prop="houseTitle" label="房源" show-overflow-tooltip></el-table-column>
+          <el-table-column label="应收(元)" width="120">
+            <template slot-scope="scope">¥ {{ fen2yuan(scope.row.amountFen) }}</template>
+          </el-table-column>
+          <el-table-column label="已收(元)" width="120">
+            <template slot-scope="scope">¥ {{ fen2yuan(scope.row.paidFen) }}</template>
+          </el-table-column>
+          <el-table-column label="状态" width="120">
+            <template slot-scope="scope"><el-tag :type="tagType(scope.row.billStatus)">{{ statusLabel(scope.row.billStatus) }}</el-tag></template>
+          </el-table-column>
+          <el-table-column prop="payableDate" label="应缴日" width="120"></el-table-column>
+          <el-table-column label="操作" width="286">
+            <template slot-scope="scope">
+              <el-button size="mini" @click="openDetail(scope.row.id)">明细</el-button>
+              <el-button size="mini" v-if="canAddItem(scope.row)" @click="openItem(scope.row)">追加明细</el-button>
+              <el-button size="mini" type="warning" v-if="canMark(scope.row)" @click="openMark(scope.row)">标记已缴</el-button>
+              <el-button size="mini" type="success" v-if="canConfirm(scope.row)" @click="confirm(scope.row.id)">确认到账</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </ListState>
+
+      <el-pagination
+        v-if="!pendingView && !loading && !loadErr && list.length"
+        style="margin-top: 12px"
+        background
+        layout="total, prev, pager, next"
+        :total="page.count"
+        :page-size="page.pageSize"
+        :current-page="page.pageNo"
+        @current-change="onPageChange"
+      ></el-pagination>
+    </el-card>
 
     <el-dialog title="账单明细" :visible.sync="detailVisible" width="600px">
       <div v-if="detail">
         <p><b>账期：</b>{{ detail.period }}　<b>状态：</b>{{ statusLabel(detail.billStatus) }}</p>
         <p><b>应收：</b>¥ {{ fen2yuan(detail.amountFen) }}　<b>已收：</b>¥ {{ fen2yuan(detail.paidFen) }}</p>
         <p><b>应缴日：</b>{{ detail.payableDate || '—' }}　<b>确认时间：</b>{{ detail.confirmAt || '—' }}</p>
-        <p v-if="detail.channel"><b>缴费渠道：</b>{{ channelLabel(detail.channel) }}
-          <span v-if="detail.voucherPic">　<b>凭证：</b>{{ detail.voucherPic }}</span>
-        </p>
+        <p v-if="detail.channel"><b>缴费渠道：</b>{{ channelLabel(detail.channel) }}</p>
+        <div v-if="detail.voucherPic" class="detail-voucher">
+          <b>凭证：</b>
+          <el-image
+            :src="voucherUrl(detail.voucherPic)"
+            :preview-src-list="[voucherUrl(detail.voucherPic)]"
+            class="voucher-thumb"
+            fit="cover"
+          ></el-image>
+          <span class="muted">{{ detail.voucherPic }}</span>
+        </div>
         <el-table :data="detail.items || []" size="mini" border>
           <el-table-column label="项目" width="140">
             <template slot-scope="s">{{ itemTypeLabel(s.row.itemType) }}</template>
@@ -65,6 +140,11 @@
           <el-table-column label="金额(元)"><template slot-scope="s">¥ {{ fen2yuan(s.row.amountFen) }}</template></el-table-column>
           <el-table-column prop="remark" label="备注"></el-table-column>
         </el-table>
+        <p class="muted sum-check">
+          明细合计 ¥ {{ fen2yuan(itemsTotalFen) }} / 应收 ¥ {{ fen2yuan(detail.amountFen) }}
+          <el-tag v-if="itemsTotalFen !== Number(detail.amountFen || 0)" type="danger" size="mini">不一致</el-tag>
+          <el-tag v-else type="success" size="mini">一致</el-tag>
+        </p>
       </div>
       <div slot="footer">
         <el-button size="small" v-if="detail && canAddItem(detail)" @click="openItem(detail)">追加明细</el-button>
@@ -140,9 +220,7 @@
         <el-form-item label="实缴金额(元)"><el-input v-model="markForm.yuan"></el-input></el-form-item>
         <el-form-item label="渠道">
           <el-select v-model="markForm.channel">
-            <el-option label="线下微信" value="offline_wechat"></el-option>
-            <el-option label="线下支付宝" value="offline_alipay"></el-option>
-            <el-option label="线下现金" value="offline_cash"></el-option>
+            <el-option v-for="c in channels" :key="c.value" :label="c.label" :value="c.value"></el-option>
           </el-select>
         </el-form-item>
         <el-form-item label="凭证路径"><el-input v-model="markForm.voucherPic" placeholder="/images/xxx.jpg"></el-input></el-form-item>
@@ -155,12 +233,22 @@
 <script>
 import { v2, fen2yuan, yuan2fen } from '../../network/v2';
 import { onErr, enumLabel, fetchList } from './common';
+import { base } from '../../config';
+import ListState from '../../components/ListState';
+import { BILL_STATUSES, BILL_ITEM_TYPES, BILL_ITEM_TYPES_ALL, BILL_CHANNELS } from '../../constants/enums';
 
 export default {
   name: 'BillManage',
+  components: { ListState },
   data() {
     return {
       loading: false,
+      loadErr: null,
+      pendingLoading: false,
+      pendingErr: null,
+      pendingList: [],
+      pendingTotal: 0,
+      confirmingId: '',
       generating: false,
       marking: false,
       itemSaving: false,
@@ -170,19 +258,10 @@ export default {
       status: '',
       list: [],
       page: { pageNo: 1, pageSize: 10, count: 0 },
-      statuses: [
-        { value: 'UNPAID', label: '待缴' }, { value: 'MARKED', label: '租客已标记' },
-        { value: 'PAID', label: '已到账' }, { value: 'OVERDUE', label: '逾期' }
-      ],
-      itemTypes: [
-        { value: 'WATER', label: '水费' }, { value: 'ELECTRIC', label: '电费' },
-        { value: 'PROPERTY', label: '物业费' }, { value: 'OTHER', label: '其他' }
-      ],
-      channels: [
-        { value: 'offline_wechat', label: '线下微信' },
-        { value: 'offline_alipay', label: '线下支付宝' },
-        { value: 'offline_cash', label: '线下现金' }
-      ],
+      statuses: BILL_STATUSES,
+      itemTypes: BILL_ITEM_TYPES,
+      itemTypesAll: BILL_ITEM_TYPES_ALL,
+      channels: BILL_CHANNELS,
       detailVisible: false, detail: null,
       generateVisible: false, genForm: { rentingId: '', period: '' },
       itemVisible: false, itemForm: { id: '', itemType: 'WATER', yuan: '', remark: '' },
@@ -191,7 +270,24 @@ export default {
       markVisible: false, markForm: { id: '', yuan: '', channel: 'offline_wechat', voucherPic: '' }
     };
   },
-  mounted() { this.loadList(); },
+  computed: {
+    pendingCount() {
+      // 用后端 count 而不是 list.length：队列一次只拉 50 条，>50 会少报
+      return this.pendingTotal;
+    },
+    /**明细合计（分），用于与 amountFen 做一致性校验展示 */
+    itemsTotalFen() {
+      return ((this.detail && this.detail.items) || []).reduce(function (sum, item) {
+        return sum + Number(item.amountFen || 0);
+      }, 0);
+    }
+  },
+  mounted() {
+    this.loadList();
+    if (this.isManagerUser()) {
+      this.loadPendingQueue();
+    }
+  },
   methods: {
     fen2yuan: fen2yuan,
     /**
@@ -224,6 +320,9 @@ export default {
     search() {
       this.page.pageNo = 1;
       this.loadList();
+      if (this.isManagerUser()) {
+        this.loadPendingQueue();
+      }
     },
     loadList() {
       this.pendingView = false;
@@ -232,14 +331,33 @@ export default {
       if (this.status) { params.status = this.status; }
       fetchList(this, v2.myBills, params);
     },
+    /**顶部待确认队列卡（房东/管理员）：只读展示，不影响下方全量表 */
+    loadPendingQueue() {
+      this.pendingLoading = true;
+      this.pendingErr = null;
+      v2.pendingBills({ pageNo: 1, pageSize: 50 }).then(function (res) {
+        this.pendingList = res.list || [];
+        this.pendingTotal = Number(res.count || 0);
+      }.bind(this)).catch(function (err) {
+        this.pendingErr = (err === 'cancel' || err === 'close') ? null : err;
+        this.onError(err);
+      }.bind(this)).then(function () {
+        this.pendingLoading = false;
+      }.bind(this));
+    },
+    /**表格切到待确认视图（原有入口，保留） */
     loadPending() {
       this.pendingView = true;
       this.loading = true;
+      this.loadErr = null;
       v2.pendingBills({ pageNo: 1, pageSize: 50 }).then(function (res) {
         this.list = res.list || [];
         this.page.count = res.count || 0;
         this.$message.info('待确认 ' + this.page.count + ' 条');
-      }.bind(this)).catch(this.onError).then(function () { this.loading = false; }.bind(this));
+      }.bind(this)).catch(function (err) {
+        this.loadErr = (err === 'cancel' || err === 'close') ? null : err;
+        this.onError(err);
+      }.bind(this)).then(function () { this.loading = false; }.bind(this));
     },
     onPageChange(p) {
       //待确认视图固定拉第 1 页，隐藏的分页条即使触发也不切回普通列表
@@ -333,14 +451,32 @@ export default {
       }.bind(this)).catch(this.onError).then(function () { this.marking = false; }.bind(this));
     },
     confirm(id) {
+      if (this.confirmingId) { return; }
+      this.confirmingId = id;
       v2.confirmBill(id).then(function (res) {
         this.$message.success(res.idempotentHit ? '该账单已确认过（幂等返回）' : '已确认到账');
         this.loadList();
-      }.bind(this)).catch(this.onError);
+        if (this.isManagerUser()) { this.loadPendingQueue(); }
+      }.bind(this)).catch(this.onError).then(function () {
+        this.confirmingId = '';
+      }.bind(this));
+    },
+    /**409（账单已存在/状态已变更）：onErr 已弹警告，这里重拉列表与队列 */
+    reloadAfterConflict() {
+      this.loadList();
+      if (this.isManagerUser()) { this.loadPendingQueue(); }
     },
     statusLabel(s) { return enumLabel(this.statuses, s); },
-    itemTypeLabel(t) { return enumLabel(this.itemTypes, t); },
+    /**明细展示用全量类型（含月租 RENT），避免月租行显示成裸枚举 */
+    itemTypeLabel(t) { return enumLabel(this.itemTypesAll, t); },
     channelLabel(c) { return enumLabel(this.channels, c); },
+    /**凭证图沿用存量图片拼接规则：/images/ 走 baseUrl，其余走 picLocal */
+    voucherUrl(url) {
+      if (!url) { return ''; }
+      if (/^http(s)?:\/\//.test(url)) { return url; }
+      if (String(url).indexOf('/images/') === 0) { return base.baseUrl + url; }
+      return base.picLocal + url;
+    },
     tagType(s) {
       if (s === 'OVERDUE') return 'danger';
       if (s === 'PAID') return 'success';
@@ -353,7 +489,120 @@ export default {
 </script>
 
 <style scoped>
-.v2-page { padding: 12px; }
-.sched-result { background: #f5f7fa; border-radius: 4px; padding: 10px; font-size: 13px; line-height: 1.8; }
-.sched-fail { color: #f56c6c; word-break: break-all; }
+.v2-page { padding: 0; }
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+}
+.page-title {
+  font-size: var(--font-h1);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.page-sub {
+  margin-top: var(--space-1);
+  font-size: var(--font-caption);
+  color: var(--text-muted);
+}
+.page-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+.role-alert {
+  margin-bottom: var(--space-3);
+}
+/* 待确认队列：浅橙警示边框 + 浅底（设计文档 3.6） */
+.pending-card {
+  margin-bottom: var(--space-4);
+  border: 1px solid var(--color-warning);
+  background: var(--color-warning-soft);
+}
+.pending-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.pending-title {
+  font-size: var(--font-h2);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.queue-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: var(--space-2) 0;
+  border-bottom: 1px dashed var(--border-base);
+}
+.queue-row:last-child {
+  border-bottom: none;
+}
+.queue-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.queue-period {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.queue-house,
+.queue-tenant {
+  color: var(--text-secondary);
+  font-size: var(--font-caption);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.queue-amount {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.voucher-thumb {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-tag);
+  flex-shrink: 0;
+}
+.voucher-none {
+  min-width: 36px;
+  text-align: center;
+  /* 适老 18px 下 3 个字需要 54px，固定 36px 会把「无凭证」竖排 */
+  white-space: nowrap;
+}
+.list-card {
+  border-color: var(--border-light);
+}
+.filter-bar {
+  margin-bottom: var(--space-2);
+}
+.muted {
+  font-size: var(--font-caption);
+  color: var(--text-muted);
+}
+.detail-voucher {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.sum-check {
+  margin: var(--space-2) 0 0;
+}
+.sched-result {
+  background: var(--bg-page);
+  border-radius: var(--radius-tag);
+  padding: var(--space-3);
+  font-size: var(--font-body);
+  line-height: 1.8;
+}
+.sched-fail {
+  color: var(--color-danger);
+  word-break: break-all;
+}
 </style>

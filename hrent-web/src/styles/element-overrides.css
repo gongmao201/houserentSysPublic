@@ -1,0 +1,87 @@
+/**
+ * 由 scripts/build-tokens.js 自动生成，请勿手改。
+ * Element UI 2.15 运行时主题覆盖（Element UI 不消费 --el-* 变量，只能覆盖选择器）。
+ * 引入顺序：element-ui/lib/theme-chalk/index.css 之后。
+ */
+
+/* ---------- 按钮 ---------- */
+.el-button { border-radius: var(--radius-btn); }
+.el-button--primary { background-color: var(--brand-primary); border-color: var(--brand-primary); }
+.el-button--primary:hover, .el-button--primary:focus { background-color: var(--brand-primary-hover); border-color: var(--brand-primary-hover); }
+.el-button--primary:active { background-color: var(--brand-primary-hover); border-color: var(--brand-primary-hover); }
+.el-button--primary.is-disabled, .el-button--primary.is-disabled:hover { background-color: var(--brand-primary); border-color: var(--brand-primary); opacity: 0.45; }
+.el-button--success { background-color: var(--color-success); border-color: var(--color-success); }
+.el-button--warning { background-color: var(--color-warning); border-color: var(--color-warning); }
+.el-button--danger { background-color: var(--color-danger); border-color: var(--color-danger); }
+.el-button--text { color: var(--brand-primary); }
+.el-button--text:hover { color: var(--brand-primary-hover); }
+
+/* ---------- 链接 / 文字 ---------- */
+.el-link--primary { color: var(--brand-primary); }
+.el-link--primary:hover { color: var(--brand-primary-hover); }
+
+/* ---------- 表格：紧凑 + 表头浅底 ---------- */
+.el-table th.el-table__cell { background-color: var(--bg-subtle); color: var(--text-secondary); font-weight: 600; }
+.el-table td.el-table__cell, .el-table th.el-table__cell { padding: 10px 0; }
+.el-table--small td.el-table__cell, .el-table--small th.el-table__cell { padding: 8px 0; }
+.el-table--border, .el-table--border th.el-table__cell, .el-table--border td.el-table__cell { border-color: var(--border-light); }
+.el-table--enable-row-hover .el-table__body tr:hover > td.el-table__cell { background-color: var(--bg-hover); }
+.el-table .el-button + .el-button { margin-left: var(--space-3); }
+
+/* ---------- 分页 ---------- */
+.el-pagination.is-background .el-pager li:not(.disabled).active { background-color: var(--brand-primary); }
+.el-pagination.is-background .el-pager li:not(.disabled):hover { color: var(--brand-primary); }
+
+/* ---------- 表单控件 ---------- */
+.el-input__inner, .el-textarea__inner { border-radius: var(--radius-btn); }
+.el-input.is-active .el-input__inner, .el-input__inner:focus, .el-textarea__inner:focus { border-color: var(--brand-primary); }
+.el-select .el-input.is-focus .el-input__inner { border-color: var(--brand-primary); }
+.el-checkbox__input.is-checked .el-checkbox__inner, .el-checkbox__input.is-indeterminate .el-checkbox__inner { background-color: var(--brand-primary); border-color: var(--brand-primary); }
+.el-checkbox__input.is-checked + .el-checkbox__label { color: var(--text-primary); }
+.el-radio__input.is-checked .el-radio__inner { background-color: var(--brand-primary); border-color: var(--brand-primary); }
+.el-radio__input.is-checked + .el-radio__label { color: var(--text-primary); }
+.el-switch.is-checked .el-switch__core { background-color: var(--brand-primary); border-color: var(--brand-primary); }
+.el-slider__bar { background-color: var(--brand-primary); }
+.el-slider__button { border-color: var(--brand-primary); }
+
+/* ---------- Tabs / Steps / Timeline ---------- */
+.el-tabs__item.is-active { color: var(--brand-primary); }
+.el-tabs__active-bar { background-color: var(--brand-primary); }
+.el-tabs__item:hover { color: var(--brand-primary); }
+.el-step__head.is-process { color: var(--brand-primary); border-color: var(--brand-primary); }
+.el-step__title.is-process { color: var(--brand-primary); }
+.el-step__head.is-finish { color: var(--brand-primary); border-color: var(--brand-primary); }
+.el-step__title.is-finish { color: var(--brand-primary); }
+.el-step__line-inner { background-color: var(--brand-primary); }
+.el-timeline-item__node { background-color: var(--brand-primary); }
+.el-timeline-item__tail { border-left-color: var(--border-base); }
+
+/* ---------- 标签 / 徽章 / 进度 ---------- */
+.el-tag { border-radius: var(--radius-tag); }
+.el-tag--primary { background-color: var(--brand-primary-soft); border-color: var(--brand-primary-soft); color: var(--brand-primary); }
+.el-progress-bar__inner { background-color: var(--brand-primary); }
+.el-rate__icon.hover { color: var(--brand-accent); }
+.el-rate__decimal, .el-rate__icon { color: var(--brand-accent); }
+
+/* ---------- 卡片 / 弹窗 / 抽屉 ---------- */
+.el-card { border-radius: var(--radius-card); border-color: var(--border-base); box-shadow: var(--shadow-card); }
+.el-dialog { border-radius: var(--radius-card); box-shadow: var(--shadow-floating); }
+.el-dialog__title { color: var(--text-primary); font-size: var(--font-h2); font-weight: 600; }
+.el-drawer { box-shadow: var(--shadow-floating); }
+.el-drawer__header { color: var(--text-primary); font-size: var(--font-h2); font-weight: 600; margin-bottom: var(--space-4); }
+/* Element UI 2.15 的 .el-drawer__body 只有 flex:1;overflow:auto，没有任何内外边距，内容会左右贴边 */
+.el-drawer__body { padding: 0 var(--space-5); overflow-x: hidden; }
+/* outside 指示器默认白色，落在白底上只剩当前项可见，看起来像一条错位的短线 */
+.el-carousel__indicators--outside button { background-color: var(--text-muted); }
+
+/* ---------- 菜单（侧栏白底） ---------- */
+.el-menu { border-right-color: var(--border-base); }
+.el-menu-item, .el-submenu__title { color: var(--text-secondary); }
+.el-menu-item:hover, .el-submenu__title:hover { background-color: var(--bg-hover); }
+.el-menu-item.is-active { color: var(--brand-primary); background-color: var(--brand-primary-soft); }
+.el-submenu.is-active > .el-submenu__title { color: var(--brand-primary); }
+
+/* ---------- 空态 / 骨架 / 描述列表 ---------- */
+.el-empty__description p { color: var(--text-muted); }
+.el-skeleton__item { background-color: var(--bg-hover); }
+.el-descriptions__label { color: var(--text-secondary); }

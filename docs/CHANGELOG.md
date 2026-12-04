@@ -381,3 +381,55 @@
   2. PID 文件回填为**真正的监听进程**（`port_owner_pid` / `Get-PortOwnerPid`）：`$!` 与 `npm.cmd` 都是包装进程，`kill -0` 能通过但按命令行判定为「不是 node」，导致下一步找不到进程。
   回归：Bash `HRENT_WEB_PORT=8099 dev` → 无参 `stop` → 8888/8099 双双 FREE；`dev --web-port 8099` → `status` 显示 `运行中（PID 4632）-> :8099` → `stop` → 双双 FREE。同时把 `HRENT_WEB_PORT` 补进 `.env.example` 与 `docs/24` 环境变量表。
 
+
+---
+
+## B15 演示房源素材与数据扩充（2026-12-04）
+
+- **目标**：把演示房源从 2 套扩到 10 套，并用真实房源照片替换原有 2 张插画占位图，让列表/详情页演示效果更丰富。
+- **图片素材**：`hrent-api/src/main/resources/static/images/default/house/house01.jpg` ~ `house25.jpg`（25 张，800×600，合计约 2.4 MB）。来源 Unsplash 免费可商用照片（images.unsplash.com），含别墅外观、客厅、卧室、泳池等；沿用现有静态目录与 URL 规则，前端 `picUrl()` 与小程序 `picLocal + url` 均无需改动。
+- **主安装脚本 `sql/house_rent.sql`**：
+  - 房源 2 → 10 套，覆盖成都/北京/上海/深圳/杭州/南京/广州/武汉/重庆，户型含一室/两室/三室/四室/单间，租金 1500~7500 元/月，整租合租混合；
+  - 图片 3 → 25 条（每套 2~4 张），标签关系 4 → 21 条（每套至少 2 个标签，便于推荐/筛选演示）；
+  - 保留原有 2 套房源 id（`HR20260101000001/2`），已关联的看房申请/租房申请/在租/租金记录不受影响。
+- **种子脚本**：`seed_dev.sql`（60 套）与 `seed_w9_200.sql`（200 套）的主图路径由 `house1/2.png` 改为 25 张 jpg 按 `1 + ((n-1) % 25)` 轮换；两处账单凭证占位图引用同步改为 `house01.jpg`。
+- **验证（实测）**：SQL 中引用的图片路径 → 本地文件 **缺失 0**；`house1.png|house2.png` 残留引用 **0 处**；主 SQL 数据行 = 房源 10 / 图片 25 / 标签关系 21；25 张图片编号 01~25 连续无缺；抽查首/中/尾图片均为 800×600 真实照片。
+- **未覆盖**：未启动 MySQL 实际导入验证（仓库内无本地数据库凭据）；图片为境外 Unsplash 素材，如部署到内网环境需提前下载到本地（本次已落地仓库，无运行时外链依赖）。
+
+---
+
+## B16 P0 安全与运维加固落地（2026-12-04）
+
+- **范围**：`docs/46` §4.1 P0-1~P0-6 全部落到代码，详见 `docs/51_P0落地记录_鉴权_CORS_事务与运维加固.md`。
+- **鉴权**：新增 `LegacyAuthInterceptor`，存量 103 接口无 token 一律 `code=600`（登录/注册/微信匿名浏览/字典/图片/健康/Swagger 白名单）；`UserUtils` 删除无 token 回退 admin(id=1)，改为匿名用户；`houseResource/save|delete` 跨房东 403。
+- **CORS**：`*` + credentials 改为 `HRENT_CORS_ORIGINS` 显式白名单，默认 localhost:8080 / 127.0.0.1:8080。
+- **账号**：`User.password` 改 WRITE_ONLY（不再回传哈希）；手机号按本人/管理员/他人三档脱敏；`TokenSettings` 在 prod 或 `TOKEN_REQUIRE_SECRET=true` 时对空/占位密钥启动失败。
+- **依赖**：fastjson 1.2.71 → 1.2.83，并开启 `safeMode`。
+- **账单**：`createBill` 抽到独立 bean `BillCreateTxService`，修复 `monthlyGenerate` 自调用导致事务失效、明细失败留孤儿账单的问题；新增 3 条单测。
+- **运维**：Actuator 移独立内网端口 127.0.0.1:9090，健康详情 never；Swagger 生产默认 404；MyBatis SQL 日志降为 INFO；nginx 模板 deny actuator / 404 Swagger；Prometheus 抓取改 9090。
+- **验收（实测）**：`mvnw compile` 通过；账单 9 条单测通过；`scripts/p0_smoke.ps1` 22/22 PASS；Web `npm run build` 通过；占位密钥启动 exit=1。
+- **注意**：8888 上运行的旧 jar 需重启后才生效；快照回归需把 `password` 移除与 `mobile` 掩码加入白名单（P0-3 的预期变更）。
+
+---
+
+## B17 P1 计费/合同/响应式/押金复核（2026-12-04）
+
+- **范围**：`docs/46` P1-2/P1-3/P1-5/P1-6/P1-7，详见 `docs/52_P1落地记录_计费规则_合同状态_响应式与押金复核.md`。
+- **数据库**：新增 V18 `billing_rule` + `bill_log`、V19 `lease_contract` + `lease_contract_log`；正式库 `house_rent` 已应用（Flyway 18/19 success=1）。
+- **计费规则**：HOUSE > LANDLORD > GLOBAL 解析，停用回退；4 个 `/api/v2/billing-rule` 接口；建账取规则金额与应缴日并写 `bill_log`；修复 `enabled` 缺省被当 false 的缺陷。
+- **合同**：DRAFT→PENDING_TENANT→PENDING_LANDLORD→PENDING_SIGN→SIGNED，签约前可 CANCELLED；10 个 `/api/v2/contract` 接口；签署自动建 `hrent_house_renting` 并置房源 state=2；续租新建 DRAFT；补 `billing.api`/`contract.api` 异常映射，403/409 不再变 500。
+- **OpenAPI**：127 → 147 paths，v2 24 → 44 paths（代码方法级 64）；补齐 6 个缺失端点（AI 流式推理、账单明细、账单调度、租约到期/取消、房源核验）；新增 tags `v2-计费`、`v2-合同`。口径仍按 path 计数，不与方法数混用。
+- **Web 响应式**：以 `design/tokens.json` 为 canonical（修 `prebuild` 覆盖 `tokens.css` 的回归）；1440 内容上限、1280 基准、1024 折叠 64、触控 48/适老 52、正文 16/18；新增适老/标准切换；修复账单“无凭证”竖排。
+- **押金/支付**：7 张表齐全，`custodian=PLATFORM`；`PaymentProvider`/`ESignProvider` + Mock；Mock 支付生成 HMAC 收银台 token 后走真实 `handleCallback`，重复回调只入账一次。
+- **验收（实测）**：`mvn test` 50/50；`scripts/v2_p1_smoke.ps1` 34/34 ALL PASS；`npm run build` exit 0（`app.b143e08395266352c7ae.js`）；1440/1280/1024/1280 适老四档无横向溢出，截图存 `docs/assets/p1-ui/`。
+- **已知缺口**：计费规则/合同尚无 Web UI；滞纳金未计算；合同签署并发未压测；8888 旧 jar 未重启；冒烟脚本不自动删除合同记录（本轮已手工清理）。
+
+---
+
+## B18 AI 工作台模型接入与启动（2026-12-04）
+
+- **页面**：`/aiWorkbench` 顶部新增“模型服务”卡（仅管理员）：服务地址、API Key、模型名 + “启动/停止”；启动前真实请求一次，成功才切流。
+- **后端**：新增 `AiRuntimeSettings`、`RuntimeDeepSeekClient`；`AiConfig.deepSeekClient` 改为运行时代理；`AiGateway.mode()` 在运行时配置生效时覆盖为 `deepseek`。新增 `GET /api/v2/ai/runtime`、`POST /api/v2/ai/runtime/start`、`POST /api/v2/ai/runtime/stop`，均仅管理员；OpenAPI 增至 **150 paths / v2 47 paths**。
+- **安全**：Key 仅存后端内存、不落库/不写日志/不回传明文；页面只显示掩码，启动成功清空输入；失败保留原配置。
+- **验收**：本地假 OpenAI 服务启动/停止成功；`ai_call_log` 记录 provider=deepseek、SUCCESS；非管理员 403；1440/1024 页面实测无横向溢出；`mvn test` 50/50，`npm run build` exit 0。
+- **已知边界**：运行时配置不持久化，重启回到 `.env`；管理员可填任意 http/https 地址，生产需加域名白名单/出站代理防 SSRF。

@@ -1,167 +1,177 @@
-/**index.wxss**/
-.userinfo {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  color: #D3D3D3;
-  background-color: #D3D3D3;
+/**index.wxss · 首页样板页 · 令牌驱动，无硬编码色值**/
+page {
+  background: var(--bg-page);
+  font-family: var(--app-font-family);
 }
 
-/* .userinfo-avatar {
+.page {
+  padding-bottom: calc(148rpx + env(safe-area-inset-bottom));
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 16rpx 32rpx;
+  background: var(--bg-card);
+}
+
+.searchbar {
+  flex: 1;
+  height: 76rpx;
+  border-radius: 38rpx;
+  background: var(--bg-page);
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 0 24rpx;
+}
+
+.search-icon {
+  color: var(--text-muted);
+}
+
+.search-placeholder {
+  font-size: 26rpx;
+  color: var(--text-muted);
+}
+
+.ai-capsule {
+  height: 76rpx;
+  padding: 0 20rpx;
+  border-radius: 38rpx;
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary);
+  font-size: 26rpx;
+  display: flex;
+  align-items: center;
+}
+
+.tagbar {
+  white-space: nowrap;
+  padding: 12rpx 32rpx 16rpx;
+  background: var(--bg-card);
+}
+
+.tag {
+  display: inline-block;
+  padding: 8rpx 20rpx;
+  margin-right: 16rpx;
+  border-radius: 999rpx;
+  background: var(--bg-page);
+  color: var(--text-secondary);
+  font-size: 26rpx;
+}
+
+.tag-active {
+  background: var(--brand-primary);
+  color: var(--bg-card);
+}
+
+.list {
+  padding: 8rpx 0;
+}
+
+.house-card {
+  margin: 24rpx 32rpx;
+  border-radius: var(--app-radius-card);
+  background: var(--bg-card);
   overflow: hidden;
-  width: 128rpx;
-  height: 128rpx;
-  margin: 20rpx;
-  border-radius: 50%;
+  box-shadow: var(--app-shadow-card);
 }
 
-.usermotto {
-  margin-top: 200px;
-}
-
-
-.is-ios{
-  height: env(safe-area-inset-bottom);
-  background-color: #ffffff;
-} */
-.drawer{
-  background-color: aliceblue;
-  display: flex;
-}
-.searchhouse{
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-.searchIcon{
-  margin-left: 20rpx;
-  margin-top: 10rpx;
-}
-
-.container{
+.cover {
   width: 100%;
-}
-
-.infoImage{
-  margin-top: 20rpx;
-  width: 600rpx;
-  height: 400rpx;
-}
-
-.searchTitle{
-  float: left;
-  font-family: Georgia, 'Times New Roman', Times, serif;
-  margin-top: 20rpx;
-}
-
-.searchInput{
-  display: inline;
-  float: left;
-  width: 500rpx;
-  margin-top: 15rpx;
-  margin-left: 20rpx;
-}
-
-.col-class{
-  width: 80%;
-  margin-left: 80rpx;
-}
-
-.menuName{
-  font-size: 25rpx;
-  font-family:Georgia, 'Times New Roman', Times, serif;
-  width: 100rpx;
-  text-align: center;
-  margin-left: -15rpx;
-}
-
-.btnMenu{
-  width: 100%;
-}
-
-.recommend{
-  width: 100%;
-}
-
-.houseCard{
-  margin: 10rpx 30rpx;
-  height: 220rpx;
-  background-color:white;
-  box-shadow: 0 4px 8px 0 rgba(0,0,0,0.2);
-  transition: 0.3s;
-  display: flex;
-  border-radius: 10rpx;
-justify-content: flex;
-}
-
-.housePic{
-  display: inline;
-}
-
-.houseInfo{
-  display: flex;
-}
-
-.infoTitle{
-  height: 40rpx;
-  font-size: 25rpx;
-  font-family: 'Courier New', Courier, monospace;
-  flex-basis: 100%;
-  margin-left: 20rpx;
-}
-
-.tagInfo{
+  height: 360rpx;
   display: block;
+  background: var(--bg-page);
 }
 
-.housePrice{
+.cover-placeholder {
+  height: 360rpx;
   display: flex;
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 25rpx;
-  margin-left: 110rpx;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: 26rpx;
+  background: var(--bg-page);
 }
-.price{
+
+.card-body {
+  padding: 24rpx;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.title {
+  font-size: var(--app-font-h2);
+  font-weight: 500;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.badge-new {
+  flex-shrink: 0;
+  font-size: 24rpx;
+  color: var(--brand-accent);
+  background: var(--brand-accent-soft);
+  padding: 4rpx 12rpx;
+  border-radius: 8rpx;
+}
+
+.sub {
+  margin-top: 8rpx;
+  font-size: 26rpx;
+  color: var(--text-secondary);
+}
+
+.tag-row {
+  margin-top: 16rpx;
+  display: flex;
+  gap: 12rpx;
+  flex-wrap: wrap;
+}
+
+.price {
+  margin-top: 16rpx;
   font-size: 40rpx;
-  color: red;
-  font-family:'Times New Roman', Times, serif
+  font-weight: 500;
+  color: var(--brand-primary);
+  font-variant-numeric: tabular-nums;
 }
-.priceUnit{
-  margin-top: 15rpx;
-  margin-left: 10rpx;
-}
-.addTitle{
 
+.currency {
+  font-size: 28rpx;
+  margin-right: 4rpx;
 }
-.addressDetail{
-  flex: 5;
+
+.unit {
+  font-size: 26rpx;
+  color: var(--text-secondary);
+  margin-left: 8rpx;
 }
-.address{
-  font-family: 'Courier New', Courier, monospace;
-  font-size: 20rpx;
+
+.list-end {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 26rpx;
+  padding: 24rpx 0 40rpx;
+}
+
+.error-state {
   display: flex;
-}
-
-
-.housePic>image{
-  margin: 25rpx 30rpx;
-}
-
-i-tag{
-  width: auto;
-  margin: 0 15rpx;
-}
-
-.recommendTitle{
-  font-size: 40rpx;
-  font-family:'Times New Roman', Times, serif;
-  align-items:flex-start;
-  margin-left: 30rpx;
-  margin-top: 20rpx;
-}
-
-
-
-page{
-  background-color: #EEE9E9;
-  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16rpx;
+  padding: 80rpx 0;
+  color: var(--text-secondary);
+  font-size: 28rpx;
 }

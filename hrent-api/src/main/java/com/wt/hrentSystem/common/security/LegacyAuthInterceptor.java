@@ -1,0 +1,171 @@
+package com.wt.hrentSystem.common.security;
+
+import com.wt.hrentSystem.common.service.TokenBlacklistService;
+import com.wt.hrentSystem.common.util.TokenUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+import org.springframework.web.servlet.HandlerInterceptor;
+
+import javax.annotation.Resource;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * 存量接口（14 个 Controller / 103 个端点）统一鉴权。
+ *
+ * 背景：改造前 UserUtils 在无 token 时回退 admin(id=1)，等于任何人可读写管理员数据。
+ * v2 由 V2Context 严格校验，存量接口原先没有任何拦截 —— 本类补上这一层。
+ *
+ * 规则：
+ *   1. 公开端点（登录/注册/微信匿名浏览/字典/静态/健康）直接放行；
+ *   2. 其余端点必须携带有效 token（header `token` 或 `Authorization: Bearer`），且未被吊销；
+ *   3. 未登录时：写操作默认 600；读操作由 legacy.auth.enforce-reads 控制（默认 true，全量拦截）；
+ *   4. legacy.auth.shadow=true 时只记日志不阻断，用于上线前灰度观察；
+ *   5. 返回 HTTP 200 + code=600，沿用存量前端约定（core.js / api.js 均按 body.code 跳登录）。
+ *
+ * 注意：存量 Controller 大量使用 @RequestMapping（GET/POST 均可），因此不能按 HTTP 方法判断读写，
+ * 只能按路径最后一段的动作名判断。
+ */
+@Component
+public class LegacyAuthInterceptor implements HandlerInterceptor {
+
+    private static final Logger log = LoggerFactory.getLogger(LegacyAuthInterceptor.class);
+
+    /** 公开端点：前缀匹配（不含 context-path） */
+    private static final String[] PUBLIC_PATHS = {
+            "/user/login",
+            "/user/loginJson",
+            "/user/register",
+            "/wechat/login",
+            "/wechat/loginByOpenId",
+            "/wechat/getUserNumber",
+            "/wechat/findHousePage",
+            "/wechat/findHouseByCondition",
+            "/wechat/getHouseById",
+            "/wechat/findAllTags",
+            "/wechat/getPic",
+            "/wechat/getUserById",
+            "/sysCommon/getBaseUrl",
+            "/sysCommon/getBaseInfo",
+            "/sysCommon/findLoginName",
+            "/sysCommon/register",
+            "/dict/findAllJson",
+            "/dict/findAllType",
+            "/dict/findAll",
+            "/pic/findAllJson",
+            "/pic/findAll",
+            "/tag/findAll",
+            // Swagger/OpenAPI 由 SPRINGDOC_ENABLED 控制；关闭时交给 Spring 返回 404，
+            // 不要在鉴权层返回 600，否则「生产 Swagger 404」的验收口径无法成立。
+            "/v3/api-docs",
+            "/swagger-ui",
+            "/swagger-ui.html",
+            "/actuator/health",
+            "/actuator/info",
+            "/error"
+    };
+
+    /** 写操作动作名（路径最后一段，小写） */
+    private static final Set<String> WRITE_ACTIONS = new HashSet<>(Arrays.asList(
+            "save", "delete", "insert", "update", "add", "edit", "remove", "create", "modify",
+            "register", "upload", "uploadpic", "uploadhead", "wechatsave", "keeprolemenu",
+            "paysuccess", "resetpassword", "changepassword", "approve", "reject", "audit", "batch"
+    ));
+
+    @Value("${legacy.auth.enabled:true}")
+    private boolean enabled;
+
+    @Value("${legacy.auth.shadow:false}")
+    private boolean shadow;
+
+    @Value("${legacy.auth.enforce-reads:true}")
+    private boolean enforceReads;
+
+    @Resource
+    private TokenBlacklistService tokenBlacklistService;
+
+    @Override
+    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
+            throws IOException {
+        if (!enabled) {
+            return true;
+        }
+        // CORS 预检不带 token，必须放行，否则浏览器端所有跨域请求失败
+        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
+            return true;
+        }
+        String path = request.getServletPath();
+        if (path == null || path.isEmpty() || isPublic(path)) {
+            return true;
+        }
+        String token = resolveToken(request);
+        String userId = TokenUtils.getUserId(token);
+        if (userId != null && !userId.isEmpty() && !tokenBlacklistService.isRevoked(token)) {
+            return true;
+        }
+
+        boolean write = isWrite(path);
+        if (!write && !enforceReads) {
+            log.debug("[auth] 读接口匿名放行（legacy.auth.enforce-reads=false） path={}", path);
+            return true;
+        }
+        if (shadow) {
+            log.warn("[auth-shadow] 本应拒绝：method={} path={} ip={}",
+                    request.getMethod(), path, clientIp(request));
+            return true;
+        }
+        log.warn("[auth] 拒绝未登录访问：method={} path={} ip={}",
+                request.getMethod(), path, clientIp(request));
+        writeUnauthorized(response);
+        return false;
+    }
+
+    private boolean isPublic(String path) {
+        for (String prefix : PUBLIC_PATHS) {
+            if (path.equals(prefix) || path.startsWith(prefix + "/")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isWrite(String path) {
+        int idx = path.lastIndexOf('/');
+        String action = idx >= 0 ? path.substring(idx + 1) : path;
+        return WRITE_ACTIONS.contains(action.toLowerCase(Locale.ROOT));
+    }
+
+    private String resolveToken(HttpServletRequest request) {
+        String token = request.getHeader("token");
+        if (token != null && !token.trim().isEmpty()) {
+            return token.trim();
+        }
+        String auth = request.getHeader("Authorization");
+        if (auth != null && auth.startsWith("Bearer ")) {
+            return auth.substring(7).trim();
+        }
+        return null;
+    }
+
+    private void writeUnauthorized(HttpServletResponse response) throws IOException {
+        response.setStatus(HttpServletResponse.SC_OK);
+        response.setCharacterEncoding("UTF-8");
+        response.setContentType("application/json;charset=UTF-8");
+        response.getWriter().write("{\"code\":\"600\",\"data\":null,\"message\":\"未登录或登录已过期\"}");
+    }
+
+    private String clientIp(HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.trim().isEmpty()) {
+            return forwarded.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
+    }
+}

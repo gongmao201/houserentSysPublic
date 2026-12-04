@@ -23,11 +23,17 @@ import java.util.Map;
 
 /**
  * OpenAI 兼容 chat/completions 客户端，JDK8 可运行（Apache HttpClient，不引新依赖）。
- * 花生壳的 Ollama 与 DeepSeek 都是同一协议，差异只在 endpoint / api-key / 超时。
+ * 花生壳的 Ollama 与 DeepSeek 都是同一协议，差异只在 endpoint / api-key / 超时 / thinking。
+ *
+ * DeepSeek 成本红线：
+ * - 必须显式传 thinking.type=disabled（默认是开启思考）；
+ * - max_tokens 由 AiTask 收口，硬上限 512；
+ * - JSON mode 只对声明了 jsonMode 的任务开启。
  */
 public class OpenAiCompatibleClient implements LlmClient {
 
     private static final Logger log = LoggerFactory.getLogger(OpenAiCompatibleClient.class);
+    private static final int HARD_MAX_TOKENS = 512;
 
     private final String name;
     private final String url;
@@ -35,18 +41,20 @@ public class OpenAiCompatibleClient implements LlmClient {
     private final String model;
     private final int timeoutMs;
     private final boolean configured;
+    private final boolean thinkingDisabled;
     private final ObjectMapper objectMapper;
     private final CloseableHttpClient httpClient;
 
     public OpenAiCompatibleClient(String name, String endpoint, String apiKey, String model,
                                   int timeoutMs, boolean enabled, boolean requireKey,
-                                  ObjectMapper objectMapper) {
+                                  boolean thinkingDisabled, ObjectMapper objectMapper) {
         this.name = name;
         this.apiKey = apiKey == null ? "" : apiKey.trim();
         this.model = model;
         this.timeoutMs = Math.max(1, timeoutMs);
         this.url = normalize(endpoint);
         this.configured = enabled && !url.isEmpty() && (!requireKey || !this.apiKey.isEmpty());
+        this.thinkingDisabled = thinkingDisabled;
         this.objectMapper = objectMapper;
         RequestConfig config = RequestConfig.custom()
                 .setConnectTimeout(this.timeoutMs)
@@ -54,6 +62,10 @@ public class OpenAiCompatibleClient implements LlmClient {
                 .setSocketTimeout(this.timeoutMs)
                 .build();
         this.httpClient = HttpClients.custom().setDefaultRequestConfig(config).build();
+        if (thinkingDisabled && this.configured) {
+            log.info("AI 客户端 {} 已显式关闭思考模式，model={}，单次上限≤{} tokens",
+                    name, model, HARD_MAX_TOKENS);
+        }
     }
 
     @Override
@@ -62,22 +74,28 @@ public class OpenAiCompatibleClient implements LlmClient {
     }
 
     @Override
+    public String model() {
+        return model;
+    }
+
+    @Override
     public boolean isConfigured() {
         return configured;
     }
 
     @Override
-    public String chat(String systemPrompt, String userPrompt) {
+    public LlmResult chatResult(AiRequest request) {
         if (!configured) {
             throw new IllegalStateException(name + " 未配置");
         }
+        long start = System.currentTimeMillis();
         HttpPost post = new HttpPost(url);
         post.setHeader("Content-Type", "application/json; charset=UTF-8");
         if (!apiKey.isEmpty()) {
             post.setHeader("Authorization", "Bearer " + apiKey);
         }
         try {
-            post.setEntity(new StringEntity(requestBody(systemPrompt, userPrompt), ContentType.APPLICATION_JSON));
+            post.setEntity(new StringEntity(requestBody(request), ContentType.APPLICATION_JSON));
         } catch (Exception e) {
             throw new RuntimeException(name + " 请求体构造失败", e);
         }
@@ -89,11 +107,25 @@ public class OpenAiCompatibleClient implements LlmClient {
                 throw new RuntimeException(name + " HTTP " + code + "：" + brief(body));
             }
             JsonNode root = objectMapper.readTree(body);
-            JsonNode content = root.path("choices").path(0).path("message").path("content");
+            JsonNode choice = root.path("choices").path(0);
+            JsonNode content = choice.path("message").path("content");
             if (content.isMissingNode() || content.asText().trim().isEmpty()) {
                 throw new RuntimeException(name + " 返回空 content");
             }
-            return content.asText().trim();
+            String finishReason = choice.path("finish_reason").asText(null);
+            JsonNode usage = root.path("usage");
+            int prompt = usage.path("prompt_tokens").asInt(0);
+            int completion = usage.path("completion_tokens").asInt(0);
+            int hit = usage.path("prompt_cache_hit_tokens").asInt(0);
+            int miss = usage.path("prompt_cache_miss_tokens").asInt(0);
+            if (prompt > 0 && hit == 0 && miss == 0) {
+                // 没有缓存字段时按全部未命中计费，避免低估成本
+                miss = prompt;
+            }
+            long latency = System.currentTimeMillis() - start;
+            return LlmResult.success(content.asText().trim(), name,
+                    root.path("model").asText(model), prompt, completion, hit, miss,
+                    latency, finishReason);
         } catch (IOException e) {
             throw new RuntimeException(name + " 连接失败/超时：" + e.getClass().getSimpleName(), e);
         } catch (RuntimeException e) {
@@ -103,17 +135,30 @@ public class OpenAiCompatibleClient implements LlmClient {
         }
     }
 
-    private String requestBody(String systemPrompt, String userPrompt) throws Exception {
+    private String requestBody(AiRequest request) throws Exception {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", model);
         body.put("stream", false);
-        body.put("temperature", 0);
-        body.put("max_tokens", 512);
+        body.put("temperature", request.getTemperature());
+        body.put("max_tokens", Math.min(request.getMaxTokens(), HARD_MAX_TOKENS));
+        if (request.isJsonMode()) {
+            body.put("response_format", singleton("type", "json_object"));
+        }
+        // 只对 DeepSeek 发送 thinking；本地 Ollama 不识别该字段
+        if (thinkingDisabled && "deepseek".equals(name)) {
+            body.put("thinking", singleton("type", "disabled"));
+        }
         List<Map<String, String>> messages = new ArrayList<>();
-        messages.add(message("system", systemPrompt));
-        messages.add(message("user", userPrompt));
+        messages.add(message("system", request.getSystemPrompt()));
+        messages.add(message("user", request.getUserPrompt()));
         body.put("messages", messages);
         return objectMapper.writeValueAsString(body);
+    }
+
+    private Map<String, Object> singleton(String key, Object value) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put(key, value);
+        return map;
     }
 
     private Map<String, String> message(String role, String content) {

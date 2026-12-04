@@ -1,8 +1,53 @@
 import Vue from 'vue';
 import Vuex from 'vuex';
+import { v2 } from '../network/v2';
 
 Vue.use(Vuex);
+
+/**评分快照缓存 TTL：5 分钟内同房源不重复请求（列表页 N+1 兜底，裁决 §3.0-B） */
+const RATING_TTL = 5 * 60 * 1000;
+
+/**
+ * 房源评分快照缓存（houseId → { data, at }）。
+ * 不引 Pinia：Vuex 3 的 module 已满足「跨页共享 + TTL」需求。
+ */
+const rating = {
+  namespaced: true,
+  state: {
+    map: {}
+  },
+  getters: {
+    /**取缓存里的评分快照；过期或不存在返回 null */
+    get: function (state) {
+      return function (houseId) {
+        const hit = state.map[houseId];
+        if (!hit || Date.now() - hit.at >= RATING_TTL) { return null; }
+        return hit.data;
+      };
+    }
+  },
+  mutations: {
+    setRating: function (state, payload) {
+      Vue.set(state.map, payload.houseId, { data: payload.data, at: Date.now() });
+    }
+  },
+  actions: {
+    /**命中未过期缓存直接返回，否则请求后写入缓存 */
+    fetch: function (ctx, houseId) {
+      const hit = ctx.state.map[houseId];
+      if (hit && Date.now() - hit.at < RATING_TTL) {
+        return Promise.resolve(hit.data);
+      }
+      return v2.houseRating(houseId).then(function (res) {
+        ctx.commit('setRating', { houseId: houseId, data: res });
+        return res;
+      });
+    }
+  }
+};
+
 const store = new Vuex.Store({
+  modules: { rating: rating },
   state: {
     token: localStorage.getItem('token') ? localStorage.getItem('token') : '',
     /**

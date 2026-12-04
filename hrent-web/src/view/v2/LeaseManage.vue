@@ -23,31 +23,40 @@
       <el-button size="small" @click="resetSearch">重置</el-button>
     </el-form>
 
-    <el-table v-loading="loading" :data="pagedList" border size="small" style="width: 100%">
-      <el-table-column label="租约号" width="140" show-overflow-tooltip>
+    <ListState
+      :loading="loading"
+      :error="loadErr"
+      :empty="!loading && !loadErr && pagedList.length === 0"
+      empty-text="暂无租约"
+      @retry="loadList"
+    >
+      <el-table :data="pagedList" border size="small" style="width: 100%">
+      <el-table-column label="租约号" width="100" show-overflow-tooltip>
         <template slot-scope="scope">{{ shortId(scope.row.id) }}</template>
       </el-table-column>
       <el-table-column prop="houseTitle" label="房源" min-width="180" show-overflow-tooltip></el-table-column>
-      <el-table-column label="租客" width="130" show-overflow-tooltip>
-        <template slot-scope="scope">{{ shortId(scope.row.tenantId) }}</template>
+      <!-- 租客/房东、起租/到期/退租各合两行：减少 3 列后 1280 宽度不再横向滚动 -->
+      <el-table-column label="租客/房东" width="130" show-overflow-tooltip>
+        <template slot-scope="scope">
+          <div>{{ shortId(scope.row.tenantId) }}</div>
+          <div class="cell-sub">{{ shortId(scope.row.landlordId) }}</div>
+        </template>
       </el-table-column>
-      <el-table-column label="房东" width="130" show-overflow-tooltip>
-        <template slot-scope="scope">{{ shortId(scope.row.landlordId) }}</template>
+      <el-table-column label="月租(元)" width="96" align="right">
+        <template slot-scope="scope"><span class="tabular-nums">{{ fen2yuan(scope.row.moneyFen) }}</span></template>
       </el-table-column>
-      <el-table-column label="月租(元)" width="110" align="right">
-        <template slot-scope="scope">{{ fen2yuan(scope.row.moneyFen) }}</template>
+      <el-table-column label="租期" width="190">
+        <template slot-scope="scope">
+          <div>{{ scope.row.startDate }} ~ {{ scope.row.endDate }}</div>
+          <div class="cell-sub">{{ scope.row.actualEndDate ? "退租 " + scope.row.actualEndDate : "未退租" }}</div>
+        </template>
       </el-table-column>
-      <el-table-column prop="startDate" label="起租日" width="110"></el-table-column>
-      <el-table-column prop="endDate" label="到期日" width="110"></el-table-column>
-      <el-table-column label="实际退租" width="110">
-        <template slot-scope="scope">{{ scope.row.actualEndDate || '—' }}</template>
-      </el-table-column>
-      <el-table-column label="状态" width="100">
+      <el-table-column label="状态" width="90">
         <template slot-scope="scope">
           <el-tag :type="tagType(scope.row.status)">{{ statusLabel(scope.row.status) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="250" fixed="right">
+      <el-table-column label="操作" width="200">
         <template slot-scope="scope">
           <el-button size="mini" @click="openDetail(scope.row.id)">详情</el-button>
           <el-button
@@ -79,9 +88,11 @@
           </el-dropdown>
         </template>
       </el-table-column>
-    </el-table>
+      </el-table>
+    </ListState>
 
     <el-pagination
+      v-if="!loading && !loadErr && pagedList.length"
       style="margin-top: 12px"
       background
       layout="total, sizes, prev, pager, next"
@@ -92,7 +103,6 @@
       @size-change="onSizeChange"
       @current-change="onPageChange"
     ></el-pagination>
-    <el-empty v-if="!loading && pagedList.length === 0" description="暂无租约"></el-empty>
 
     <!-- 详情 -->
     <el-dialog title="租约详情" :visible.sync="detailVisible" width="680px">
@@ -165,6 +175,8 @@
 import { v2, fen2yuan } from '../../network/v2';
 import { onErr, enumLabel } from './common';
 import { base } from '../../config';
+import ListState from '../../components/ListState';
+import { LEASE_STATUSES } from '../../constants/enums';
 
 /**把今天格式化成 yyyy-MM-dd（后端 terminate 要求 ≤ 今天） */
 function today() {
@@ -176,9 +188,11 @@ function today() {
 
 export default {
   name: 'LeaseManage',
+  components: { ListState },
   data() {
     return {
       loading: false,
+      loadErr: null,
       acting: false,
       actingId: '',
       status: '',
@@ -186,12 +200,7 @@ export default {
       allList: [],
       pageNo: 1,
       pageSize: 10,
-      statuses: [
-        { value: 'ACTIVE', label: '生效中' },
-        { value: 'EXPIRED', label: '已到期' },
-        { value: 'TERMINATED', label: '已退租' },
-        { value: 'CANCELLED', label: '已解约' }
-      ],
+      statuses: LEASE_STATUSES,
       detailVisible: false,
       detail: null,
       terminateVisible: false,
@@ -269,6 +278,7 @@ export default {
     },
     loadList() {
       this.loading = true;
+      this.loadErr = null;
       const params = { pageNo: 1, pageSize: 50 };
       if (this.status) { params.status = this.status; }
       // 后端 SQL 上限 200 条、pageSize 上限 50，按页拉取直到取完（最多 4 页），
@@ -288,9 +298,16 @@ export default {
       };
       fetchPage(1).then(function (list) {
         self.allList = list;
-      }).catch(this.onError).then(function () {
+      }).catch(function (err) {
+        self.loadErr = (err === 'cancel' || err === 'close') ? null : err;
+        self.onError(err);
+      }).then(function () {
         self.loading = false;
       });
+    },
+    /**409（重复退租/状态已变更）：onErr 已弹警告，这里重拉列表 */
+    reloadAfterConflict() {
+      this.loadList();
     },
     openDetail(id) {
       v2.leaseDetail(id).then(function (res) {
@@ -407,25 +424,34 @@ export default {
 
 <style scoped>
 .v2-page {
-  padding: 12px;
+  padding: 0;
+}
+/* 合并列副行（租客/房东、租期退租日期） */
+.cell-sub {
+  margin-top: 2px;
+  font-size: var(--font-caption);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .page-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 .page-title {
-  font-size: 18px;
+  font-size: var(--font-h1);
   font-weight: 700;
-  color: #1f2d3d;
+  color: var(--text-primary);
 }
 .page-sub {
-  margin-top: 4px;
-  font-size: 12px;
-  color: #8492a6;
+  margin-top: var(--space-1);
+  font-size: var(--font-caption);
+  color: var(--text-muted);
 }
 .filter-bar {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-2);
 }
 </style>

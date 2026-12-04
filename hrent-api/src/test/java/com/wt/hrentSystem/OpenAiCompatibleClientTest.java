@@ -32,7 +32,7 @@ class OpenAiCompatibleClientTest {
         try {
             OpenAiCompatibleClient client = new OpenAiCompatibleClient("deepseek",
                     "http://127.0.0.1:" + server.getAddress().getPort(), "sk-test",
-                    "deepseek-chat", 3000, true, true, new ObjectMapper());
+                    "deepseek-chat", 3000, true, true, false, new ObjectMapper());
             String content = client.chat("你是顾问", "推荐天河两房");
             assertEquals("天河两房，2400 元", content);
             assertEquals("Bearer sk-test", auth.get());
@@ -49,7 +49,7 @@ class OpenAiCompatibleClientTest {
         try {
             OpenAiCompatibleClient client = new OpenAiCompatibleClient("local",
                     "http://127.0.0.1:" + server.getAddress().getPort(), "", "qwen", 3000,
-                    true, false, new ObjectMapper());
+                    true, false, false, new ObjectMapper());
             RuntimeException e = assertThrows(RuntimeException.class, () -> client.chat("s", "u"));
             assertTrue(e.getMessage().contains("HTTP 500"));
             client.close();
@@ -78,7 +78,7 @@ class OpenAiCompatibleClientTest {
         try {
             OpenAiCompatibleClient client = new OpenAiCompatibleClient("local",
                     "http://127.0.0.1:" + server.getAddress().getPort(), "", "qwen", 300,
-                    true, false, new ObjectMapper());
+                    true, false, false, new ObjectMapper());
             long start = System.currentTimeMillis();
             assertThrows(RuntimeException.class, () -> client.chat("s", "u"));
             assertTrue(System.currentTimeMillis() - start < 1200, "300ms 超时不应等到 mock 的 1500ms");

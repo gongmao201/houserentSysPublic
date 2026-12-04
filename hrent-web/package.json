@@ -5,8 +5,11 @@
   "author": "wt",
   "private": true,
   "scripts": {
+    "tokens": "node ../scripts/build-tokens.js",
+    "predev": "npm run tokens",
     "dev": "webpack-dev-server --inline --progress --config build/webpack.dev.conf.js",
     "start": "npm run dev",
+    "prebuild": "npm run tokens",
     "build": "node build/build.js"
   },
   "dependencies": {

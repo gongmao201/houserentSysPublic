@@ -1,0 +1,66 @@
+<!--repair/submit.wxml · 报修提交（设计文档 §4.5）-->
+<view class="page">
+  <view class="card" wx:if="{{leaseTitles.length > 1}}">
+    <view class="label">报修房源</view>
+    <picker mode="selector" range="{{leaseTitles}}" value="{{leaseIndex}}" bindchange="onLeaseChange">
+      <view class="picker-value">{{houseTitle || '请选择房源'}}<van-icon name="arrow" class="picker-arrow" /></view>
+    </picker>
+  </view>
+
+  <view class="card">
+    <view class="label">报修类型 <text class="required">*</text></view>
+    <view class="chips">
+      <view
+        wx:for="{{types}}"
+        wx:key="value"
+        class="chip {{typeValue === item.value ? 'chip-active' : ''}}"
+        data-v="{{item.value}}"
+        bindtap="onTypeTap"
+      >{{item.label}}</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="label">问题描述 <text class="required">*</text></view>
+    <textarea
+      class="desc"
+      value="{{description}}"
+      maxlength="300"
+      placeholder="请描述具体故障位置与现象"
+      bindinput="onDescInput"
+    />
+    <view class="desc-count">{{descLen}}/300</view>
+  </view>
+
+  <view class="card">
+    <view class="label">现场照片<text class="label-sub">（最多 3 张，自动压缩）</text></view>
+    <view class="uploader">
+      <view class="up-item" wx:for="{{images}}" wx:key="key">
+        <image class="up-img" src="{{item.url}}" mode="aspectFill" data-i="{{index}}" bindtap="preview" />
+        <van-icon name="cross" class="up-del" data-i="{{index}}" bind:click="delImage" />
+      </view>
+      <view class="up-add" wx:if="{{images.length < 3}}" bindtap="chooseImages">
+        <van-icon name="plus" size="22px" />
+        <text class="up-tip">上传照片</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="label">期望上门时间</view>
+    <view class="time-row">
+      <picker mode="date" value="{{expectDate}}" bindchange="onDateChange">
+        <view class="picker-value {{expectDate ? '' : 'placeholder'}}">{{expectDate || '选择日期'}}</view>
+      </picker>
+      <picker mode="time" value="{{expectClock}}" bindchange="onClockChange">
+        <view class="picker-value {{expectClock ? '' : 'placeholder'}}">{{expectClock || '选择时间'}}</view>
+      </picker>
+    </view>
+  </view>
+
+  <view class="footer">
+    <van-button type="primary" block loading="{{submitting}}" disabled="{{loadingLease}}" bind:click="submit">
+      提交报修
+    </van-button>
+  </view>
+</view>

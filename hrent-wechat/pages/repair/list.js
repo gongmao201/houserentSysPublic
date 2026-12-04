@@ -1,0 +1,150 @@
+// repair/list.js · 报修列表（设计文档 §4.5）
+const api = require('../../config/api')
+const path = require('../../config/path')
+
+const STATUS = {
+  CREATED: { text: '待处理', type: 'warning' },
+  ACCEPTED: { text: '已接单', type: 'primary' },
+  ON_SITE: { text: '维修中', type: 'primary' },
+  COMPLETED: { text: '已完工', type: 'success' },
+  ACCEPTED_BY_TENANT: { text: '已完成', type: 'success' },
+  CANCELLED: { text: '已取消', type: 'default' }
+}
+
+const TYPE = {
+  WATER: '水暖',
+  ELECTRIC: '电路',
+  DOOR_WINDOW: '门窗',
+  APPLIANCE: '家电',
+  OTHER: '其他'
+}
+
+const TABS = [
+  { label: '全部', value: '' },
+  { label: '待处理', value: 'CREATED' },
+  { label: '处理中', value: 'ACCEPTED' },
+  { label: '已完工', value: 'COMPLETED' },
+  { label: '已完成', value: 'ACCEPTED_BY_TENANT' }
+]
+
+const dt = (s) => String(s || '').replace('T', ' ').slice(0, 16)
+
+Page({
+  data: {
+    tabs: TABS,
+    active: '',
+    list: [],
+    loading: true,
+    error: false,
+    loadedOnce: false,
+    noMore: false,
+    pageNo: 1,
+    pageSize: 10
+  },
+
+  onLoad() {
+    this.load(true)
+  },
+
+  onShow() {
+    if (this.data.loadedOnce) this.load(true)
+  },
+
+  onPullDownRefresh() {
+    this.load(true, () => wx.stopPullDownRefresh())
+  },
+
+  onReachBottom() {
+    if (!this.data.noMore && !this.data.loading) this.load(false)
+  },
+
+  decorate(r) {
+    const st = STATUS[r.status] || { text: r.status || '未知', type: 'default' }
+    return Object.assign({}, r, {
+      typeText: TYPE[r.type] || r.type || '其他',
+      statusText: st.text,
+      tagType: st.type,
+      createText: dt(r.createTime),
+      expectText: dt(r.expectTime),
+      canCancel: r.status === 'CREATED',
+      canConfirm: r.status === 'COMPLETED'
+    })
+  },
+
+  load(reset, done) {
+    const pageNo = reset ? 1 : this.data.pageNo + 1
+    this.setData({ loading: true, error: false })
+    api.get(path.path.v2RepairMine, {
+      status: this.data.active,
+      pageNo: pageNo,
+      pageSize: this.data.pageSize
+    }).then((res) => {
+      const body = (res && res.data) || {}
+      const list = (body.list || []).map((r) => this.decorate(r))
+      const merged = reset ? list : this.data.list.concat(list)
+      this.setData({
+        list: merged,
+        pageNo: pageNo,
+        noMore: merged.length >= (body.count || 0),
+        loading: false,
+        loadedOnce: true
+      })
+      if (done) done()
+    }).catch(() => {
+      this.setData({ loading: false, error: true })
+      if (done) done()
+    })
+  },
+
+  retry() {
+    this.load(true)
+  },
+
+  onTab(e) {
+    const v = e.currentTarget.dataset.v || ''
+    if (v === this.data.active) return
+    this.setData({ active: v, list: [], pageNo: 1, noMore: false }, () => this.load(true))
+  },
+
+  toSubmit() {
+    wx.navigateTo({ url: '/pages/repair/submit' })
+  },
+
+  cancel(e) {
+    const id = e.currentTarget.dataset.id
+    wx.showModal({
+      title: '取消报修',
+      content: '取消后不可恢复，确定取消这条报修吗？',
+      success: (r) => {
+        if (!r.confirm) return
+        api.post(path.path.v2RepairAction + id + '/cancel', { reason: '租客主动取消' }).then((res) => {
+          if (res && (res.code === '200' || res.code === 200)) {
+            wx.showToast({ title: '已取消', icon: 'none' })
+            this.load(true)
+          } else {
+            wx.showToast({ title: (res && res.message) || '取消失败', icon: 'none' })
+          }
+        }).catch(() => wx.showToast({ title: '网络异常', icon: 'none' }))
+      }
+    })
+  },
+
+  confirm(e) {
+    const id = e.currentTarget.dataset.id
+    wx.showModal({
+      title: '确认验收',
+      content: '确认维修已完成？验收后工单结束。',
+      success: (r) => {
+        if (!r.confirm) return
+        api.post(path.path.v2RepairAction + id + '/confirm', {}).then((res) => {
+          if (res && (res.code === '200' || res.code === 200)) {
+            wx.showToast({ title: '已验收', icon: 'none' })
+            this.load(true)
+          } else {
+            wx.showToast({ title: (res && res.message) || '操作失败', icon: 'none' })
+          }
+        }).catch(() => wx.showToast({ title: '网络异常', icon: 'none' }))
+      }
+    })
+  }
+})
