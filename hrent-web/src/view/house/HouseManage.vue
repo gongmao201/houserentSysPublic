@@ -66,6 +66,18 @@
         <el-table-column prop="area" label="面积(㎡)" sortable></el-table-column>
         <el-table-column prop="houseTypeStr" label="户型"></el-table-column>
         <el-table-column prop="floor" label="楼层" sortable></el-table-column>
+        <el-table-column label="标签" width="170">
+          <template v-slot="scope">
+            <el-tag
+              v-for="tag in (scope.row.tagList || [])"
+              :key="tag.id"
+              size="mini"
+              :color="tag.rgb"
+              style="margin: 2px 2px 0 0; color: #fff; border: none"
+            >{{ tag.name }}</el-tag>
+            <span v-if="!scope.row.tagList || !scope.row.tagList.length" class="tag-empty">无</span>
+          </template>
+        </el-table-column>
         <el-table-column label="出租类型">
           <template v-slot="scope">
             {{ scope.row.rentType == 0 ? "整租" : "合租" }}
@@ -98,7 +110,8 @@
         background
         layout="total,sizes,prev, pager, next"
         :page-sizes="[10, 20, 30, 40]"
-        :page-size="10"
+        :page-size="housePage.pageSize"
+        :current-page="housePage.pageNo"
         :total="housePage.count"
       ></el-pagination>
     </div>
@@ -300,6 +313,21 @@
               <p>补充采光、交通、配套等亮点，帮助租客快速判断</p>
             </div>
           </div>
+          <el-form-item label="房源标签">
+            <el-select
+              v-model="houseEdit.tagIds"
+              multiple
+              filterable
+              placeholder="选择标签（AI 推荐按标签名匹配“养宠/近地铁”等偏好）"
+              class="full-width"
+            >
+              <el-option v-for="tag in tagOptions" :key="tag.id" :label="tag.name" :value="tag.id"></el-option>
+            </el-select>
+            <p class="pic-tip">
+              <i class="el-icon-info"></i>
+              标签来自后端标签库；后端仅在标签非空时覆盖，清空后保存不会解绑已有标签
+            </p>
+          </el-form-item>
           <el-form-item label="房源描述" prop="describe">
             <el-input
               type="textarea"
@@ -356,6 +384,7 @@
 import axios from "axios";
 import chinaArea from "../../assets/china-area.json";
 import { base } from "../../config";
+import { applyLocalPage } from "../../utils/page";
 
 function emptyHouse() {
   return {
@@ -374,7 +403,8 @@ function emptyHouse() {
     describe: "",
     latitude: null,
     longitude: null,
-    picList: []
+    picList: [],
+    tagIds: []
   };
 }
 
@@ -427,7 +457,10 @@ export default {
         pageNo: 1
       },
       houseList: [],
+      //后端 findPage 不分页且 count 恒 0（见 utils/page.js），这里保留全量做本地分页
+      allRows: [],
       houseTypeList: [],
+      tagOptions: [],
       provinceOptions: chinaArea,
       cityOptions: [],
       countyOptions: [],
@@ -456,6 +489,20 @@ export default {
     hasLocation() {
       return !!(this.houseEdit.latitude && this.houseEdit.longitude);
     },
+    /**
+     * 关键字过滤放在前端：后端 HouseResourceDao 的 condition 只匹配 a.create_by（房东 id），
+     * 用地址/房源编号去搜永远为空。后端 findPage 本来就返回全量，本地过滤等价且符合输入框语义。
+     */
+    filteredRows() {
+      const kw = String(this.searchHouse.condition || "").trim().toLowerCase();
+      if (!kw) {
+        return this.allRows;
+      }
+      return this.allRows.filter(row =>
+        [row.id, row.address, row.province, row.city, row.county]
+          .some(value => String(value || "").toLowerCase().indexOf(kw) >= 0)
+      );
+    },
     locationText() {
       if (!this.hasLocation) return "";
       const region = [this.houseEdit.province, this.houseEdit.city, this.houseEdit.county]
@@ -467,11 +514,16 @@ export default {
   methods: {
     sizeChange(val) {
       this.housePage.pageSize = val;
-      this.findHousePage();
+      this.housePage.pageNo = 1;
+      this.applyPage();
     },
     currentChange(val) {
       this.housePage.pageNo = val;
-      this.findHousePage();
+      this.applyPage();
+    },
+    /**按「前端过滤后的全量」切当前页（后端不分页，见 utils/page.js） */
+    applyPage() {
+      applyLocalPage(this, { all: this.filteredRows, page: this.housePage, listKey: "houseList" });
     },
     tableRowClassName({ rowIndex }) {
       return rowIndex % 2 === 0 ? "warning-row" : "warning-col";
@@ -482,10 +534,10 @@ export default {
       this.findHousePage();
     },
     findHousePage() {
+      // 关键字不发给后端（后端 condition 语义是房东 id，见 filteredRows 注释），这里只带状态
       let params = {
-        pageNo: this.housePage.pageNo,
-        pageSize: this.housePage.pageSize,
-        condition: this.searchHouse.condition
+        pageNo: 1,
+        pageSize: this.housePage.pageSize
       };
       if (this.searchHouse.state != null) {
         params["state"] = this.searchHouse.state;
@@ -494,8 +546,10 @@ export default {
         .findHousePageJson(params)
         .then(res => {
           if (res.data.code == "200") {
-            this.houseList = res.data.data.list;
-            this.housePage.count = res.data.data.count;
+            //后端返回的是全量 list 且 count 恒 0，这里落地全量后按关键字过滤 + 本地切页
+            this.allRows = (res.data.data && res.data.data.list) || [];
+            this.housePage.pageNo = 1;
+            this.applyPage();
           }
         })
         .catch(err => {
@@ -531,7 +585,8 @@ export default {
           url: pic.url,
           type: pic.type,
           state: pic.state
-        }))
+        })),
+        tagIds: (row.tagList || []).map(tag => tag.id)
       };
       this.syncAreaOptions();
       this.houseDialogVisible = true;
@@ -824,7 +879,8 @@ export default {
             name: pic.name || "",
             url: pic.url
           })),
-          tagList: []
+          // 后端 addHouseTags 取的是 tagId，这里只传关系，不需要 name/rgb
+          tagList: (this.houseEdit.tagIds || []).map(tagId => ({ tagId: tagId }))
         };
         if (this.houseEdit.latitude != null) params.latitude = Number(this.houseEdit.latitude);
         if (this.houseEdit.longitude != null) params.longitude = Number(this.houseEdit.longitude);
@@ -897,6 +953,12 @@ export default {
     this.$network.findAllJson({ type: "house_type" }).then(res => {
       if (res.data.code == "200") {
         this.houseTypeList = res.data.data;
+      }
+    });
+    // 标签库：用于房源绑标签（AI 推荐按标签名匹配偏好）
+    this.$network.findAllTags({}).then(res => {
+      if (res.data.code == "200") {
+        this.tagOptions = res.data.data || [];
       }
     });
   },

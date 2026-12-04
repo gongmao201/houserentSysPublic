@@ -23,11 +23,11 @@
 
 | 环境 | Base URL | 说明 |
 |---|---|---|
-| 本地 | `http://localhost:8080` | 无 context-path（已确认 `application.yml` 未配） |
-| 测试 | `http://<测试机IP>:8080` | 局域网，供真机预览 |
-| 演示/线上 | `https://<备案域名>` | 需备案 + HTTPS，未就绪前只用前两个 |
+| 本地开发 | `http://127.0.0.1:8888/hrent` | 后端 8888 + context-path `/hrent`；dev-server 把 `/hrent` 代理到这里 |
+| 测试机 | `http://<测试机IP>:8888/hrent` | 后端直连地址。8080 是前端 dev-server，不是后端 |
+| 演示/线上 | `https://<备案域名>/hrent` | 需备案 + HTTPS，未就绪前只用前两个 |
 
-**前端禁止硬编码地址**：Web 用 `.env.development` / `.env.production` 的 `VITE_API_BASE`；小程序用 `config/env.js` 导出 `baseUrl`，按 `__wxConfig.envVersion` 切换。
+**前端禁止硬编码地址**：Web 统一走相对路径 `/hrent`，dev 由 `hrent-web/config/index.js` 的 `proxyTable` 转发（目标用 `HRENT_API_BASE` 覆盖，脚本只兜底不硬赋）；小程序只改 `hrent-wechat/app.js` 顶部的 `HOST` 常量。
 
 ### 2.2 路径与方法
 
@@ -409,7 +409,7 @@ service.interceptors.response.use(res => {
 
 ```bash
 # W2 spec 冻结后执行，字段变更后重跑
-pnpm dlx openapi-typescript http://localhost:8080/v3/api-docs -o src/types/api.d.ts
+pnpm dlx openapi-typescript http://127.0.0.1:8888/hrent/v3/api-docs -o src/types/api.d.ts
 ```
 
 ### 6.4 状态与枚举映射（前端不要自己造）

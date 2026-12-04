@@ -13,6 +13,9 @@
 #     不会因为多写/少写斜杠导致 404。这是最容易踩的坑，别改成带 /hrent/ 的写法。
 #   - client_max_body_size 必须 ≥ 后端 multipart 上限（当前单文件 5MB、单请求 6MB）；
 #     报修多图上传建议统一放开到 10m，避免默认 1m 直接 413。
+#   - 【页面地址】走 nginx 时前端是「根路径」：http://域名/ 或 http://域名/index.html。
+#     /hrent/web/index.html 是「单进程模式」（Java 自己托管 dist）的地址，
+#     在 nginx 上访问它会被下面的正则 location 当成静态文件去找 /opt/hrent/web/hrent/web/... 而 404。
 # =============================================================================
 
 server {
@@ -31,11 +34,42 @@ server {
     proxy_read_timeout 120s;
     proxy_send_timeout 120s;
 
+    # 上游异常的错误页：nginx 默认页只给一个 502/504，看不出是「没起」还是「卡住」。
+    # 这里按错误码分开返回可读 JSON，前端会把它当普通业务失败展示出来。
+    #   502/503 —— 连不上后端：进程没起、端口写错、被防火墙拦
+    #   504     —— 连上了但 120s 内没回：慢 SQL、AI 外部调用卡住、死锁
+    error_page 502 503 = @hrent_upstream_down;
+    error_page 504 = @hrent_upstream_timeout;
+
+    location @hrent_upstream_down {
+        internal;
+        default_type application/json;
+        return 502 '{"code":"502","data":null,"message":"后端未启动或端口不通：请确认 Java 进程在跑、proxy_pass 指向的端口正确"}';
+    }
+
+    location @hrent_upstream_timeout {
+        internal;
+        default_type application/json;
+        return 504 '{"code":"504","data":null,"message":"后端 120s 内未响应：查慢 SQL、AI 外部调用与线程池阻塞，必要时调大 proxy_read_timeout"}';
+    }
+
     # 静态资源缓存（只缓存前端构建产物；/hrent/ 下的图片由后端提供，见下）
     location ~* \.(js|css|png|jpg|jpeg|gif|svg|ico|woff2?|ttf|eot)$ {
         expires 7d;
         add_header Cache-Control "public";
         try_files $uri =404;
+    }
+
+    # SSE 流式接口：单独透传，不受全局缓冲与超时约束（docs/05 硬性要求）
+    # ^~ 为最长前缀优先，必须放在 location ^~ /hrent/ 之前才会被优先命中
+    location ^~ /hrent/api/v2/ai/reason/stream {
+        proxy_pass http://127.0.0.1:8888;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";    # 防长连接被提前断开
+        proxy_buffering off;                # 关缓冲，否则流被攒成一次性返回
+        proxy_cache off;
+        proxy_read_timeout 300s;            # docs/05 要求 300s
+        proxy_send_timeout 300s;
     }
 
     # 后端接口与图片访问：/hrent/** 全部反代到 Spring Boot

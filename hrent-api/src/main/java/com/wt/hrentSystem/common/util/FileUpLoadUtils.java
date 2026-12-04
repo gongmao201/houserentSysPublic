@@ -31,7 +31,10 @@ public class FileUpLoadUtils {
         if (!subDir.startsWith("/")) {
             subDir = "/" + subDir;
         }
-        File folder = new File(localDir + subDir);
+        // 必须转绝对路径：MultipartFile.transferTo(File) 收到相对路径时，
+        // Servlet 规范要求按容器的临时目录（tomcat.xxx/work/...）解析，
+        // 于是 mkdirs 建在项目目录、写入却跑到临时目录，必然 FileNotFoundException。
+        File folder = new File(localDir + subDir).getAbsoluteFile();
         if (!folder.exists() && !folder.mkdirs()) {
             throw new RuntimeException("创建上传目录失败: " + folder.getAbsolutePath());
         }
@@ -52,10 +55,19 @@ public class FileUpLoadUtils {
 
     private String resolveLocalDir() {
         Object local = YmlUtil.getValue("file.local");
+        String raw;
         if (local == null || "null".equals(String.valueOf(local).trim())
                 || String.valueOf(local).trim().isEmpty()) {
-            return System.getProperty("user.dir") + "/static/images";
+            raw = "static/images";
+        } else {
+            raw = String.valueOf(local).trim();
         }
-        return String.valueOf(local).trim();
+        // 配置里的 ./static/images 是相对「进程工作目录」的；这里统一转成绝对路径，
+        // 避免依赖调用方（transferTo / WebMvcConfig）各自对相对路径的解释。
+        File configured = new File(raw);
+        if (!configured.isAbsolute()) {
+            configured = new File(System.getProperty("user.dir"), raw);
+        }
+        return configured.getAbsolutePath();
     }
 }

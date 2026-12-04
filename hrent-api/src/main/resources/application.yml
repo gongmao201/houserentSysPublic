@@ -14,8 +14,8 @@ spring:
       connection-init-sql: "SET time_zone = '+08:00'"
       #空闲连接超时时长
       idle-timeout: 60000
-      #连接超时时长
-      connection-timeout: 60000
+      #连接超时时长：10s 快速失败，避免与网关 60s 超时对撞（数据库不可达时表现成 504）
+      connection-timeout: 10000
       #最大生命周期，0不过期
       max-lifetime: 0
       #最小空闲连接数
@@ -90,13 +90,16 @@ server:
 pageSize: 10
 pageNo: 1
 
-ip: 127.0.0.1
+# 对外主机名：/sysCommon/getBaseUrl 与图片访问地址都取这里。
+# 必须是「别人访问你时用的地址」，不能固定 127.0.0.1，否则每个访问者都会拿到自己的 localhost。
+ip: ${HRENT_PUBLIC_HOST:127.0.0.1}
 
 #文件配置（本地存储目录，默认取运行目录下的 static/images）
 file:
   local: ./static/images
   picLocal: ./static/images
-  visitLocal: localhost:8888/hrent/images
+  # 端口跟随 HRENT_PORT，否则用 --port 8899 起服务时图片地址还指向 8888
+  visitLocal: ${HRENT_PUBLIC_HOST:127.0.0.1}:${HRENT_PORT:8888}/hrent/images
 
 #JWT令牌配置（TOKEN_SECRET 优先，向后兼容旧变量 JWT_SECRET）
 #双验期：老 token 用 LEGACY 密钥兜底验签，过期后仍可宽限 legacy-grace-days 天

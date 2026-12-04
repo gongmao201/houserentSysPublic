@@ -4,6 +4,7 @@
       <el-form
         autocomplete="on"
         :model="loginForm"
+        :rules="loginRules"
         ref="loginForm"
         label-position="left"
         v-if="option=='login'">
@@ -51,7 +52,7 @@
         </div>
       </el-form>
       <el-form v-if="option=='register'" autocomplete="on" :model="registerForm" :rules="registerRuleForm" ref="registerForm" status-icon>
-        <div class="registerTitle"><h2>注册用户</h2></div>
+        <div class="registerTitle"><h2>注册房东账号</h2></div>
         <el-form-item prop="loginName">
           <el-input
             name="loginName"
@@ -142,7 +143,9 @@ export default {
             callback();
           }
         }).catch(err=>{
+          //网络异常必须回调，否则表单校验会一直挂起、注册按钮点了没反应
           console.log(err)
+          callback();
         })
       }
     };
@@ -173,6 +176,14 @@ export default {
       loginForm: {
         username: "admin",
         password: ""
+      },
+      loginRules: {
+        username: [
+          { required: true, message: "请输入登录名", trigger: "blur" }
+        ],
+        password: [
+          { required: true, message: "请输入密码", trigger: "blur" }
+        ]
       },
       loading: false,
       pwdType: "password",
@@ -210,12 +221,12 @@ export default {
     },
     //注册用户
     registerUser(formName){
-      console.log(this.$refs.registerForm)
       this.$refs.registerForm.validate((valid)=>{
         if(valid){
           //判断输入的两次密码是否一致
           if(this.registerForm.registerPassword!=this.registerForm.passwordSure){
             this.$message.error("两次输入的密码不一致");
+            return;
           }
           let params = {
             loginName:this.registerForm.loginName,
@@ -223,12 +234,17 @@ export default {
             mobile:this.registerForm.mobile,
             name:this.registerForm.registerUserName
           }
-          //调用后台接口，新增用户
+          //调用后台接口，新增用户（后端 sysCommon/register 固定注册为房东角色）
           this.$network.register(params).then(res=>{
             if(res.data.code=='200'){
               this.$message.success("注册成功")
+              this.loginForm.username = this.registerForm.loginName;
               this.option='login';
+            }else{
+              this.$message.error(res.data.message || "注册失败");
             }
+          }).catch(err=>{
+            console.log(err)
           })
         }else{
           return false
@@ -259,12 +275,13 @@ export default {
               this.loading = false;
               let code = res.data.code;
               if(code == "200"){
+                //必须先落 token 再跳转：Header 在 mounted 里就会带 token 请求 getLoginData
+                localStorage.setItem("token",res.data.data);
+                localStorage.removeItem("loginData");
                 this.$router.push({
                   path:'showData',
                 })
-                localStorage.setItem("token",res.data.data);
                 //访问后台，获取登录用户信息
-                //向后端发送请求，获取登录数据
                 this.$network.getLoginData().then(res=>{
                   if(res.data.code==200){
                     localStorage.setItem("loginData",JSON.stringify(res.data.data));

@@ -4,7 +4,7 @@
       <el-form-item label="角色:">
         <el-select v-model="formInline.role" placeholder="角色" clearable>
           <el-option
-            v-for="(item, index) in roleList"
+            v-for="item in roleList"
             :value="item.value"
             :label="item.label"
             :key="item.id"
@@ -15,6 +15,7 @@
         <el-date-picker
           v-model="formInline.registerTime"
           type="daterange"
+          value-format="yyyy-MM-dd HH:mm:ss"
           range-separator="至"
           start-placeholder="开始日期"
           end-placeholder="结束日期"
@@ -108,7 +109,7 @@
         width="150"
       ></el-table-column>
       <el-table-column
-        prop="createTime"
+        prop="createDate"
         label="创建时间"
         width="150"
       ></el-table-column>
@@ -137,7 +138,8 @@
       background
       layout="total,sizes,prev, pager, next"
       :page-sizes="[10, 20, 30, 40]"
-      :page-size="10"
+      :page-size="userPage.pageSize"
+      :current-page="userPage.pageNo"
       :total="userPage.count"
     ></el-pagination>
     <el-dialog title="添加用户" :visible.sync="addUserFormVisible" width="30%">
@@ -161,7 +163,7 @@
         <el-form-item
           label="登录名："
           :label-width="formLabelWidth"
-          prop="alias"
+          prop="loginName"
         >
           <el-input
             v-model="addUserForm.loginName"
@@ -232,6 +234,7 @@
           <el-date-picker
             v-model="addUserForm.birthday"
             type="date"
+            value-format="yyyy-MM-dd"
             placeholder="选择出生日期"
           >
           </el-date-picker>
@@ -296,7 +299,7 @@
         <el-form-item
           label="登录名："
           :label-width="formLabelWidth"
-          prop="alias"
+          prop="loginName"
         >
           <el-input
             v-model="updateUserForm.loginName"
@@ -396,6 +399,7 @@
 
 <script>
 import { base } from "../config";
+import { applyLocalPage } from "../utils/page";
 
 export default {
   name: "UserManage",
@@ -425,7 +429,7 @@ export default {
             trigger: "blur"
           }
         ],
-        roleId: [{ required: true, message: "请选择角色", trigger: "change" }],
+        role: [{ required: true, message: "请选择角色", trigger: "change" }],
         sex: [{ required: true, message: "请选择性别", trigger: "change" }],
         mobile: [
           { required: true, message: "请输入电话号码", trigger: "blur" },
@@ -438,8 +442,7 @@ export default {
         ],
         birthday: [
           {
-            type: "date",
-            require: true,
+            required: true,
             message: "请选择出生日期",
             trigger: "change"
           }
@@ -459,7 +462,7 @@ export default {
             trigger: "blur"
           }
         ],
-        roleId: [{ required: true, message: "请选择角色", trigger: "change" }],
+        role: [{ required: true, message: "请选择角色", trigger: "change" }],
         sex: [{ required: true, message: "请选择性别", trigger: "change" }],
         mobile: [
           { required: true, message: "请输入电话号码", trigger: "blur" },
@@ -471,7 +474,7 @@ export default {
           }
         ],
         birthday: [
-          { require: true, message: "请选择出生日期", trigger: "change" }
+          { required: true, message: "请选择出生日期", trigger: "change" }
         ]
       },
       addUserForm: {
@@ -507,22 +510,22 @@ export default {
         }
       ],
       defaultHeadUrl: "/default/head/head.png",
+      //兜底角色：与字典 hrent_role_type 保持一致（value 取 0/1/2，label 为展示名）
       roleList: [
         {
+          id: "0",
+          value: "0",
+          label: "租户"
+        },
+        {
           id: "1",
-          name: "租户"
+          value: "1",
+          label: "房东"
         },
         {
           id: "2",
-          name: "房东"
-        },
-        {
-          id: "3",
-          name: "管理员"
-        },
-        {
-          id: "4",
-          name: "超级管理员"
+          value: "2",
+          label: "超级管理员"
         }
       ],
       formInline: {
@@ -537,7 +540,11 @@ export default {
         pageSize: 10,
         count: 0
       },
-      userList: []
+      userList: [],
+      //后端 findPage 不分页且 count 恒 0（见 utils/page.js），这里保留全量做本地分页
+      allRows: [],
+      //编辑前记录原始生日，未修改时不提交该字段
+      updateUserBirthdayOrigin: ""
     };
   },
   methods: {
@@ -562,21 +569,48 @@ export default {
             sex: this.addUserForm.sex,
             email: this.addUserForm.email,
             mobile: this.addUserForm.mobile,
-            birthday: this.addUserForm.birthday,
             headUrl:
               this.addUserForm.headUrl == this.defaultHeadUrl
                 ? ""
                 : this.addUserForm.headUrl
           };
-          this.$network.addUser(params).then(res => {
-            if (res.data.code == "200") {
-              this.$message.success("添加用户成功！");
-              this.findUserByPage();
-              this.addUserFormVisible = false;
-            }
-          });
+          //生日统一成 yyyy-MM-dd 字符串；为空或非法时不传，后端会跳过该列
+          let birthday = this.formatBirthday(this.addUserForm.birthday);
+          if (birthday) {
+            params.birthday = birthday;
+          }
+          this.$network
+            .addUser(params)
+            .then(res => {
+              if (res.data.code == "200") {
+                this.$message.success("添加用户成功！");
+                this.findUserByPage();
+                this.addUserFormVisible = false;
+              } else {
+                this.$message.error(res.data.message || "添加用户失败！");
+              }
+            })
+            .catch(err => {
+              console.log(err);
+            });
         }
       });
+    },
+    //把日期（Date 或字符串）统一成后端要求的 yyyy-MM-dd 字符串，非法值返回空串
+    formatBirthday(value) {
+      if (value == null || value === "") {
+        return "";
+      }
+      if (typeof value === "string") {
+        return value.slice(0, 10);
+      }
+      let date = value instanceof Date ? value : new Date(value);
+      if (isNaN(date.getTime())) {
+        return "";
+      }
+      let month = ("0" + (date.getMonth() + 1)).slice(-2);
+      let day = ("0" + date.getDate()).slice(-2);
+      return date.getFullYear() + "-" + month + "-" + day;
     },
     uploadSuccess(response, file, fileList) {
       if (response.code == "200") {
@@ -600,15 +634,23 @@ export default {
           let params = {
             id: id
           };
-          this.$network.deleteUser(params).then(res => {
-            if (res.data.code == "200") {
-              this.$message({
-                type: "success",
-                message: "删除成功!"
-              });
-            }
-            this.onSubmit();
-          });
+          this.$network
+            .deleteUser(params)
+            .then(res => {
+              if (res.data.code == "200") {
+                this.$message({
+                  type: "success",
+                  message: "删除成功!"
+                });
+              } else {
+                this.$message.error(res.data.message || "删除失败");
+              }
+              //删除后刷新列表（原代码调用了不存在的 onSubmit）
+              this.findUserByPage();
+            })
+            .catch(err => {
+              console.log(err);
+            });
         })
         .catch(() => {
           this.$message({
@@ -618,12 +660,16 @@ export default {
         });
     },
     edit(row) {
-      if (row.headUrl == null) {
-        row.headUrl = this.defaultHeadUrl;
+      //拷贝一份，避免直接改表格行（未保存就取消时不会污染列表数据）
+      let editForm = Object.assign({}, row);
+      if (editForm.headUrl == null) {
+        editForm.headUrl = this.defaultHeadUrl;
       }
-      console.log(row);
-      row.role = row.role + "";
-      this.updateUserForm = row;
+      editForm.role = editForm.role == null ? "" : editForm.role + "";
+      //生日统一成 yyyy-MM-dd 字符串，并记录原值用于判断是否修改
+      this.updateUserBirthdayOrigin = this.formatBirthday(editForm.birthday);
+      editForm.birthday = this.updateUserBirthdayOrigin;
+      this.updateUserForm = editForm;
       this.updateUserFormVisible = true;
     },
     updateUser(formName) {
@@ -631,7 +677,7 @@ export default {
       this.$refs[formName].validate(valid => {
         if (valid) {
           let roleStr = "";
-          //向后端发送请求，增加用户
+          //向后端发送请求，修改用户
           this.roleList.forEach(i => {
             if (i.value == this.updateUserForm.role) {
               roleStr = i.label;
@@ -641,50 +687,61 @@ export default {
             id: this.updateUserForm.id,
             name: this.updateUserForm.name,
             loginName: this.updateUserForm.loginName,
-            // password:this.updateUserForm.password2,
             role: this.updateUserForm.role,
             roleStr: roleStr,
             sex: this.updateUserForm.sex,
             email: this.updateUserForm.email,
             mobile: this.updateUserForm.mobile,
-            birthday: new Date(this.updateUserForm.birthday),
             headUrl:
               this.updateUserForm.headUrl == this.defaultHeadUrl
                 ? ""
                 : this.updateUserForm.headUrl
           };
-          console.log(params);
-          this.$network.updateUser(params).then(res => {
-            if (res.data.code == "200") {
-              this.$message.success("修改用户成功！");
-              this.findUserByPage();
-              this.updateUserFormVisible = false;
-            }
-          });
+          //生日为空或未修改时不传，后端 <if test="birthday != null"> 会跳过该列
+          let birthday = this.formatBirthday(this.updateUserForm.birthday);
+          if (birthday && birthday !== this.updateUserBirthdayOrigin) {
+            params.birthday = birthday;
+          }
+          this.$network
+            .updateUser(params)
+            .then(res => {
+              if (res.data.code == "200") {
+                this.$message.success("修改用户成功！");
+                this.findUserByPage();
+                this.updateUserFormVisible = false;
+              } else {
+                this.$message.error(res.data.message || "修改用户失败！");
+              }
+            })
+            .catch(err => {
+              console.log(err);
+            });
         }
       });
     },
+    //本地分页：后端 findPage 不 LIMIT 且 count 恒 0（见 utils/page.js），这里自己切页
+    applyUserPage() {
+      applyLocalPage(this, {
+        all: this.allRows,
+        page: this.userPage,
+        listKey: "userList"
+      });
+    },
     sizeChange(val) {
-      // let _this = this;
-      // let params = {
-      //   pageNo: 1,
-      //   pageSize: val
-      // }
-      // this.$network.findUserPage(params).then(res=>{
-      //   _this.userList = res.data.data.list
-      //   _this.userPage.count = res.data.data.count
-      // }).catch(error=>{
-      //   console.log(error);
-      // })
+      this.userPage.pageSize = val;
+      this.userPage.pageNo = 1;
+      this.applyUserPage();
     },
     currentChange(val) {
-      console.log(`${val}`);
+      this.userPage.pageNo = val;
+      this.applyUserPage();
     },
-    prevClick(val) {
-      console.log(`${val}`);
+    //翻页按钮本身会触发 currentChange，这里只按当前页码重绘，不再发请求
+    prevClick() {
+      this.applyUserPage();
     },
-    nextClick(val) {
-      console.log(`${val}`);
+    nextClick() {
+      this.applyUserPage();
     },
     openAddUserForm() {
       this.addUserFormVisible = true;
@@ -700,34 +757,40 @@ export default {
     },
     findUserByCondition() {
       //将查询参数封装为对象
-      let params = {};
+      let params = {
+        pageNo: this.userPage.pageNo,
+        pageSize: this.userPage.pageSize,
+        condition: this.formInline.condition,
+        role: this.formInline.role
+      };
+      //注册时间筛选：el-date-picker 已设 value-format，拿到的是 yyyy-MM-dd HH:mm:ss 字符串
       if (
-        this.formInline.registerTime != null &&
-        this.formInline.registerTime != ""
+        Array.isArray(this.formInline.registerTime) &&
+        this.formInline.registerTime.length === 2
       ) {
         this.formInline.date1 = this.formInline.registerTime[0];
-        this.formInline.date2 = this.formInline.registerTime[1];
-        params = {
-          pageNo: this.userPage.pageNo,
-          pageSize: this.userPage.pageSize,
-          condition: this.formInline.condition,
-          role: this.formInline.role,
-          startTime: this.formInline.date1,
-          endTime: this.formInline.date2
-        };
-      } else {
-        params = {
-          pageNo: this.userPage.pageNo,
-          pageSize: this.userPage.pageSize,
-          condition: this.formInline.condition,
-          role: this.formInline.role
-        };
+        //daterange 的结束值是该日 00:00:00，补成 23:59:59 才不会漏掉结束当天注册的用户
+        this.formInline.date2 = String(this.formInline.registerTime[1]).replace(
+          / 00:00:00$/,
+          " 23:59:59"
+        );
+        params.startTime = this.formInline.date1;
+        params.endTime = this.formInline.date2;
       }
       //向后端发送请求
-      this.$network.findUserPage(params).then(res => {
-        this.userList = res.data.data.list;
-        this.userPage.count = res.data.data.count;
-      });
+      this.$network
+        .findUserPage(params)
+        .then(res => {
+          if (res.data.code == "200") {
+            //后端返回全量 list 且 count 恒 0，先落地全量再本地切页
+            this.allRows = (res.data.data && res.data.data.list) || [];
+            this.userPage.pageNo = 1;
+            this.applyUserPage();
+          }
+        })
+        .catch(err => {
+          console.log(err);
+        });
     }
   },
   beforeMount() {
@@ -740,7 +803,14 @@ export default {
     this.$network
       .findAllJson(params)
       .then(res => {
-        this.roleList = res.data.data;
+        //字典接口失败或返回空时保留兜底角色，保证下拉始终有值
+        if (
+          res.data.code == "200" &&
+          Array.isArray(res.data.data) &&
+          res.data.data.length > 0
+        ) {
+          this.roleList = res.data.data;
+        }
       })
       .catch(err => {
         console.log(err);

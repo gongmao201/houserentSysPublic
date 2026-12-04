@@ -9,21 +9,16 @@
           size="mini"
         >
           <el-form-item label="申请时间">
+            <!--后端 ApplyView.startTime/endTime 没有 @DateTimeFormat，必须提交字符串-->
             <el-date-picker
               v-model="findLookApply.applyDate"
               type="daterange"
               range-separator="至"
               start-placeholder="开始日期"
               end-placeholder="结束日期"
+              value-format="yyyy-MM-dd HH:mm:ss"
             >
             </el-date-picker>
-          </el-form-item>
-          <el-form-item label="检索输入" label-width="100px">
-            <el-input
-              v-model="findLookApply.condition"
-              clearable
-              placeholder="请输入房源Id或者地址"
-            ></el-input>
           </el-form-item>
           <el-button
             type="primary"
@@ -121,7 +116,8 @@
             background
             layout="total,sizes,prev, pager, next"
             :page-sizes="[10, 20, 30, 40]"
-            :page-size="10"
+            :page-size="lookApplyPage.pageSize"
+            :current-page="lookApplyPage.pageNo"
             :total="lookApplyPage.count"
           ></el-pagination>
         </div>
@@ -286,7 +282,7 @@
                         >申请另选时间通过</el-tag
                       >
                     </div>
-                    <div class="funBtn">
+                    <div class="funBtn" v-if="canApprove">
                       <el-button
                         type="primary"
                         v-if="handleApply.state == 0"
@@ -322,7 +318,7 @@
                   type="date"
                   placeholder="再次选择的日期"
                   format="yyyy 年 MM 月 dd 日"
-                  value-format="yyyy-MM-dd "
+                  value-format="yyyy-MM-dd"
                 ></el-date-picker>
               </el-form-item>
               <el-form-item label="再次选择的时间">
@@ -359,6 +355,7 @@
 <script>
 import { base } from "../../config";
 import { baseMessage } from "../../network/message";
+import { applyLocalPage } from "../../utils/page";
 
 export default {
   name: "LookHouseApply",
@@ -369,15 +366,17 @@ export default {
       picLocal: base.picLocal,
       tableTabsValue: "lookHouseApplyList",
       tabList: [],
+      //登录用户（{id, role}）：审批类操作只对房东(1)和管理员(2)开放
       findLookApply: {
-        applyDate: "",
-        condition: ""
+        applyDate: ""
       },
       lookApplyPage: {
         pageNo: 1,
         pageSize: 10,
         count: 0
       },
+      //后端 findPage 不分页且 count 恒 0（见 utils/page.js），这里保留全量做本地分页
+      allRows: [],
       applyList: [],
       handleApply: {},
       applyUser: {},
@@ -385,19 +384,55 @@ export default {
       chooseTimeForm: {
         remake: "",
         date: "",
-        time: "",
-        viewTimeRe: ""
+        time: ""
       }
     };
   },
+  computed: {
+    //登录用户：优先 Vuex（Header 异步拿到用户后会 commit，能触发重渲染），再回落 localStorage
+    loginUser() {
+      return this.getLoginUser() || {};
+    },
+    //租客(0)看不到审批按钮，房东(1)/管理员(2)才可以
+    canApprove() {
+      const role = Number(this.loginUser.role);
+      return role === 1 || role === 2;
+    }
+  },
   methods: {
+    //读取登录信息：localStorage 里可能没有 loginData，也可能不是合法 JSON
+    getLoginUser() {
+      const storeUser = (this.$store && this.$store.state.user) || {};
+      if (storeUser && storeUser.id) {
+        return storeUser;
+      }
+      try {
+        const loginData = JSON.parse(localStorage.getItem("loginData") || "{}");
+        if (loginData && loginData.id) {
+          return loginData;
+        }
+        return null;
+      } catch (e) {
+        return null;
+      }
+    },
     sizeChange(val) {
       this.lookApplyPage.pageSize = val;
-      this.findLookApplyByCondition();
+      this.lookApplyPage.pageNo = 1;
+      //只有本地切页，不再请求后端
+      applyLocalPage(this, {
+        all: this.allRows,
+        page: this.lookApplyPage,
+        listKey: "applyList"
+      });
     },
     currentChange(val) {
       this.lookApplyPage.pageNo = val;
-      this.findLookApplyByCondition();
+      applyLocalPage(this, {
+        all: this.allRows,
+        page: this.lookApplyPage,
+        listKey: "applyList"
+      });
     },
     prevClick(val) {},
     nextClick(val) {},
@@ -408,26 +443,43 @@ export default {
         this.findLookApplyByCondition();
       }
     },
+    //daterange 只选到“日”，结束日期补到当天 23:59:59，否则会漏掉当天数据
+    formatApplyDate(value) {
+      if (!value || value.length !== 2 || !value[0] || !value[1]) {
+        return null;
+      }
+      return {
+        startTime: value[0],
+        endTime: value[1].replace(/ 00:00:00$/, " 23:59:59")
+      };
+    },
     findLookApplyByCondition() {
-      //参数
+      //参数：后端没有 condition 模糊查询分支，这里不再提交该字段
       let params = {
         pageNo: this.lookApplyPage.pageNo,
-        pageSize: this.lookApplyPage.pageSize,
-        condition: this.findLookApply.condition
+        pageSize: this.lookApplyPage.pageSize
       };
-      if (
-        this.findLookApply.applyDate != null &&
-        this.findLookApply.applyDate != ""
-      ) {
-        params["startTime"] = this.findLookApply.applyDate[0];
-        params["endTime"] = this.findLookApply.applyDate[1];
+      //日期按 yyyy-MM-dd HH:mm:ss 字符串提交，空值不放进参数
+      const applyDate = this.formatApplyDate(this.findLookApply.applyDate);
+      if (applyDate) {
+        params["startTime"] = applyDate.startTime;
+        params["endTime"] = applyDate.endTime;
       }
       //向后端发送请求
       this.$network
         .findViewApplyPage(params)
         .then(res => {
-          this.applyList = res.data.data.list;
-          this.lookApplyPage.count = res.data.data.count;
+          if (!res.data || res.data.code != "200") {
+            return;
+          }
+          //后端返回的是全量 list 且 count 恒 0，这里落地全量后本地切页
+          this.allRows = (res.data.data && res.data.data.list) || [];
+          this.lookApplyPage.pageNo = 1;
+          applyLocalPage(this, {
+            all: this.allRows,
+            page: this.lookApplyPage,
+            listKey: "applyList"
+          });
         })
         .catch(err => {
           console.log(err);
@@ -450,6 +502,8 @@ export default {
       ];
       this.tableTabsValue = "applyDetail";
       this.handleApply = row;
+      //先清空上一个申请人的数据，避免查询失败时沿用旧值
+      this.applyUser = {};
       //向后端发送请求，把申请人的信息查询出来
       let params = {
         id: row.applyUserId
@@ -457,13 +511,17 @@ export default {
       this.$network
         .getUser(params)
         .then(res => {
-          this.applyUser = res.data.data;
+          //查询失败时 applyUser 可能为空，后面发消息前还要再判空
+          this.applyUser = (res.data && res.data.data) || {};
           //如果点击进行处理的人是房东，那么就将状态变为已结束,状态为3或4的申请
           if (row.state == 3 || row.state == 4) {
-            if (
-              row.houseResource.createBy.id ==
-              JSON.parse(localStorage.getItem("loginData")).id
-            ) {
+            const loginUser = this.getLoginUser();
+            //houseResource / createBy 都可能为空，先取值再判断，避免 TypeError
+            const houseOwnerId =
+              row.houseResource && row.houseResource.createBy
+                ? row.houseResource.createBy.id
+                : "";
+            if (loginUser && houseOwnerId && houseOwnerId == loginUser.id) {
               //如果两个用户相同，向后端发送信息，修改申请状态
               let params = {
                 id: row.id,
@@ -493,15 +551,25 @@ export default {
           let params = {
             id: id
           };
-          this.$network.deleteViewApply(params).then(res => {
-            if (res.data.code == "200") {
-              this.$message({
-                message: "删除成功",
-                type: "success"
-              });
-              this.findLookApplyByCondition();
-            }
-          });
+          this.$network
+            .deleteViewApply(params)
+            .then(response => {
+              if (response.data && response.data.code == "200") {
+                this.$message({
+                  message: "删除成功",
+                  type: "success"
+                });
+                this.findLookApplyByCondition();
+              } else {
+                this.$message({
+                  message: "删除失败",
+                  type: "error"
+                });
+              }
+            })
+            .catch(err => {
+              console.log(err);
+            });
         })
         .catch(() => {
           this.$message({
@@ -510,8 +578,39 @@ export default {
           });
         });
     },
+    //向申请人发送消息：applyUser 查询失败时 receiverId 为空，只提示、不抛异常
+    sendApplyMessage(title, text) {
+      const receiverId =
+        this.applyUser && this.applyUser.id ? this.applyUser.id : "";
+      if (!receiverId) {
+        this.$message({
+          type: "warning",
+          message: "未获取到申请人信息，消息未发送"
+        });
+        return;
+      }
+      let params = {
+        receiverType: "0",
+        receiverId: receiverId,
+        title: title,
+        text: text,
+        state: 0
+      };
+      //向后端发送请求，增加消息
+      this.$network.addMessage(params).catch(err => {
+        console.log(err);
+      });
+    },
     //通过申请
     adoptApply() {
+      //后端没有角色校验，前端按角色门控，避免租客误操作
+      if (!this.canApprove) {
+        this.$message({
+          type: "warning",
+          message: "只有房东或管理员可以审批申请"
+        });
+        return;
+      }
       this.$confirm("确定通过这条申请吗？", "提示", {
         confirmButtonText: "确定",
         cancelButtonText: "取消",
@@ -525,22 +624,20 @@ export default {
           };
           this.$network
             .saveViewApply(params)
-            .then(res => {
-              //向租户发送看房申请通过的消息
-              let params = {
-                receiverType: "0",
-                receiverId: this.applyUser.id,
-                title: "看房申请通过",
-                text: baseMessage.viewApplyAdopt(),
-                state: 0
-              };
-              //向后端发送请求，增加消息
-              this.$network
-                .addMessage(params)
-                .then(res => {})
-                .catch(err => {
-                  console.log(err);
+            .then(response => {
+              if (!response.data || response.data.code != "200") {
+                this.$message({
+                  type: "error",
+                  message: "操作失败，请稍后重试"
                 });
+                return;
+              }
+              //向租户发送看房申请通过的消息
+              this.sendApplyMessage("看房申请通过", baseMessage.viewApplyAdopt());
+              this.$message({
+                type: "success",
+                message: "操作成功"
+              });
               //退出标签页
               this.tableTabsValue = "lookHouseApplyList";
               this.tabList = [];
@@ -549,6 +646,10 @@ export default {
             })
             .catch(err => {
               console.log(err);
+              this.$message({
+                type: "error",
+                message: "操作失败，请稍后重试"
+              });
             });
         })
         .catch(() => {
@@ -560,13 +661,19 @@ export default {
     },
     //拒绝申请
     refuseApply() {
+      if (!this.canApprove) {
+        this.$message({
+          type: "warning",
+          message: "只有房东或管理员可以审批申请"
+        });
+        return;
+      }
       this.$prompt("请输入拒绝理由（可不填）", "提示", {
         confirmButtonText: "确定",
         cancelButtonText: "取消",
         type: "warning"
       })
         .then(value => {
-          // console.log(value)
           //向后端发送请求，修改这条信息的状态
           let params = {
             id: this.handleApply.id,
@@ -575,22 +682,23 @@ export default {
           };
           this.$network
             .saveViewApply(params)
-            .then(res => {
-              //向租户发送看房申请未通过的消息
-              let params = {
-                receiverType: "0",
-                receiverId: this.applyUser.id,
-                title: "看房申请未通过",
-                text: baseMessage.viewApplyNotAdopt(),
-                state: 0
-              };
-              //向后端发送请求，增加消息
-              this.$network
-                .addMessage(params)
-                .then(res => {})
-                .catch(err => {
-                  console.log(err);
+            .then(response => {
+              if (!response.data || response.data.code != "200") {
+                this.$message({
+                  type: "error",
+                  message: "操作失败，请稍后重试"
                 });
+                return;
+              }
+              //向租户发送看房申请未通过的消息
+              this.sendApplyMessage(
+                "看房申请未通过",
+                baseMessage.viewApplyNotAdopt()
+              );
+              this.$message({
+                type: "success",
+                message: "操作成功"
+              });
               //退出标签页
               this.tableTabsValue = "lookHouseApplyList";
               this.tabList = [];
@@ -599,6 +707,10 @@ export default {
             })
             .catch(err => {
               console.log(err);
+              this.$message({
+                type: "error",
+                message: "操作失败，请稍后重试"
+              });
             });
         })
         .catch(() => {
@@ -610,45 +722,73 @@ export default {
     },
     //另选时间
     chooseOtherTime() {
+      //每次打开都清空上一次填写的内容
+      this.chooseTimeForm = {
+        remake: "",
+        date: "",
+        time: ""
+      };
       this.chooseTimeVisible = true;
     },
     submitChoose() {
+      if (!this.canApprove) {
+        this.$message({
+          type: "warning",
+          message: "只有房东或管理员可以另选看房时间"
+        });
+        return;
+      }
+      const date = this.chooseTimeForm.date;
+      const time = this.chooseTimeForm.time;
+      //日期和时间都选完整才能拼出 yyyy-MM-dd HH:mm，否则会出现 " 09:00" 这种非法值
+      if (!date || !time) {
+        this.$message({
+          type: "warning",
+          message: "请选择完整的看房日期和时间"
+        });
+        return;
+      }
       let params = {
         id: this.handleApply.id,
         state: 2,
-        viewTimeRe: this.chooseTimeForm.date + this.chooseTimeForm.time,
+        viewTimeRe: date + " " + time,
         remake: this.chooseTimeForm.remake
       };
       //向后端发送请求，更改申请信息
       this.$network
         .saveViewApply(params)
-        .then(res => {
-          //向租户发送看房申请另选时间的消息
-          let params = {
-            receiverType: "0",
-            receiverId: this.applyUser.id,
-            title: "看房申请另选时间",
-            text: baseMessage.viewApplyChangeTime(),
-            state: 0
-          };
-          //向后端发送请求，增加消息
-          this.$network
-            .addMessage(params)
-            .then(res => {})
-            .catch(err => {
-              console.log(err);
+        .then(response => {
+          if (!response.data || response.data.code != "200") {
+            //失败时保留弹窗，方便重新提交
+            this.$message({
+              type: "error",
+              message: "操作失败，请稍后重试"
             });
+            return;
+          }
+          //向租户发送看房申请另选时间的消息
+          this.sendApplyMessage(
+            "看房申请另选时间",
+            baseMessage.viewApplyChangeTime()
+          );
+          this.$message({
+            type: "success",
+            message: "操作成功"
+          });
+          //保存成功后才关闭弹窗、退出标签页并刷新列表
+          this.chooseTimeVisible = false;
+          this.tableTabsValue = "lookHouseApplyList";
+          this.tabList = [];
+          //重新查询列表数据
+          this.findLookApplyByCondition();
         })
         .catch(err => {
           console.log(err);
+          this.$message({
+            type: "error",
+            message: "操作失败，请稍后重试"
+          });
         });
-      //关闭dialog和标签页
-      this.chooseTimeVisible = false;
-      //退出标签页
-      this.tableTabsValue = "lookHouseApplyList";
-      this.tabList = [];
-      //重新查询列表数据
-      this.findLookApplyByCondition();
     }
   },
   beforeMount() {

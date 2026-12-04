@@ -5,12 +5,12 @@ import HouseManage from "../view/house/HouseManage";
 import HouseRenting from "../view/house/HouseRenting";
 import RentRecord from "../view/house/RentRecord";
 import LookHouseApply from "../view/apply/LookHouseApply";
-import showData from "../view/ShowData";
 import ShowData from "../view/ShowData";
 import RatingManage from "../view/v2/RatingManage";
 import RepairManage from "../view/v2/RepairManage";
 import BillManage from "../view/v2/BillManage";
 import AiRecommend from "../view/v2/AiRecommend";
+import LeaseManage from "../view/v2/LeaseManage";
 import PicManage from "../view/PicManage";
 import UserManage from "../view/UserManage";
 import DictManage from "../view/house/DictManage";
@@ -20,7 +20,7 @@ import MenuManage from "../view/MenuManage";
 
 Vue.use(Router)
 
-export default new Router({
+const router = new Router({
   routes: [
     {
       path: '/',
@@ -105,6 +105,11 @@ export default new Router({
           path: '/aiRecommend',
           name: 'aiRecommend',
           component: AiRecommend
+        },
+        {
+          path: '/leaseManage',
+          name: 'leaseManage',
+          component: LeaseManage
         }
 
       ]
@@ -112,3 +117,23 @@ export default new Router({
 
   ]
 })
+
+/**
+ * 全局登录守卫：没有 token 一律回登录页。
+ * 后端存量接口在无 token 时会静默回退成管理员身份（UserUtils 的既有行为，本次不改后端），
+ * 所以前端必须自己拦住直接输 URL 的访问。
+ */
+router.beforeEach((to, from, next) => {
+  const whiteList = ['/login'];
+  if (whiteList.indexOf(to.path) >= 0) {
+    next();
+    return;
+  }
+  if (!localStorage.getItem('token')) {
+    next({ path: '/login' });
+    return;
+  }
+  next();
+});
+
+export default router;

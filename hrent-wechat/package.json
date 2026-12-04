@@ -11,6 +11,7 @@
   "license": "ISC",
   "dependencies": {
     "@vant/weapp": "^1.10.2",
+    "iview-weapp": "^2.0.0",
     "miniprogram-sm-crypto": "^0.3.7"
   }
 }

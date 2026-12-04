@@ -49,13 +49,16 @@
       background
       layout="total,sizes,prev, pager, next"
       :page-sizes="[10, 20, 30, 40]"
-      :page-size="10"
+      :page-size="rentPage.pageSize"
+      :current-page="rentPage.pageNo"
       :total="rentPage.count">
     </el-pagination>
   </div>
 </template>
 
 <script>
+import { applyLocalPage } from "../../utils/page";
+
 export default {
   name: "RentRecord",
   data() {
@@ -69,17 +72,20 @@ export default {
         pageSize: 10,
         pageNo: 1
       },
+      //后端 findPage 不分页且 count 恒 0，这里保留全量做本地分页
+      allRows: [],
       rentList: []
     };
   },
   methods: {
     sizeChange(val) {
       this.rentPage.pageSize = val;
-      this.findRentPage();
+      this.rentPage.pageNo = 1;
+      applyLocalPage(this, { all: this.allRows, page: this.rentPage, listKey: "rentList" });
     },
     currentChange(val) {
       this.rentPage.pageNo = val;
-      this.findRentPage();
+      applyLocalPage(this, { all: this.allRows, page: this.rentPage, listKey: "rentList" });
     },
     tableRowClassName({ row, rowIndex }) {
       let index = rowIndex;
@@ -103,8 +109,10 @@ export default {
         .findRentPage(params)
         .then(res => {
           if (res.data.code == "200") {
-            this.rentList = res.data.data.list;
-            this.rentPage.count = res.data.data.count;
+            //后端返回全量 list 且 count 恒 0，本地切页
+            this.allRows = (res.data.data && res.data.data.list) || [];
+            this.rentPage.pageNo = 1;
+            applyLocalPage(this, { all: this.allRows, page: this.rentPage, listKey: "rentList" });
           }
         })
         .catch(err => {

@@ -1,21 +1,21 @@
 import axios from "axios";
-import {GET,POST,path} from './config';
+import {GET,POST} from './config';
 import {Loading,Message} from "element-ui";
 import router from '../router/index';
 import {base} from "../config";
 
-//创建一个axios实例 返回一个axios对象
+// 存量接口统一超时：原来 timeout 被注释掉，后端挂住时请求永远不返回，
+// 页面只有一个关不掉的 Loading 遮罩，用户只能刷新（线上看到的「504」多半是它）。
+// 60s 上限只为兜底，正常接口应在 3s 内返回；个别慢接口可在调用处覆盖。
+const DEFAULT_TIMEOUT = 60000;
+
+//创建一个axios实例 返回一个axios对象（表单提交：application/x-www-form-urlencoded）
 const instance = axios.create({
   baseURL:base.baseUrl,
-  //timeout:5000
+  timeout: DEFAULT_TIMEOUT,
   //设置axios为form-data
   headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8;multipart/form-data'},
   transformRequest:[function (data){
-    // let ret = [];
-    // for (let it in data){
-    //   ret += encodeURIComponent(it) + '=' + encodeURIComponent(data[it]) + '&'
-    // }
-    // return ret
     // 普通对象,通过URLSearchParams传参
     let params = new URLSearchParams();
     for (let i in data) {
@@ -27,61 +27,83 @@ const instance = axios.create({
   }]
 });
 
-//创建一个axios实例 返回一个axios对象
+//创建一个axios实例 返回一个axios对象（JSON 提交）
 const instanceJson = axios.create({
   baseURL:base.baseUrl,
-  //timeout:5000
+  timeout: DEFAULT_TIMEOUT,
   //设置axios为form-data
   headers: {'Content-Type': 'application/json;charset=UTF-8;multipart/form-data'},
-  // transformRequest:[function (data){
-  //   // 普通对象,通过URLSearchParams传参
-  //   let params = new URLSearchParams();
-  //   for (let i in data) {
-  //     if (Object.prototype.hasOwnProperty.call(data, i)) { //过滤
-  //       params.append(i, data[i]);
-  //     }
-  //   }
-  //   return params;
-  // }]
 });
 
-// 创建loading实例
-var loading = null;
-// 添加请求拦截器
-instance.interceptors.request.use(function (config) {
-  loading = Loading.service({
+/**两个实例各自持有一个 loading 实例，否则并发请求会互相 close 掉对方的遮罩 */
+let formLoading = null;
+let jsonLoading = null;
+
+function openLoading(which) {
+  closeLoading(which);
+  const overlay = Loading.service({
     lock: true,
     text: 'Loading',
     spinner: 'el-icon-loading',
     background: 'rgba(0, 0, 0, 0.5)'
   });
-  config.headers = {DeviceType: 'H5'};
+  if (which === 'json') {
+    jsonLoading = overlay;
+  } else {
+    formLoading = overlay;
+  }
+}
+
+function closeLoading(which) {
+  const target = which === 'json' ? jsonLoading : formLoading;
+  if (target) {
+    target.close();
+    if (which === 'json') {
+      jsonLoading = null;
+    } else {
+      formLoading = null;
+    }
+  }
+}
+
+/**
+ * 登录态失效统一处理：存量接口约定的未登录码是 "600"（ResponseCodeCanstants.LOGOUT）。
+ * 原实现判断的是 response.data == '50000'，该值后端从不返回，等于没有处理跳登录。
+ */
+function handleAuthCode(body) {
+  if (body && (body.code === '600' || body.code === 600)) {
+    localStorage.removeItem('token');
+    localStorage.removeItem('loginData');
+    router.push({ path: 'login' });
+    return true;
+  }
+  return false;
+}
+
+// 表单实例：添加请求拦截器
+instance.interceptors.request.use(function (config) {
+  openLoading('form');
+  // 只补设备标记，不能整体替换 headers（否则冲掉实例上的 Content-Type）
+  config.headers = Object.assign({}, config.headers, {DeviceType: 'H5'});
   if (localStorage.getItem('token')) {
     config.headers.token = localStorage.getItem('token');
   }
   return config;
 }, function (error) {
-  // 对请求错误做些什么
-  Message(error);
+  closeLoading('form');
+  Message.error(error && error.message ? error.message : '请求失败');
   console.log("========>", error);
   return Promise.reject(error);
 });
 
-// 添加响应拦截器
+// 表单实例：添加响应拦截器
 instance.interceptors.response.use(function (response) {
-  // 对响应数据做点什么
-  // setTimeout(() => {
-    loading.close();
-  // }, 500);
-  if(response.data=='50000'){
-    router.push({
-      path:'login',
-    })
-  }
+  closeLoading('form');
+  handleAuthCode(response.data);
   return response;
 }, function (error) {
-  // 对响应错误做点什么
-  Message(error);
+  closeLoading('form');
+  Message.error(error && error.message ? error.message : '请求失败');
   console.log("========>", error);
   return Promise.reject(error);
 });
@@ -98,8 +120,8 @@ export function request(methods, url, params) {
 
 //get请求
 function get(url, params) {
-  //axios请求  返回的是promise对象 有返回值 后续可以直接调用then catch 等方法
-  return instance.get(url, params)
+  //axios 第二个参数是 config，查询参数必须放到 config.params 里，否则会被丢掉
+  return instance.get(url, { params: params })
 }
 
 //post请求
@@ -107,7 +129,7 @@ function post(url, params) {
   return instance.post(url, params)
 }
 
-//抛出 request 方法 接收三个参数 1.请求方式 2.请求路径 3.传递的参数
+//抛出 requestJson 方法
 export function requestJson(methods, url, params) {
   switch (methods) {
     case GET:
@@ -121,8 +143,7 @@ export function requestJson(methods, url, params) {
 
 //get请求
 function getJson(url, params) {
-  //axios请求  返回的是promise对象 有返回值 后续可以直接调用then catch 等方法
-  return instanceJson.get(url, params)
+  return instanceJson.get(url, { params: params })
 }
 
 //post请求
@@ -130,41 +151,28 @@ function postJson(url, params) {
   return instanceJson.post(url, params)
 }
 
-// 创建loading实例
-var loading = null;
-// 添加请求拦截器
+// JSON 实例：添加请求拦截器
 instanceJson.interceptors.request.use(function (config) {
-  loading = Loading.service({
-    lock: true,
-    text: 'Loading',
-    spinner: 'el-icon-loading',
-    background: 'rgba(0, 0, 0, 0.5)'
-  });
+  openLoading('json');
   if (localStorage.getItem('token')) {
     config.headers.token = localStorage.getItem('token');
   }
   return config;
 }, function (error) {
-  // 对请求错误做些什么
-  Message(error);
+  closeLoading('json');
+  Message.error(error && error.message ? error.message : '请求失败');
   console.log("========>", error);
   return Promise.reject(error);
 });
 
-// 添加响应拦截器
+// JSON 实例：添加响应拦截器
 instanceJson.interceptors.response.use(function (response) {
-  // 对响应数据做点什么
-  // setTimeout(() => {
-    loading.close();
-  // }, 50);
+  closeLoading('json');
+  handleAuthCode(response.data);
   return response;
 }, function (error) {
-  // 对响应错误做点什么
-  Message(error);
+  closeLoading('json');
+  Message.error(error && error.message ? error.message : '请求失败');
   console.log("========>", error);
   return Promise.reject(error);
 });
-
-
-
-

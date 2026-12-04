@@ -49,11 +49,15 @@ REM inside a quoted string survives as a literal, which is what protects
 REM quoted values). Note: a value mixing quotes with metacharacters can still
 REM misbehave, but this is strictly safer than forwarding %* raw.
 set "ARGS=%*"
+REM Guard: with no arguments ARGS is undefined and the substitution below would
+REM mangle it into literal "=^", which PowerShell rejects as an unknown parameter.
+if not defined ARGS goto :hrent_args_ready
 set "ARGS=%ARGS:^=^^%"
 set "ARGS=%ARGS:&=^&%"
 set "ARGS=%ARGS:|=^|%"
 set "ARGS=%ARGS:<=^<%"
 set "ARGS=%ARGS:>=^>%"
+:hrent_args_ready
 powershell -NoProfile -ExecutionPolicy Bypass -File "%PS1%" %ARGS%
 set "RC=%ERRORLEVEL%"
 

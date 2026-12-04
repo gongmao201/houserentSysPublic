@@ -49,7 +49,7 @@ export default {
         value:'id',
       },
       tableTabsValue:'menuManage',
-      chooseRole:'3',
+      chooseRole:'2',
       roleList:[],
       haveMenu:[]
     }
@@ -72,6 +72,12 @@ export default {
     getCheckedNodes(){
       //获取已选择的菜单
       let list = this.$refs.tree.getCheckedNodes();
+      //未选任何菜单时不能提交：后端 keepRoleMenu 会先删掉该角色全部菜单再插入，
+      //空列表会直接 ArrayIndexOutOfBounds（500），且角色菜单已被清空
+      if(!list || list.length === 0){
+        this.$message.warning("请至少选择一个菜单再保存");
+        return;
+      }
       //将id改变，将remake字段设置为id，id重新获取
       for (let i = 0;i<list.length;i++){
         list[i].remake = list[i].id;
@@ -104,14 +110,8 @@ export default {
             type:'error'
           })
         }
-        //重置菜单信息
-        let params = {
-          system:1,
-          roleId:999,
-        }
-        this.$network.findMenu(params).then(res=>{
-          this.allMenuList = res.data.data;
-        })
+        //重置菜单信息（重新拉一遍“全量菜单模板”，保证保存后树上的 id 与 remake 同步）
+        this.loadAllMenus();
         //查询当前下拉框选中的角色的菜单
         params = {
           roleId:this.chooseRole
@@ -124,18 +124,46 @@ export default {
       }).catch(err=>{
         console.log(err)
       })
+    },
+    /**
+     * 全量菜单（用于“为角色分配菜单”的树）。
+     * 原实现取 roleId=999 的“模板菜单”，但库里没有任何 role_id=999 的记录，
+     * 树永远是空的、保存还会把角色菜单删空。这里改为取全部菜单后按 url 去重。
+     */
+    loadAllMenus(){
+      this.$network.findMenu({ system:1 }).then(res=>{
+        this.allMenuList = this.dedupeMenus((res.data && res.data.data) || []);
+      }).catch(err=>{
+        console.log(err)
+      })
+    },
+    dedupeMenus(tree){
+      const seen = {};
+      const result = [];
+      (tree || []).forEach(node=>{
+        const key = node.url || node.name;
+        if(seen[key]){
+          //同一 url 只保留一份，子节点合并进去
+          const target = seen[key];
+          (node.children || []).forEach(child=>{
+            const dup = target.children.filter(c=>c.url === child.url)[0];
+            if(!dup){ target.children.push(Object.assign({}, child)); }
+          });
+          return;
+        }
+        const copy = Object.assign({}, node, {
+          children: (node.children || []).map(c=>Object.assign({}, c))
+        });
+        seen[key] = copy;
+        result.push(copy);
+      });
+      return result;
     }
   },
   beforeMount() {
-    let params = {
-      system:1,
-      roleId:999,
-    }
-    this.$network.findMenu(params).then(res=>{
-      this.allMenuList = res.data.data;
-    })
+    this.loadAllMenus();
     //从字典中取出角色信息
-    params = {
+    let params = {
       type:'hrent_role_type'
     }
     this.$network.findAllJson(params).then(res=>{

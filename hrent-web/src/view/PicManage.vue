@@ -35,7 +35,7 @@
                      :inactive-value="0"
                      active-text="正常"
                      inactive-text="停用"
-                     @change="changeState($event,scope.row.id)"></el-switch>
+                     @change="changeState($event,scope.row.id,scope.row)"></el-switch>
         </template>
       </el-table-column>
       <el-table-column label="图片" width="150">
@@ -61,6 +61,7 @@
       layout="total,sizes,prev, pager, next"
       :page-sizes="[10, 20, 30, 40]"
       :page-size="picPage.pageSize"
+      :current-page="picPage.pageNo"
       :total="picPage.count"></el-pagination>
     <el-dialog title="添加小程序轮播图" :visible.sync="type1Visible" :close-on-click-modal="false">
       <!--类似用户头像-->
@@ -87,6 +88,7 @@
 
 <script>
 import {base} from "../config";
+import { applyLocalPage } from "../utils/page";
 
 export default {
   name: "PicManage",
@@ -107,8 +109,10 @@ export default {
       picPage:{
         pageNo:1,
         pageSize:10,
-        count:10,
+        count:0,
       },
+      //后端 findPage 不分页且 count 恒 0（见 utils/page.js），这里保留全量做本地分页
+      allRows:[],
       //图片类型(1:小程序轮播图,2:按钮,3:公用,4:系统，5:房源，6:用户,7:微信小程序头像
       typeList:[
         {
@@ -178,30 +182,25 @@ export default {
         return 'warning-col'
       }
     },
+    //本地分页：后端 findPage 不 LIMIT 且 count 恒 0（见 utils/page.js），这里自己切页
+    applyPicPage(){
+      applyLocalPage(this, { all: this.allRows, page: this.picPage, listKey: "picList" });
+    },
     sizeChange(val){
-      // let _this = this;
-      // let params = {
-      //   pageNo: 1,
-      //   pageSize: val
-      // }
-      // this.$network.findUserPage(params).then(res=>{
-      //   _this.userList = res.data.data.list
-      //   _this.userPage.count = res.data.data.count
-      // }).catch(error=>{
-      //   console.log(error);
-      // })
       this.picPage.pageSize = val;
-      this.findPage();
+      this.picPage.pageNo = 1;
+      this.applyPicPage();
     },
     currentChange(val){
       this.picPage.pageNo = val;
-      this.findPage();
+      this.applyPicPage();
     },
-    prevClick(val){
-      // console.log(`${val}`)
+    //翻页按钮本身会触发 currentChange，这里只按当前页码重绘，不再发请求
+    prevClick(){
+      this.applyPicPage();
     },
-    nextClick(val){
-      // console.log(`${val}`)
+    nextClick(){
+      this.applyPicPage();
     },
     findPage(){
       let params = {
@@ -211,13 +210,19 @@ export default {
       }
       //加载图片数据
       this.$network.findPicPage(params).then(res=>{
-        this.picList = res.data.data.list;
-        this.picPage.count = res.data.data.count;
+        if(res.data.code=="200"){
+          //后端返回全量 list 且 count 恒 0，先落地全量再本地切页
+          this.allRows = (res.data.data && res.data.data.list) || [];
+          this.picPage.pageNo = 1;
+          this.applyPicPage();
+        }
       }).catch(err=>{
         console.log(err)
       })
     },
-    changeState(val,id){
+    changeState(val,id,row){
+      //el-switch 的 v-model 已先改成新值，这里记下旧值用于失败回滚
+      const oldVal = val === 1 ? 0 : 1;
       let params = {
         state:val,
         id:id
@@ -227,12 +232,22 @@ export default {
           this.$message.success("修改成功")
         }else{
           this.$message.error("修改失败")
+          if(row){
+            row.state = oldVal;
+          }
         }
       }).catch(err=>{
         console.log(err)
+        //请求异常同样回滚开关状态，避免界面与后端不一致
+        if(row){
+          row.state = oldVal;
+        }
       })
     },
     addPic(){
+      //每次打开弹窗都从空开始，避免沿用上一次上传的图片
+      this.picUrl = '';
+      this.picName = '';
       this.type1Visible = true;
     },
     uploadSuccess(response, file, fileList){
@@ -245,14 +260,27 @@ export default {
         this.$message.error("上传失败！");
       }
     },
-    beforeUpload(){
+    beforeUpload(file){
       if (localStorage.getItem('token')) {
         this.uploadHeaders.token = localStorage.getItem('token');
       }
-      // console.log(localStorage.getItem('token'));
-
+      //基础校验：只允许图片，且不超过 10MB
+      if (!file || !file.type || file.type.indexOf('image/') !== 0) {
+        this.$message.error("只能上传图片文件");
+        return false;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        this.$message.error("图片大小不能超过 10MB");
+        return false;
+      }
+      return true;
     },
     addPicType1(){
+      //图片地址为空时不提交
+      if(!this.picUrl){
+        this.$message.error("请先上传图片");
+        return;
+      }
       //将图片实体类整合为一个实体类
       let params = {
         url:this.picUrl,
@@ -261,12 +289,17 @@ export default {
         state:1,
       }
       this.$network.updatePic(params).then(res=>{
-        this.$message.success("新增成功")
-        this.findPage();
+        if(res.data.code=='200'){
+          this.$message.success("新增成功");
+          this.type1Visible = false;
+          this.findPage();
+        }else{
+          //失败时提示并保持弹窗打开，方便重新上传后重试
+          this.$message.error(res.data.message || "新增失败");
+        }
       }).catch(err=>{
         console.log(err)
       })
-      this.type1Visible = false;
     }
   },
   beforeMount() {
