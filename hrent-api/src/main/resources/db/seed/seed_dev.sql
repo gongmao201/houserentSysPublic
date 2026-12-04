@@ -79,13 +79,22 @@ SELECT CONCAT('SEEDH', LPAD(n, 4, '0')),
        1, ELT(1 + (n % 3), 'SEEDL1', 'SEEDL2', 'SEEDL3'), NOW(), '1', NOW(), 0
 FROM seq;
 
--- 房源主图（复用仓库内置占位图，后续用 ImageGen 替换为真实风格图）
+-- 房源主图（25 张真实房源照片轮换：/default/house/house01.jpg ~ house25.jpg）
 INSERT INTO hrent_pic (id, name, type, state, url, house_id, create_by, create_time, update_by, update_time, del_flag)
 WITH RECURSIVE s(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM s WHERE n < 60)
 SELECT CONCAT('SEEDP', LPAD(n, 3, '0')), CONCAT('房源图-', n), 5, 1,
-       CONCAT('/default/house/house', 1 + (n % 2), '.png'),
+       CONCAT('/default/house/house', LPAD(1 + ((n - 1) % 25), 2, '0'), '.jpg'),
        CONCAT('SEEDH', LPAD(n, 4, '0')), '2', NOW(), '2', NOW(), 0
 FROM s;
+
+-- 标签主数据（关联表用的 9001..9004 必须有对应行，否则列表“标签”列永远为空）
+INSERT INTO hrent_tag (id, name, rgb, state, create_by, create_time, update_by, update_time, del_flag)
+VALUES
+ ('9001', '养宠',   '#67C23A', '1', '2', NOW(), '2', NOW(), 0),
+ ('9002', '近地铁', '#409EFF', '1', '2', NOW(), '2', NOW(), 0),
+ ('9003', '有电梯', '#E6A23C', '1', '2', NOW(), '2', NOW(), 0),
+ ('9004', '采光好', '#F56C6C', '1', '2', NOW(), '2', NOW(), 0)
+ON DUPLICATE KEY UPDATE name = VALUES(name), rgb = VALUES(rgb), state = '1', del_flag = 0, update_time = NOW();
 
 -- 每个房源挂 2 个标签（4 个标签轮换，保证推荐场景有区分度）
 INSERT INTO hrent_tag_and_house (id, house_id, tag_id, create_by, create_time, update_by, update_time, del_flag)
@@ -215,7 +224,7 @@ SELECT CONCAT('SEEDR', LPAD(g.n, 3, '0'), '-', m.m),
             WHEN DATE_ADD(DATE_FORMAT(CURDATE() - INTERVAL (m.m - 1) MONTH, '%Y-%m-01'), INTERVAL 4 DAY) < NOW() THEN 'OVERDUE'
             ELSE 'UNPAID' END,
        IF(g.n <= 20, 'offline_wechat', NULL),
-       IF(g.n <= 10, '/default/house/house1.png', NULL),
+       IF(g.n <= 10, '/default/house/house01.jpg', NULL),
        IF(g.n <= 10, DATE_ADD(DATE_FORMAT(CURDATE() - INTERVAL (m.m - 1) MONTH, '%Y-%m-01'), INTERVAL 7 DAY), NULL),
        0, '1', NOW(), '1', NOW(), 0
 FROM (SELECT g.*, CAST(SUBSTRING(g.id, 6) AS UNSIGNED) AS n
