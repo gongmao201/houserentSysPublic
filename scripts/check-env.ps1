@@ -61,6 +61,14 @@ if (-not (Test-Path 'hrent-api\target\hrent-0.0.1-SNAPSHOT.jar')) {
 $distExists = Test-Path 'hrent-web\dist\index.html'
 if ($distExists) {
     Add-Result '前端产物' 'OK' 'hrent-web\dist 已存在，可用单进程模式' ''
+    # 产物里若还留着占位符，说明构建时没拿到 VUE_APP_QQMAP_KEY，
+    # 页面会报“key格式错误 / 鉴权失败”，必须重新 build-web 而不是重启后端。
+    $phHit = Select-String -Path 'hrent-web\dist\static\js\*.js' -Pattern 'YOUR_QQMAP_KEY' -SimpleMatch -List -ErrorAction SilentlyContinue
+    if ($phHit) {
+        Add-Result '地图 key 注入' 'WARN' 'dist 中仍是占位符 <YOUR_QQMAP_KEY>' '确认 .env 有 VUE_APP_QQMAP_KEY，然后 start.cmd build-web'
+    } else {
+        Add-Result '地图 key 注入' 'OK' 'dist 中无占位符' ''
+    }
 } else {
     if (Get-Command node -ErrorAction SilentlyContinue) {
         Add-Result '前端产物' 'WARN' 'dist 不存在，但 node 可用' '执行 start.cmd build-web（约 2-3 分钟）后再 start'
