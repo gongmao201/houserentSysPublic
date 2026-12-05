@@ -67,8 +67,88 @@ const LOCAL_MENUS = [
       { url: '/billManage', name: '账单管理' },
       { url: '/fundManage', name: '押金与支付' },
       { url: '/aiRecommend', name: 'AI 推荐' },
-      { url: '/aiWorkbench', name: 'AI 工作台' }
+      { url: '/aiSettings', name: 'AI 配置中心' }
     ]
+  }
+];
+
+/**
+ * 任务视角的导航分组（侧边栏的唯一组织方式）。
+ *
+ * 原来的菜单是「按技术模块」堆的（房源管理 / 申请管理 / 新功能 v2），
+ * 用户看不出自己该去哪里。新结构按「要做什么」分组：
+ *   工作台 → 找房租房 → 房源与租约 → 账单与资金 → 工单与评价 → 数据与系统。
+ * 服务端返回的菜单项按 url 归入对应分组，服务端没有的（v2 页面）由本地补齐，
+ * 分组里没匹配到的统一放到「更多」，保证不丢任何入口。
+ */
+const TASK_GROUPS = [
+  {
+    key: 'work',
+    name: '工作台',
+    icon: 'el-icon-s-home',
+    roles: [0, 1, 2],
+    standalone: true,
+    items: [{ url: '/workbench', name: '我的工作台' }, { url: '/messageCenter', name: '消息中心' }]
+  },
+  {
+    key: 'rent',
+    name: '找房租房',
+    icon: 'el-icon-search',
+    roles: [0, 1, 2],
+    items: [
+      { url: '/houseManage', name: '房源列表' },
+      { url: '/aiRecommend', name: '智能推荐找房' },
+      { url: '/lookHouseApply', name: '我的看房申请' },
+      { url: '/rentHouseApply', name: '我的租房申请' }
+    ]
+  },
+  {
+    key: 'asset',
+    name: '房源与租约',
+    icon: 'el-icon-house',
+    roles: [0, 1, 2],
+    items: [
+      { url: '/houseRenting', name: '在租列表' },
+      { url: '/rentRecord', name: '租金记录' },
+      { url: '/leaseManage', name: '租约管理' }
+    ]
+  },
+  {
+    key: 'money',
+    name: '账单与资金',
+    icon: 'el-icon-wallet',
+    roles: [0, 1, 2],
+    items: [
+      { url: '/billManage', name: '账单管理' },
+      { url: '/fundManage', name: '押金与支付' }
+    ]
+  },
+  {
+    key: 'service',
+    name: '工单与评价',
+    icon: 'el-icon-tools',
+    roles: [0, 1, 2],
+    items: [
+      { url: '/repairManage', name: '报修工单' },
+      { url: '/ratingManage', name: '评分管理' }
+    ]
+  },
+  {
+    key: 'system',
+    name: '数据与系统',
+    icon: 'el-icon-setting',
+    roles: [0, 1, 2],
+    items: [
+      { url: '/showData', name: '数据洞察' },
+      { url: '/aiSettings', name: 'AI 配置中心', roles: [2] }
+    ]
+  },
+  {
+    key: 'more',
+    name: '更多',
+    icon: 'el-icon-more',
+    roles: [0, 1, 2],
+    items: []
   }
 ];
 
@@ -193,7 +273,109 @@ export default {
           children: group.children.map(function (c) { return Object.assign({}, c); })
         });
       });
-      return list;
+      return this.groupByTask(list);
+    },
+    /**
+     * 把扁平的菜单项按「用户任务」重新分组。
+     * 入口不丢：服务端与本地补充的所有 url 都会落到某个分组；
+     * 只有 TASK_GROUPS 里没覆盖到的才进「更多」。
+     */
+    groupByTask(list) {
+      const role = this.role;
+      const groups = TASK_GROUPS.filter(function (g) {
+        return role === null || g.roles.indexOf(role) >= 0;
+      }).map(function (g) {
+        return {
+          key: g.key,
+          url: '/group/' + g.key,
+          name: g.name,
+          icon: g.icon,
+          sort: TASK_GROUPS.indexOf(g),
+          standalone: !!g.standalone,
+          items: g.items.map(function (it) { return Object.assign({}, it); }),
+          children: []
+        };
+      });
+      const more = groups.filter(function (g) { return g.key === 'more'; })[0];
+      const used = {};
+
+      // 1) 先铺本地定义的任务项（保证 v2 页面一定出现在导航里）
+      groups.forEach(function (g) {
+        if (g.key === 'more') { return; }
+        g.items.forEach(function (it) {
+          if (it.roles && role !== null && it.roles.indexOf(role) < 0) { return; }
+          if (used[it.url]) { return; }
+          used[it.url] = true;
+          g.children.push({ url: it.url, name: it.name });
+        });
+      });
+
+      // 2) 再把服务端 / 本地补充但未覆盖的 url 归入匹配分组，其余进「更多」
+      const self = this;
+      list.forEach(function (item) {
+        const children = item.children && item.children.length ? item.children : [item];
+        children.forEach(function (child) {
+          if (!child || !child.url || used[child.url]) { return; }
+          const target = self.findGroup(groups, more, child.url);
+          if (target === more) {
+            more.children.push({ url: child.url, name: child.name });
+          } else {
+            target.children.push({ url: child.url, name: child.name });
+          }
+          used[child.url] = true;
+        });
+      });
+
+      // 3) 「更多」为空就不展示；单页分组（如工作台）不套子菜单
+      return groups
+        .filter(function (g) { return g.key !== 'more' || g.children.length > 0; })
+        .filter(function (g) { return g.children.length > 0; })
+        .map(function (g) {
+          if (g.children.length === 1) {
+            // 单项分组直接给一个可点的菜单项，避免多一次无意义的展开
+            return {
+              url: g.children[0].url,
+              name: g.children[0].name,
+              icon: g.icon,
+              sort: g.sort
+            };
+          }
+          return {
+            url: g.url,
+            name: g.name,
+            icon: g.icon,
+            sort: g.sort,
+            children: g.children
+          };
+        });
+    },
+    /**按 url 找归属分组：先按分组自身 items 的 url 匹配，再按关键词兜底 */
+    findGroup(groups, more, url) {
+      for (let i = 0; i < groups.length; i++) {
+        const g = groups[i];
+        if (g.key === 'more') { continue; }
+        for (let j = 0; j < g.items.length; j++) {
+          if (g.items[j].url === url) {
+            return g;
+          }
+        }
+      }
+      const rules = [
+        { key: 'rent', words: ['houseManage', 'lookHouseApply', 'rentHouseApply', 'aiRecommend'] },
+        { key: 'asset', words: ['houseRenting', 'rentRecord', 'leaseManage'] },
+        { key: 'money', words: ['billManage', 'fundManage', 'deposit'] },
+        { key: 'service', words: ['repairManage', 'ratingManage'] },
+        { key: 'system', words: ['showData', 'aiSettings', 'aiWorkbench', 'userManage', 'menuManage', 'dictManage', 'picManage'] }
+      ];
+      for (let i = 0; i < rules.length; i++) {
+        for (let j = 0; j < rules[i].words.length; j++) {
+          if (url.indexOf(rules[i].words[j]) >= 0) {
+            const hit = groups.filter(function (g) { return g.key === rules[i].key; })[0];
+            if (hit) { return hit; }
+          }
+        }
+      }
+      return more;
     }
   },
   mounted() {

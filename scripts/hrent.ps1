@@ -1,4 +1,4 @@
-﻿# =============================================================================
+﻿﻿# =============================================================================
 # 房屋租赁管理系统 · 一键启动脚本（Windows PowerShell 5.1+）
 #
 # 一般不直接调用本文件，用项目根目录的 start.cmd：
@@ -803,6 +803,36 @@ function Set-SpringEnv {
     if (Test-WebBuilt) { $env:HRENT_WEB_DIR = $WebDistDir }
 }
 
+# ---------------------------------------------------------------------------
+# 数据库自检（与 start.sh 共用 scripts/db_init.py，避免两套判定漂移）
+#   preflight：启动前确认库存在，不存在则创建（建表交给 Flyway）
+#   seed     ：启动后检查表与演示数据，缺失则幂等补齐
+# 失败不阻塞启动：可能库本身正常，只是本机缺 mysql 客户端/python。
+# ---------------------------------------------------------------------------
+function Invoke-DbSelfCheck {
+    param([string]$Phase)
+    $script = Join-Path $PSScriptRoot "db_init.py"
+    if (-not (Test-Path -LiteralPath $script)) {
+        Write-Warn "缺少 scripts\db_init.py，跳过数据库自检"
+        return
+    }
+    $py = $null
+    foreach ($cand in @("python", "py", "python3")) {
+        $cmd = Get-Command $cand -ErrorAction SilentlyContinue
+        if ($cmd) { $py = $cmd.Source; break }
+    }
+    if (-not $py) {
+        Write-Warn "未找到 python，跳过数据库自检（不影响启动，但不会自动建库/灌数据）"
+        Write-Warn '如需自动初始化，请安装 Python 3，或手工执行：mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS house_rent DEFAULT CHARACTER SET utf8mb4;"'
+        return
+    }
+    & $py $script $Phase
+    $rc = $LASTEXITCODE
+    if ($rc -eq 3) {
+        Die "数据库不可用，已停止启动。请按上面的步骤处理后重试。"
+    }
+}
+
 function Initialize-Runtime {
     if (-not (Test-Path -LiteralPath $ApiDir)) { Die "缺少 hrent-api 目录，请从项目根目录运行。" }
     if (-not (Test-Path -LiteralPath $LogDir)) {
@@ -849,6 +879,7 @@ function Quote-Arg {
 function Start-App {
     param([switch]$StopRunningForBuild)
     Invoke-Prepare -StopRunningForBuild:$StopRunningForBuild
+    Invoke-DbSelfCheck -Phase "preflight"
     if (Test-Path -LiteralPath $PidFile) {
         $old = (Get-Content -LiteralPath $PidFile -ErrorAction SilentlyContinue | Select-Object -First 1)
         # PID 文件可能被写坏（断电/磁盘满）：解析失败就按过期文件处理，
@@ -941,6 +972,8 @@ function Start-App {
                 Write-Warn "前端尚未构建：执行 start.cmd build-web（后端托管），或 start.cmd dev（热更新）"
             }
             Write-Ok ("健康检查：http://localhost:" + $Port + "/hrent" + $HealthPath + "（POST）")
+            # 表已由 Flyway 建好，这里补演示数据（幂等，缺什么补什么）
+            Invoke-DbSelfCheck -Phase "seed"
             return
         }
         $i = $i + 1
@@ -957,6 +990,7 @@ function Start-App {
 function Start-AppForeground {
     param([switch]$StopRunningForBuild)
     Invoke-Prepare -StopRunningForBuild:$StopRunningForBuild
+    Invoke-DbSelfCheck -Phase "preflight"
     $jvmArgs = Get-JvmArgs
     $all = @()
     $all += $jvmArgs

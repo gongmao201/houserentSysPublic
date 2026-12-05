@@ -1,5 +1,13 @@
 <template>
   <div class="rentRecord">
+    <!-- 统一页面头：标题 + 一句话说明（样式在 App.vue 全局 .page-head） -->
+    <div class="page-head">
+      <div>
+        <div class="page-title">租金记录</div>
+        <div class="page-sub">按期查看每笔租金的应缴与实缴情况，逾期会在状态列标红</div>
+      </div>
+    </div>
+
     <el-form :inline="true" :model="searchRent" class="searchRent" size="small">
       <el-form-item label="状态">
         <el-select v-model="searchRent.state" placeholder="租金状态" clearable>

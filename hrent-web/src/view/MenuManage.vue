@@ -1,5 +1,13 @@
 <template>
   <div class="menuManage">
+    <!-- 统一页面头：标题 + 一句话说明（样式在 App.vue 全局 .page-head） -->
+    <div class="page-head">
+      <div>
+        <div class="page-title">菜单管理</div>
+        <div class="page-sub">按角色配置左侧导航；改动后需重新登录生效</div>
+      </div>
+    </div>
+
     <el-tabs type="card" v-model="tableTabsValue">
       <el-tab-pane label="菜单管理" name="menuManage">
         <el-row>

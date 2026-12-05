@@ -9,6 +9,8 @@ import "element-ui/lib/theme-chalk/reset.css"
 // 主题双轨：Element UI 2.x 不消费 --el-* 变量，只能在 element css 之后用 tokens + 运行时类覆盖
 import "./styles/tokens.css"
 import "./styles/element-overrides.css"
+// 全站动效规范（过渡时长/缓动/prefers-reduced-motion）
+import "./styles/motion.css"
 import network from "./network";
 import store from "./store";
 import axios from 'axios';

@@ -2,8 +2,8 @@
   <div class="showData">
     <div class="page-head">
       <div>
-        <div class="page-title">数据展示</div>
-        <div class="page-sub">房源、交易与报修工单概览</div>
+        <div class="page-title">数据洞察</div>
+        <div class="page-sub">房源、成交、报修与消息的趋势总览；趋势图可按小时 / 日 / 月 / 年切换</div>
       </div>
       <div class="page-actions">
         <span class="updated-at">数据更新时间：{{ lastUpdated || '—' }}</span>
@@ -29,9 +29,9 @@
       </el-col>
       <el-col :span="6">
         <div class="kpi-card">
-          <div class="kpi-label">本月成交</div>
-          <div class="kpi-value tabular-nums">{{ kpi.monthApply }}</div>
-          <div class="kpi-foot">按月统计的成交套数</div>
+          <div class="kpi-label">{{ periodApplyLabel }}</div>
+          <div class="kpi-value tabular-nums">{{ kpi.periodApply }}</div>
+          <div class="kpi-foot">按当前统计粒度合计</div>
         </div>
       </el-col>
       <el-col :span="6">
@@ -39,6 +39,70 @@
           <div class="kpi-label">平均服务评分</div>
           <div class="kpi-value tabular-nums">{{ kpi.avgScore }}</div>
           <div class="kpi-foot">全部租客评价的平均分</div>
+        </div>
+      </el-col>
+    </el-row>
+
+    <!-- AI 洞察：直接嵌在看板里，不再单独开一个演示页 -->
+    <div class="group-title">AI 经营洞察</div>
+    <div class="chart-card insight-card">
+      <div class="insight-head">
+        <span class="insight-title">用一句话看懂当前经营状况</span>
+        <el-tag size="mini" type="warning">AI 建议 · 不自动执行</el-tag>
+      </div>
+      <div class="insight-body">
+        <el-button
+          size="small"
+          type="primary"
+          icon="el-icon-magic-stick"
+          :loading="insightLoading"
+          @click="runInsight"
+        >生成洞察</el-button>
+        <span v-if="insightErr" class="insight-error">{{ insightErr }} <el-button type="text" size="mini" @click="runInsight">重试</el-button></span>
+        <span v-else-if="!insightResult" class="insight-muted">只读取聚合数字，不涉及租客明细</span>
+      </div>
+      <div v-if="insightResult" class="insight-result">
+        <div class="insight-cols">
+          <div>
+            <div class="col-title">洞察</div>
+            <div v-for="(x, i) in (insightResult.insights || [])" :key="'i' + i" class="insight-item">
+              <span class="index">{{ i + 1 }}</span>{{ x }}
+            </div>
+          </div>
+          <div>
+            <div class="col-title">建议动作</div>
+            <div v-for="(x, i) in (insightResult.actions || [])" :key="'a' + i" class="insight-item action">
+              <span class="index">{{ i + 1 }}</span>{{ x }}
+            </div>
+          </div>
+        </div>
+        <div class="notice">{{ insightResult.notice }}</div>
+      </div>
+    </div>
+
+    <!-- 趋势：多粒度 -->
+    <div class="group-title">
+      趋势分析
+      <el-radio-group v-model="granularity" size="mini" class="granularity-switch">
+        <el-radio-button v-for="g in granularities" :key="g.value" :label="g.value">{{ g.label }}</el-radio-button>
+      </el-radio-group>
+      <el-select v-model="metric" size="mini" class="metric-select">
+        <el-option v-for="m in metrics" :key="m.value" :label="m.label" :value="m.value"></el-option>
+      </el-select>
+    </div>
+    <el-row :gutter="20" class="chart-row">
+      <el-col :span="12">
+        <div class="chart-card">
+          <ListState :loading="trendLoading" :error="trendErr" :empty="!trendLoading && !trendErr && !trendLabels.length" empty-text="暂无趋势数据" :rows="4" @retry="loadTrend">
+            <div id="trendColumn" class="chart"></div>
+          </ListState>
+        </div>
+      </el-col>
+      <el-col :span="12">
+        <div class="chart-card">
+          <ListState :loading="trendLoading" :error="trendErr" :empty="!trendLoading && !trendErr && !trendLabels.length" empty-text="暂无趋势数据" :rows="4" @retry="loadTrend">
+            <div id="trendLine" class="chart"></div>
+          </ListState>
         </div>
       </el-col>
     </el-row>
@@ -68,22 +132,8 @@
       </el-col>
     </el-row>
 
-    <div class="group-title">交易基本信息</div>
+    <div class="group-title">报修工单转化</div>
     <el-row :gutter="20" class="chart-row">
-      <el-col :span="8">
-        <div class="chart-card">
-          <ListState :loading="loading" :error="loadErr" :empty="empty" empty-text="暂无统计数据" :rows="4" @retry="getDataCount">
-            <div id="tradeTimeColumn" class="chart"></div>
-          </ListState>
-        </div>
-      </el-col>
-      <el-col :span="8">
-        <div class="chart-card">
-          <ListState :loading="loading" :error="loadErr" :empty="empty" empty-text="暂无统计数据" :rows="4" @retry="getDataCount">
-            <div id="tradeTimeLine" class="chart"></div>
-          </ListState>
-        </div>
-      </el-col>
       <el-col :span="8">
         <div class="chart-card">
           <ListState
@@ -106,18 +156,19 @@
 import echarts, { tokenColor } from "../utils/echarts";
 import { v2 } from "../network/v2";
 import { REPAIR_STATUSES } from "../constants/enums";
+import { GRANULARITIES, METRICS, defaultRange, formatBucketLabel } from "../utils/stats";
 import ListState from "../components/ListState";
 
 /**漏斗只取 5 个流转状态（不含已取消） */
 const FUNNEL_STATUSES = ["CREATED", "ACCEPTED", "ON_SITE", "COMPLETED", "ACCEPTED_BY_TENANT"];
 
 /**
- * 数据展示页。
+ * 数据洞察页。
  *
- * 后端 `sysCommon/getDataCount` 返回：
- *   addResultList[{name,value}]、priceResultList[{name,value}]、areaResultList[{name,value}]、
- *   houseRentMonthList[yyyy-MM]、houseRentMonthCountList[int]
- * 房东角色（role=1）后端只统计自己的房源。
+ * 变化点：
+ *   1. 原来的交易量图固定「最近一年按月」，现在改成按 小时/日/月/年 切换（后端 /api/v2/stats/trend）；
+ *   2. 指标可在 成交申请 / 消息 / 报修工单 之间切换；
+ *   3. AI 洞察从独立演示页搬到这里，作为看板的一张卡片。
  */
 export default {
   name: "ShowData",
@@ -139,17 +190,37 @@ export default {
       kpi: {
         houseTotal: "—",
         vacancy: "—",
-        monthApply: "—",
+        periodApply: "—",
         avgScore: "—"
       },
       funnelLoading: false,
       funnelErr: null,
-      funnelCounts: []
+      funnelCounts: [],
+      granularity: "day",
+      granularities: GRANULARITIES,
+      metric: "apply",
+      metrics: METRICS,
+      trendLoading: false,
+      trendErr: null,
+      trendLabels: [],
+      trendValues: [],
+      insightLoading: false,
+      insightErr: "",
+      insightResult: null
     };
   },
   computed: {
     funnelEmpty() {
       return this.funnelCounts.every(function (item) { return !item.value; });
+    },
+    periodApplyLabel() {
+      if (this.granularity === "hour") { return "近 24 小时成交"; }
+      if (this.granularity === "day") { return "近 30 天成交"; }
+      if (this.granularity === "month") { return "近 12 个月成交"; }
+      return "近 5 年成交";
+    },
+    isAdmin() {
+      return this.$store && this.$store.getters.role === 2;
     }
   },
   methods: {
@@ -157,6 +228,7 @@ export default {
       this.getDataCount();
       this.loadHouseState();
       this.loadFunnel();
+      this.loadTrend();
     },
     nowText() {
       const d = new Date();
@@ -209,8 +281,6 @@ export default {
       const add = this.dataCount.addResultList || [];
       const total = add.reduce(function (sum, item) { return sum + (Number(item.value) || 0); }, 0);
       this.kpi.houseTotal = total;
-      const counts = this.dataCount.houseRentMonthCountList || [];
-      this.kpi.monthApply = counts.length ? counts[counts.length - 1] : "—";
     },
     /**
      * 空置率：存量 findPage 返回全量行（后端不分页），按 state 统计。
@@ -272,6 +342,48 @@ export default {
         self.funnelErr = err || new Error("报修统计获取失败");
       });
     },
+    /**多粒度趋势 */
+    loadTrend() {
+      this.trendLoading = true;
+      this.trendErr = null;
+      const self = this;
+      v2.statsTrend({
+        metric: this.metric,
+        granularity: this.granularity,
+        range: defaultRange(this.granularity)
+      })
+        .then(function (res) {
+          self.trendLabels = (res && res.labels) || [];
+          self.trendValues = (res && res.values) || [];
+          self.kpi.periodApply = self.trendValues.length
+            ? self.trendValues.reduce(function (a, b) { return a + b; }, 0)
+            : "—";
+          self.$nextTick(self.renderTrend);
+        })
+        .catch(function (err) {
+          self.trendErr = err;
+          self.kpi.periodApply = "—";
+        })
+        .then(function () {
+          self.trendLoading = false;
+        });
+    },
+    /**AI 经营洞察（仅管理员） */
+    runInsight() {
+      if (!this.isAdmin) {
+        this.$message.warning("经营洞察仅管理员可用");
+        return;
+      }
+      this.insightLoading = true;
+      this.insightErr = "";
+      const self = this;
+      v2.dashboardInsight({})
+        .then(function (res) { self.insightResult = res; })
+        .catch(function (err) {
+          self.insightErr = (err && err.message) || "洞察生成失败";
+        })
+        .then(function () { self.insightLoading = false; });
+    },
     /**统一 init/setOption，实例缓存到 this.charts，便于 resize 与销毁 */
     render(id, option) {
       const dom = document.getElementById(id);
@@ -297,8 +409,6 @@ export default {
       this.render("houseAddress", this.categoryOption("房源地址占比", this.dataCount.addResultList));
       this.render("housePrice", this.categoryOption("房源价格占比(元/月/人)", this.dataCount.priceResultList));
       this.render("houseSize", this.categoryOption("房源面积占比", this.dataCount.areaResultList));
-      this.render("tradeTimeColumn", this.barOption("交易量柱状图(最近一年)"));
-      this.render("tradeTimeLine", this.lineOption("交易量折线图(最近一年)"));
     },
     /**占比类数据：保留「名称 + 数量 + 占比」信息，图形由饼图改为柱状图（按需注册范围内） */
     categoryOption(title, list) {
@@ -332,46 +442,51 @@ export default {
         }]
       };
     },
-    barOption(title) {
-      return {
-        title: { text: title, textStyle: this.titleStyle() },
+    metricLabel() {
+      const hit = this.metrics.filter(function (m) { return m.value === this.metric; }.bind(this))[0];
+      return hit ? hit.label : "数量";
+    },
+    renderTrend() {
+      const self = this;
+      const axisData = this.trendLabels.map(function (x) { return formatBucketLabel(x, self.granularity); });
+      const title = this.metricLabel() + "趋势";
+      this.render("trendColumn", {
+        title: { text: title + "（柱状）", textStyle: this.titleStyle() },
         tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
         grid: { left: 40, right: 16, top: 44, bottom: 48 },
         xAxis: {
           type: "category",
-          data: this.dataCount.houseRentMonthList,
-          axisLabel: { color: tokenColor("--text-secondary"), rotate: 30 }
+          data: axisData,
+          axisLabel: { color: tokenColor("--text-secondary"), rotate: this.granularity === "hour" ? 0 : 30 }
         },
-        yAxis: { type: "value", axisLabel: { color: tokenColor("--text-secondary") } },
+        yAxis: { type: "value", minInterval: 1, axisLabel: { color: tokenColor("--text-secondary") } },
         series: [{
-          name: "交易量",
+          name: title,
           type: "bar",
           barMaxWidth: 24,
-          data: this.dataCount.houseRentMonthCountList,
+          data: this.trendValues,
           itemStyle: { color: tokenColor("--brand-primary"), borderRadius: [4, 4, 0, 0] }
         }]
-      };
-    },
-    lineOption(title) {
-      return {
-        title: { text: title, textStyle: this.titleStyle() },
+      });
+      this.render("trendLine", {
+        title: { text: title + "（折线）", textStyle: this.titleStyle() },
         tooltip: { trigger: "axis" },
         grid: { left: 40, right: 16, top: 44, bottom: 48 },
         xAxis: {
           type: "category",
-          data: this.dataCount.houseRentMonthList,
-          axisLabel: { color: tokenColor("--text-secondary"), rotate: 30 }
+          data: axisData,
+          axisLabel: { color: tokenColor("--text-secondary"), rotate: this.granularity === "hour" ? 0 : 30 }
         },
-        yAxis: { type: "value", axisLabel: { color: tokenColor("--text-secondary") } },
+        yAxis: { type: "value", minInterval: 1, axisLabel: { color: tokenColor("--text-secondary") } },
         series: [{
-          name: "交易量",
+          name: title,
           type: "line",
           smooth: true,
-          data: this.dataCount.houseRentMonthCountList,
+          data: this.trendValues,
           itemStyle: { color: tokenColor("--brand-primary") },
           lineStyle: { color: tokenColor("--brand-primary") }
         }]
-      };
+      });
     },
     renderFunnel() {
       if (this.funnelEmpty) { return; }
@@ -403,6 +518,14 @@ export default {
           this.charts[id].resize();
         }
       });
+    }
+  },
+  watch: {
+    granularity: function () {
+      this.loadTrend();
+    },
+    metric: function () {
+      this.loadTrend();
     }
   },
   mounted() {
@@ -493,10 +616,23 @@ export default {
 }
 
 .group-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
   margin-bottom: var(--space-3);
   font-size: var(--font-h2);
   font-weight: 600;
   color: var(--text-primary);
+}
+
+.granularity-switch,
+.metric-select {
+  font-weight: 400;
+}
+
+.metric-select {
+  width: 140px;
 }
 
 .chart-row {
@@ -514,5 +650,77 @@ export default {
 .chart {
   width: 100%;
   height: 252px;
+}
+
+.insight-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.insight-title {
+  font-size: var(--font-h2);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.insight-body {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.insight-muted {
+  font-size: var(--font-caption);
+  color: var(--text-muted);
+}
+
+.insight-error {
+  font-size: var(--font-caption);
+  color: var(--color-danger);
+}
+
+.insight-result {
+  margin-top: var(--space-3);
+}
+
+.insight-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.col-title {
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: var(--space-2);
+}
+
+.insight-item {
+  line-height: 1.7;
+  color: var(--text-secondary);
+  margin-bottom: var(--space-2);
+}
+
+.insight-item .index {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  line-height: 18px;
+  text-align: center;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary);
+  font-size: var(--font-caption);
+}
+
+.notice {
+  margin-top: var(--space-2);
+  font-size: var(--font-caption);
+  color: var(--text-muted);
 }
 </style>

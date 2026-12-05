@@ -1,5 +1,13 @@
 <template>
   <div class="lookHouseApply">
+    <!-- 统一页面头：标题 + 一句话说明（样式在 App.vue 全局 .page-head） -->
+    <div class="page-head">
+      <div>
+        <div class="page-title">看房申请</div>
+        <div class="page-sub">租客预约看房的申请列表，通过或驳回后会通知租客</div>
+      </div>
+    </div>
+
     <el-tabs type="card" @edit="handleTabsEdit" v-model="tableTabsValue">
       <el-tab-pane label="看房申请列表" name="lookHouseApplyList">
         <el-form

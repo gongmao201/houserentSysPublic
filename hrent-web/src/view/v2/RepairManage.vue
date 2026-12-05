@@ -137,6 +137,43 @@
           </el-timeline-item>
         </el-timeline>
         <div v-else class="muted">暂无流转日志</div>
+
+        <!-- AI 融入业务动作：分诊结果在工单详情内生成，不改工单状态 -->
+        <div class="sub-title">AI 智能分诊</div>
+        <div class="ai-inline">
+          <el-button
+            size="mini"
+            icon="el-icon-magic-stick"
+            :loading="aiTriage.loading"
+            @click="runAiTriage"
+          >AI 智能分诊</el-button>
+          <span class="muted">只给分类 / 紧急度 / 建议，不会修改工单状态</span>
+        </div>
+        <AiSuggestionPanel
+          v-if="aiTriage.result || aiTriage.error"
+          class="ai-panel-wrap"
+          title="分诊建议"
+          desc="人工确认后再决定处理方与优先级"
+          :loading="aiTriage.loading"
+          :error="aiTriage.error"
+          :result="aiTriage.result"
+          :adopted="aiTriage.adopted"
+          :degraded="aiTriage.result && aiTriage.result.degraded"
+          @retry="runAiTriage"
+          @adopt="adoptAiTriage"
+          @ignore="aiTriage.result = null"
+        >
+          <template slot="result" slot-scope="s">
+            <div class="ai-triage-tags">
+              <el-tag size="mini" :type="s.result.urgency === 'EMERGENCY' ? 'danger' : 'warning'">{{ s.result.urgency }}</el-tag>
+              <el-tag size="mini">{{ s.result.category }}</el-tag>
+            </div>
+            <p class="ai-triage-vendor"><b>建议处理方：</b>{{ s.result.vendor }}</p>
+            <ul class="ai-triage-tips">
+              <li v-for="tip in (s.result.safetyTips || [])" :key="tip">{{ tip }}</li>
+            </ul>
+          </template>
+        </AiSuggestionPanel>
       </div>
 
       <!-- el-drawer 没有 footer 插槽：动作条放在默认插槽内 sticky 贴底 -->
@@ -219,6 +256,7 @@ import { v2 } from '../../network/v2';
 import { onErr, enumLabel, fetchList } from './common';
 import { base } from '../../config';
 import ListState from '../../components/ListState';
+import AiSuggestionPanel from '../../components/AiSuggestionPanel';
 import {
   REPAIR_STATUSES,
   REPAIR_TYPES,
@@ -231,7 +269,7 @@ const TAB_ALL = 'ALL';
 
 export default {
   name: 'RepairManage',
-  components: { ListState },
+  components: { ListState, AiSuggestionPanel },
   data() {
     return {
       loading: false,
@@ -254,7 +292,9 @@ export default {
       createVisible: false,
       houseOptions: [],
       houseLoading: false,
-      form: { houseId: '', leaseId: '', type: 'WATER', description: '', images: [] }
+      form: { houseId: '', leaseId: '', type: 'WATER', description: '', images: [] },
+      //AI 智能分诊：工单详情内触发，只给建议
+      aiTriage: { loading: false, error: '', result: null, adopted: false }
     };
   },
   computed: {
@@ -349,6 +389,33 @@ export default {
       }.bind(this)).then(function () {
         this.detailLoading = false;
       }.bind(this));
+    },
+    /**AI 智能分诊：只返回分类/紧急度/处理方建议，不修改工单 */
+    runAiTriage() {
+      if (!this.detail || !this.detail.id) {
+        this.$message.warning('请先打开工单详情');
+        return;
+      }
+      this.aiTriage.loading = true;
+      this.aiTriage.error = '';
+      this.aiTriage.adopted = false;
+      const self = this;
+      v2.repairTriage({ repairId: this.detail.id, description: this.detail.description || '' })
+        .then(function (res) { self.aiTriage.result = res; })
+        .catch(function (err) {
+          self.aiTriage.result = null;
+          self.aiTriage.error = (err && err.message) || 'AI 分诊失败';
+        })
+        .then(function () { self.aiTriage.loading = false; });
+    },
+    /**人工确认分诊：仅提示采纳，不会自动流转工单状态 */
+    adoptAiTriage(result) {
+      if (!result) {
+        this.$message.warning('AI 结果为空，无法采纳');
+        return;
+      }
+      this.aiTriage.adopted = true;
+      this.$message.success('已确认分诊建议，请手动执行对应操作');
     },
     openCreate() {
       this.form = { houseId: '', leaseId: '', type: 'WATER', description: '', images: [] };
@@ -608,6 +675,32 @@ export default {
 .muted {
   font-size: var(--font-caption);
   color: var(--text-muted);
+}
+/* AI 智能分诊 */
+.ai-inline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.ai-panel-wrap {
+  margin-top: var(--space-3);
+}
+.ai-triage-tags {
+  margin-bottom: var(--space-2);
+}
+.ai-triage-tags .el-tag {
+  margin-right: var(--space-1);
+}
+.ai-triage-vendor {
+  margin: var(--space-2) 0;
+  color: var(--text-secondary);
+}
+.ai-triage-tips {
+  margin: var(--space-2) 0;
+  padding-left: 20px;
+  color: var(--text-secondary);
+  line-height: 1.8;
 }
 .thumb {
   width: 80px;

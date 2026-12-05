@@ -391,6 +391,39 @@
               v-model="houseEdit.describe"
               placeholder="例如：南向两居室，近地铁 3 号线，家电齐全，可随时看房"
             ></el-input>
+            <!-- AI 融入业务动作：描述框旁一键生成，生成结果需人工采纳后才写入 -->
+            <div class="ai-inline">
+              <el-button
+                size="mini"
+                icon="el-icon-magic-stick"
+                :loading="aiCopy.loading"
+                :disabled="!houseEdit.id"
+                @click="runAiCopy"
+              >AI 生成描述</el-button>
+              <span v-if="!houseEdit.id" class="ai-inline__hint">保存过的房源才能用 AI 生成（需先有房源编号）</span>
+            </div>
+            <AiSuggestionPanel
+              v-if="aiCopy.result || aiCopy.error"
+              class="ai-inline-panel"
+              title="AI 房源文案"
+              desc="仅生成建议，采纳后写入描述框，仍可继续修改"
+              :loading="aiCopy.loading"
+              :error="aiCopy.error"
+              :result="aiCopy.result"
+              :adopted="aiCopy.adopted"
+              :degraded="aiCopy.result && aiCopy.result.degraded"
+              @retry="runAiCopy"
+              @adopt="adoptAiCopy"
+              @ignore="aiCopy.result = null"
+            >
+              <template slot="result" slot-scope="s">
+                <p class="ai-copy-title">{{ s.result.title }}</p>
+                <p class="ai-copy-text">{{ s.result.description }}</p>
+                <div class="ai-copy-points">
+                  <el-tag v-for="p in (s.result.sellingPoints || [])" :key="p" size="mini" class="ai-copy-point">{{ p }}</el-tag>
+                </div>
+              </template>
+            </AiSuggestionPanel>
           </el-form-item>
         </div>
       </el-form>
@@ -473,6 +506,7 @@ import { v2 } from "../../network/v2";
 import { applyLocalPage } from "../../utils/page";
 import ListState from "../../components/ListState";
 import RatingBadge from "../../components/RatingBadge";
+import AiSuggestionPanel from "../../components/AiSuggestionPanel";
 // 详情抽屉含雷达图（ECharts），单独分包，不进首屏
 const HouseDetailDrawer = resolve => {
   require.ensure(["../../components/HouseDetailDrawer"], () => {
@@ -553,7 +587,7 @@ function areaName(options, value) {
 
 export default {
   name: "HouseManage",
-  components: { ListState, RatingBadge, HouseDetailDrawer },
+  components: { ListState, RatingBadge, HouseDetailDrawer, AiSuggestionPanel },
   data() {
     return {
       // [P2-03] 批量评分快照：houseId -> {displayScore, reviewCount, isNew}
@@ -583,6 +617,8 @@ export default {
       houseDialogVisible: false,
       saving: false,
       houseEdit: emptyHouse(),
+      //AI 房源文案：业务动作内嵌生成，结果需人工采纳才写入描述框
+      aiCopy: { loading: false, error: "", result: null, adopted: false },
       rules: {
         province: [{ required: true, message: "请选择省份", trigger: "change" }],
         city: [{ required: true, message: "请选择城市", trigger: "change" }],
@@ -775,7 +811,43 @@ export default {
       this.houseEdit = emptyHouse();
       this.cityOptions = [];
       this.countyOptions = [];
+      this.resetAiCopy();
       this.houseDialogVisible = true;
+    },
+    /**AI 房源文案：调用 /ai/listing/copy，只返回建议，不写房源 */
+    runAiCopy() {
+      if (!this.houseEdit.id) {
+        this.$message.warning("请先保存房源，AI 需要房源编号");
+        return;
+      }
+      this.aiCopy.loading = true;
+      this.aiCopy.error = "";
+      this.aiCopy.adopted = false;
+      const self = this;
+      v2.listingCopy({ houseId: this.houseEdit.id, tone: "亲和" })
+        .then(function (res) {
+          self.aiCopy.result = res;
+        })
+        .catch(function (err) {
+          self.aiCopy.result = null;
+          self.aiCopy.error = (err && err.message) || "AI 文案生成失败";
+        })
+        .then(function () {
+          self.aiCopy.loading = false;
+        });
+    },
+    /**人工采纳：把 AI 描述写入表单，仍可继续手改 */
+    adoptAiCopy(result) {
+      if (!result || !result.description) {
+        this.$message.warning("AI 结果为空，无法采纳");
+        return;
+      }
+      this.houseEdit.describe = String(result.description).slice(0, 300);
+      this.aiCopy.adopted = true;
+      this.$message.success("已写入描述框，可继续修改后保存");
+    },
+    resetAiCopy() {
+      this.aiCopy = { loading: false, error: "", result: null, adopted: false };
     },
     edit(row) {
       this.houseEdit = {
@@ -804,6 +876,7 @@ export default {
         tagIds: (row.tagList || []).map(tag => tag.id)
       };
       this.syncAreaOptions();
+      this.resetAiCopy();
       this.houseDialogVisible = true;
     },
     cancelEdit() {
@@ -811,6 +884,7 @@ export default {
     },
     resetHouseDialog() {
       this.saving = false;
+      this.resetAiCopy();
       if (this.$refs.houseEdit) {
         this.$refs.houseEdit.clearValidate();
       }
@@ -1872,6 +1946,45 @@ export default {
 }
 .pic-tip i {
   margin-right: 3px;
+}
+
+/* 描述框旁的 AI 入口与结果面板 */
+.ai-inline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.ai-inline__hint {
+  font-size: var(--font-caption);
+  color: var(--text-muted);
+}
+
+.ai-inline-panel {
+  margin-top: var(--space-3);
+}
+
+.ai-copy-title {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ai-copy-text {
+  margin: var(--space-2) 0;
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+
+.ai-copy-points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.ai-copy-point {
+  margin-right: var(--space-1);
 }
 </style>
 

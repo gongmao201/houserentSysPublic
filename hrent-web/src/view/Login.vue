@@ -385,7 +385,7 @@ export default {
                 localStorage.removeItem("loginData");
                 this.saveRememberedLogin(this.loginForm.username);
                 this.$router.push({
-                  path:'showData',
+                  path:'workbench',
                 })
                 //访问后台，获取登录用户信息
                 this.$network.getLoginData().then(res=>{

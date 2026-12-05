@@ -1,5 +1,13 @@
 <template>
   <div class="houseRenting">
+    <!-- 统一页面头：标题 + 一句话说明（样式在 App.vue 全局 .page-head） -->
+    <div class="page-head">
+      <div>
+        <div class="page-title">在租列表</div>
+        <div class="page-sub">当前所有生效中的租约，可按房源编号筛选；合同可在行内直接打开</div>
+      </div>
+    </div>
+
     <el-form :inline="true" :model="searchRenting" class="searchRenting" size="small">
       <el-form-item label="房源编号">
         <el-input v-model="searchRenting.houseId" clearable placeholder="请输入房源编号"></el-input>

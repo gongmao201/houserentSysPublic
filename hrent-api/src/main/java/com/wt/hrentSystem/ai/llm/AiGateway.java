@@ -117,6 +117,17 @@ public class AiGateway {
         if (request == null) {
             return LlmResult.fail("rule", "EMPTY_REQUEST");
         }
+        // AI 配置中心的总开关：关闭后不再调用模型，直接走规则降级
+        if (runtimeSettings != null && !runtimeSettings.isEnabled()) {
+            LlmResult disabled = LlmResult.fail("rule", "AI_DISABLED");
+            record(request, disabled, "FALLBACK", "AI_DISABLED");
+            return disabled;
+        }
+        // 运行时参数覆盖（temperature / max_tokens / 思考模式），未配置时沿用任务默认值
+        if (runtimeSettings != null) {
+            request = request.withOverrides(runtimeSettings.temperatureOverride(),
+                    runtimeSettings.maxTokensOverride(), runtimeSettings.thinkingMode());
+        }
         String cached = cache == null || !request.isCacheable() ? null
                 : cache.get(request.getTask(), request.getSystemPrompt(), request.getUserPrompt());
         if (cached != null) {

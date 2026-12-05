@@ -144,15 +144,42 @@ public class OpenAiCompatibleClient implements LlmClient {
         if (request.isJsonMode()) {
             body.put("response_format", singleton("type", "json_object"));
         }
-        // 只对 DeepSeek 发送 thinking；本地 Ollama 不识别该字段
-        if (thinkingDisabled && "deepseek".equals(name)) {
-            body.put("thinking", singleton("type", "disabled"));
+        // 思考模式：请求级开关优先（AI 配置中心可实时切换），否则沿用客户端构造时的默认
+        String thinkingType = resolveThinkingType(request.getThinkingMode());
+        if (thinkingType != null) {
+            if ("deepseek".equals(name)) {
+                body.put("thinking", singleton("type", thinkingType));
+            } else {
+                log.warn("provider={} 不支持 thinking 参数，已忽略思考模式设置 {}", name, thinkingType);
+            }
         }
         List<Map<String, String>> messages = new ArrayList<>();
         messages.add(message("system", request.getSystemPrompt()));
         messages.add(message("user", request.getUserPrompt()));
         body.put("messages", messages);
         return objectMapper.writeValueAsString(body);
+    }
+
+    /**
+     * 解析最终要下发的 thinking.type。
+     *
+     * off  → disabled（明确关闭，省钱省时）
+     * on   → enabled （明确开启，模型会先输出推理过程）
+     * auto → 不发该字段，交给服务端默认；若客户端构造时已声明关闭思考，
+     *        仍按 disabled 下发（保持原有成本红线的默认行为）。
+     */
+    private String resolveThinkingType(String mode) {
+        if (mode == null || mode.isEmpty()) {
+            return thinkingDisabled ? "disabled" : null;
+        }
+        if ("off".equalsIgnoreCase(mode)) {
+            return "disabled";
+        }
+        if ("on".equalsIgnoreCase(mode)) {
+            return "enabled";
+        }
+        // auto：字段缺省，服务端自行决定
+        return null;
     }
 
     private Map<String, Object> singleton(String key, Object value) {

@@ -1,7 +1,7 @@
 <template>
   <el-container class="app-shell">
     <el-header>
-      <Header v-on:showPersonInfo="showPersonInfo" ref="header" v-on:showMessage="showMessage"></Header>
+      <Header v-on:showPersonInfo="showPersonInfo" ref="header"></Header>
     </el-header>
     <el-container>
       <el-aside :width="asideWidth">
@@ -70,61 +70,10 @@
             </div>
           </div>
         </el-dialog>
-        <el-dialog title="消息列表" :visible.sync="messageListVisible" width="50%" :close-on-click-modal="false" @close="dialogClose">
-          <el-dialog
-            width="30%"
-            title="消息详情"
-            :visible.sync="innerVisible"
-            append-to-body
-            :close-on-click-modal="false">
-            <div class="title">{{viewMessage.title}}</div>
-            <div class="text">{{viewMessage.text}}</div>
-            <div class="time">{{viewMessage.createDate}}</div>
-          </el-dialog>
-          <div class="messageList">
-            <el-tabs type="border-card"  tab-position="left" @tab-click="changeTab">
-              <el-tab-pane label="未读">
-                <div class="allMessage">
-                  <div class="everyMessage" v-for="item in messageList" :key="item.id" @click="messageDetail(item)">
-                    <div class="out">
-                      <el-row>
-                        <el-col :span="12"><div class="messageTitle">{{item.title}}</div></el-col>
-                        <el-col :span="12"><div class="messageTime">{{item.createDate}}</div></el-col>
-                      </el-row>
-                    </div>
-                    <div class="messageText">{{item.text}}</div>
-                    <el-divider></el-divider>
-                  </div>
-                </div>
-              </el-tab-pane>
-              <el-tab-pane label="已读">
-                <div class="allMessage">
-                  <div class="everyMessage" v-for="item in messageList" :key="item.id" @click="messageDetail(item)">
-                    <div class="out">
-                      <el-row>
-                        <el-col :span="12"><div class="messageTitle">{{item.title}}</div></el-col>
-                        <el-col :span="12"><div class="messageTime">{{item.createDate}}</div></el-col>
-                      </el-row>
-                    </div>
-                    <div class="messageText">{{item.text}}</div>
-                    <el-divider></el-divider>
-                  </div>
-                </div>
-              </el-tab-pane>
-            </el-tabs>
-            <el-pagination
-              class="messagePage"
-              @size-change="sizeChange"
-              @current-change="currentChange"
-              background
-              layout="total,sizes,prev, pager, next"
-              :page-sizes="[10, 20, 30, 40]"
-              :page-size="messagePage.pageSize"
-              :current-page="messagePage.pageNo"
-              :total="messagePage.count">
-            </el-pagination>
-          </div>
-        </el-dialog>
+        <!--
+          消息弹窗已移除：消息升级为独立页面 /messageCenter，
+          顶栏铃铛与侧边栏都会跳过去，那里才有趋势与分类统计。
+        -->
       </el-main>
     </el-container>
   </el-container>
@@ -142,19 +91,6 @@ export default {
   data(){
     return{
       sidebarCollapsed: false,
-      viewMessage:{},
-      innerVisible:false,
-      messageList:[],
-      messagePage:{
-        pageNo:1,
-        pageSize:10,
-        count:0
-      },
-      currentTab:'未读',
-      messageListVisible:false,
-      //消息接口同样不返回 count 也不分页（后端 findPersonalMessagePage 无 LIMIT/count），
-      //这里保留当前 tab 的全量消息做本地分页
-      allMessages: [],
       picLocal:base.picLocal,
       formLabelWidth:"120",
       uploadHead:base.baseUrl+'/user/uploadHead',
@@ -216,90 +152,6 @@ export default {
     applyLayout(){
       const width = window.innerWidth || document.documentElement.clientWidth || 1280;
       this.sidebarCollapsed = width <= 1024;
-    },
-    messageDetail(item){
-      this.innerVisible = true;
-      this.viewMessage = item;
-      if(this.currentTab=='未读'){
-        //将这条消息的状态变为已读
-        let params = {
-          id:item.id,
-          state:1
-        }
-        this.$network.changeMessage(params).then(res=>{
-          if(res.data.code=='200'){
-            //已读后从未读列表移除，并刷新顶部未读数
-            this.allMessages = (this.allMessages || []).filter(m => m.id !== item.id);
-            this.applyMessagePage();
-            this.$refs.header.getMessageCount();
-          }
-        }).catch(err=>{
-          console.log(err)
-        })
-      }
-    },
-    sizeChange(val){
-      this.messagePage.pageSize = val;
-      this.messagePage.pageNo = 1;
-      this.applyMessagePage();
-    },
-    currentChange(val){
-      this.messagePage.pageNo = val;
-      this.applyMessagePage();
-    },
-    /**本地分页：后端消息接口不分页且 count 恒 0，这里按 pageNo/pageSize 切片 */
-    applyMessagePage(){
-      const all = this.allMessages || [];
-      const size = this.messagePage.pageSize > 0 ? this.messagePage.pageSize : 10;
-      const maxPage = Math.max(1, Math.ceil(all.length / size));
-      if(this.messagePage.pageNo > maxPage){
-        this.messagePage.pageNo = maxPage;
-      }
-      const start = (this.messagePage.pageNo - 1) * size;
-      this.messageList = all.slice(start, start + size);
-      this.messagePage.count = all.length;
-    },
-    dialogClose(){
-      this.$refs.header.getMessageCount()
-    },
-    prevClick(){
-
-    },
-    nextClick(){
-
-    },
-    changeTab(tab){
-      this.currentTab = tab.label;
-      this.messagePage.pageNo=1;
-      this.messagePage.pageSize=10;
-      this.showMessage()
-    },
-    showMessage(){
-      //向后端发送接口，查询信息
-      this.messageListVisible = true;
-      let params = {}
-      if(this.currentTab=='未读'){
-        params = {
-          state:0,
-          pageNo:1,
-          //后端不认分页参数，一次取回全部后本地切页
-          pageSize:1000
-        }
-      }else{
-        params = {
-          state:1,
-          pageNo:1,
-          pageSize:1000
-        }
-      }
-      //想后端发送请求查询消息
-      this.$network.findMessage(params).then(res=>{
-        this.allMessages = (res.data.data && res.data.data.list) || [];
-        this.applyMessagePage();
-      }).catch(err=>{
-        console.log(err)
-      })
-
     },
     showPersonInfo(id){
       if(!id){
@@ -509,6 +361,7 @@ export default {
 .messageList{
   height: 550px;
 }
+
 
 .messageTitle{
   font-size: var(--font-h2);

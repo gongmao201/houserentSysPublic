@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wt.hrentSystem.api.dao.StatsMapper">
+
+    <!--
+      时间粒度 → DATE_FORMAT 模板的唯一映射点。
+      granularity 只允许 hour/day/month/year（Service 层做白名单校验），
+      这里用 <choose> 落到固定模板，杜绝任何前端字符串进 SQL。
+    -->
+    <sql id="applyRentBucket">
+        <choose>
+            <when test="granularity == 'hour'">DATE_FORMAT(a.create_time, '%Y-%m-%d %H:00')</when>
+            <when test="granularity == 'day'">DATE_FORMAT(a.create_time, '%Y-%m-%d')</when>
+            <when test="granularity == 'month'">DATE_FORMAT(a.create_time, '%Y-%m')</when>
+            <otherwise>DATE_FORMAT(a.create_time, '%Y')</otherwise>
+        </choose>
+    </sql>
+
+    <sql id="messageBucket">
+        <choose>
+            <when test="granularity == 'hour'">DATE_FORMAT(m.create_time, '%Y-%m-%d %H:00')</when>
+            <when test="granularity == 'day'">DATE_FORMAT(m.create_time, '%Y-%m-%d')</when>
+            <when test="granularity == 'month'">DATE_FORMAT(m.create_time, '%Y-%m')</when>
+            <otherwise>DATE_FORMAT(m.create_time, '%Y')</otherwise>
+        </choose>
+    </sql>
+
+    <sql id="repairBucket">
+        <choose>
+            <when test="granularity == 'hour'">DATE_FORMAT(r.create_time, '%Y-%m-%d %H:00')</when>
+            <when test="granularity == 'day'">DATE_FORMAT(r.create_time, '%Y-%m-%d')</when>
+            <when test="granularity == 'month'">DATE_FORMAT(r.create_time, '%Y-%m')</when>
+            <otherwise>DATE_FORMAT(r.create_time, '%Y')</otherwise>
+        </choose>
+    </sql>
+
+    <!-- ==================== 租房申请（成交） ==================== -->
+    <select id="countApplyRentByTime" resultType="map">
+        SELECT <include refid="applyRentBucket"/> AS bucket, COUNT(1) AS total
+        FROM hrent_apply_rent a
+        LEFT JOIN hrent_house_resource h ON h.id = a.house_id AND h.del_flag = 0
+        WHERE a.del_flag = 0
+          AND a.create_time &gt;= #{from}
+          AND a.create_time &lt;= #{to}
+        <choose>
+            <when test="isAdmin">
+                <!-- 管理员：全量 -->
+            </when>
+            <when test="role == 0">
+                AND a.apply_user_id = #{userId}
+            </when>
+            <otherwise>
+                AND h.create_by = #{userId}
+            </otherwise>
+        </choose>
+        GROUP BY bucket
+        ORDER BY bucket
+    </select>
+
+    <!-- ==================== 消息 ==================== -->
+    <select id="countMessageByTime" resultType="map">
+        SELECT <include refid="messageBucket"/> AS bucket, COUNT(1) AS total
+        FROM sys_message m
+        WHERE m.del_flag = 0
+          AND m.receiver_id = #{userId}
+          AND m.create_time &gt;= #{from}
+          AND m.create_time &lt;= #{to}
+        GROUP BY bucket
+        ORDER BY bucket
+    </select>
+
+    <!-- 消息分类：message_name 为空统一归到 OTHER，避免出现空标签 -->
+    <select id="countMessageByCategory" resultType="map">
+        SELECT COALESCE(NULLIF(m.message_name, ''), 'OTHER') AS category, COUNT(1) AS total
+        FROM sys_message m
+        WHERE m.del_flag = 0
+          AND m.receiver_id = #{userId}
+        GROUP BY category
+        ORDER BY total DESC
+    </select>
+
+    <!-- ==================== 报修工单 ==================== -->
+    <select id="countRepairByTime" resultType="map">
+        SELECT <include refid="repairBucket"/> AS bucket, COUNT(1) AS total
+        FROM repair_order r
+        WHERE r.del_flag = 0
+          AND r.create_time &gt;= #{from}
+          AND r.create_time &lt;= #{to}
+        <if test="!isAdmin">
+            AND (r.tenant_id = #{userId} OR r.landlord_id = #{userId})
+        </if>
+        GROUP BY bucket
+        ORDER BY bucket
+    </select>
+
+    <!-- ==================== 工作台待办计数 ==================== -->
+    <!--
+      待办口径按角色区分，避免把「租客要交钱」和「房东要核销」混成一个数：
+        租客(0)：自己提交且仍在审核中的申请 / 自己未结清的账单
+        房东(1)：自己房源下待审核的申请 / 自己房源下待核销的账单
+        管理员(2)：全量待审核申请 / 全量待核销账单
+    -->
+    <select id="countPendingRentApply" resultType="int">
+        SELECT COUNT(1)
+        FROM hrent_apply_rent a
+        LEFT JOIN hrent_house_resource h ON h.id = a.house_id AND h.del_flag = 0
+        WHERE a.del_flag = 0
+          AND a.state = 0
+        <choose>
+            <when test="isAdmin">
+                <!-- 管理员：全量 -->
+            </when>
+            <when test="role == 0">
+                AND a.apply_user_id = #{userId}
+            </when>
+            <otherwise>
+                AND h.create_by = #{userId}
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="countPendingBill" resultType="int">
+        SELECT COUNT(1)
+        FROM hrent_rent r
+        LEFT JOIN hrent_house_renting g ON g.id = r.renting_id
+        LEFT JOIN hrent_house_resource h ON h.id = g.house_id
+        WHERE r.del_flag = 0
+        <choose>
+            <when test="isAdmin">
+                AND r.bill_status = 'MARKED'
+            </when>
+            <when test="role == 0">
+                AND r.tenant_id = #{userId}
+                AND r.bill_status IN ('UNPAID', 'OVERDUE')
+            </when>
+            <otherwise>
+                AND h.create_by = #{userId}
+                AND r.bill_status = 'MARKED'
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="countOpenRepair" resultType="int">
+        SELECT COUNT(1)
+        FROM repair_order r
+        WHERE r.del_flag = 0
+          AND r.status NOT IN ('ACCEPTED_BY_TENANT', 'CANCELLED')
+        <if test="!isAdmin">
+            AND (r.tenant_id = #{userId} OR r.landlord_id = #{userId})
+        </if>
+    </select>
+
+    <select id="countUnreadMessage" resultType="int">
+        SELECT COUNT(1)
+        FROM sys_message m
+        WHERE m.del_flag = 0
+          AND m.receiver_id = #{userId}
+          AND m.state = 0
+    </select>
+
+</mapper>

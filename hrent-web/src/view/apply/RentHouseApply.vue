@@ -1,5 +1,13 @@
 <template>
   <div class="rentApply">
+    <!-- 统一页面头：标题 + 一句话说明（样式在 App.vue 全局 .page-head） -->
+    <div class="page-head">
+      <div>
+        <div class="page-title">租房申请</div>
+        <div class="page-sub">租客提交的租房申请，通过时押金由系统按房源自动计算</div>
+      </div>
+    </div>
+
     <el-tabs type="card" @edit="handleTabsEdit" v-model="tableTabsValue">
       <el-tab-pane label="租房申请列表" name="rentApplyList">
         <!--查询表单-->

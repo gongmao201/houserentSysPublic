@@ -1,6 +1,8 @@
 import Vue from 'vue'
 import Router from 'vue-router'
 import Init from "../view/Init";
+import Workbench from "../view/Workbench";
+import MessageCenter from "../view/MessageCenter";
 import HouseManage from "../view/house/HouseManage";
 import HouseRenting from "../view/house/HouseRenting";
 import RentRecord from "../view/house/RentRecord";
@@ -20,7 +22,7 @@ const RatingManage = resolve => {
 import RepairManage from "../view/v2/RepairManage";
 import BillManage from "../view/v2/BillManage";
 import AiRecommend from "../view/v2/AiRecommend";
-import AiWorkbench from "../view/v2/AiWorkbench";
+import AiSettings from "../view/v2/AiSettings";
 import FundManage from "../view/v2/FundManage";
 import LeaseManage from "../view/v2/LeaseManage";
 import PicManage from "../view/PicManage";
@@ -50,6 +52,18 @@ const router = new Router({
       name: 'init',
       component: Init,
       children:[
+        {
+          // 工作台（首页）：待我处理 + 常用操作 + 消息趋势
+          path: '/workbench',
+          name: 'workbench',
+          component: Workbench
+        },
+        {
+          // 消息中心：独立页面，取代原来的铃铛弹窗
+          path: '/messageCenter',
+          name: 'messageCenter',
+          component: MessageCenter
+        },
         {
           path: '/houseManage',
           name: 'houseManage',
@@ -125,9 +139,17 @@ const router = new Router({
           component: AiRecommend
         },
         {
+          // AI 配置中心（仅管理员）：连接配置 + 控制参数 + 用量数据
+          path: '/aiSettings',
+          name: 'aiSettings',
+          meta: { roles: [2] },
+          component: AiSettings
+        },
+        {
+          // 旧路径兼容：AI 演示页已下线，指向 AI 配置中心
           path: '/aiWorkbench',
           name: 'aiWorkbench',
-          component: AiWorkbench
+          redirect: '/aiSettings'
         },
         {
           path: '/fundManage',
@@ -177,7 +199,7 @@ router.beforeEach((to, from, next) => {
     }
     if (role === null || need.indexOf(role) < 0) {
       Message.warning('当前账号无权访问该功能');
-      next({ path: '/showData' });
+      next({ path: '/workbench' });
       return;
     }
   }

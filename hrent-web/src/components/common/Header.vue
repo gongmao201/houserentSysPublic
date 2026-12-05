@@ -136,9 +136,15 @@ export default {
       this.personInfoVisible = !this.personInfoVisible;
       this.$emit("showPersonInfo", this.userId);
     },
+    /**
+     * 消息入口：跳转到独立的消息中心页面。
+     * 原来这里弹的是 Init.vue 里的弹窗列表，消息一多就没法看趋势和分类，
+     * 现在统一到 /messageCenter（工作台与侧边栏也能进）。
+     */
     showMessage() {
-      this.messageListVisible = !this.messageListVisible;
-      this.$emit("showMessage");
+      if (this.$route && this.$route.path !== "/messageCenter") {
+        this.$router.push("/messageCenter");
+      }
     },
     /**头像地址：null/空 回落到系统默认头像（base.picLocal 已含 /hrent/images 前缀） */
     headSrc(headUrl) {

@@ -94,12 +94,14 @@
             <template slot-scope="scope"><el-tag :type="tagType(scope.row.billStatus)">{{ statusLabel(scope.row.billStatus) }}</el-tag></template>
           </el-table-column>
           <el-table-column prop="payableDate" label="应缴日" width="120"></el-table-column>
-          <el-table-column label="操作" width="286">
+          <el-table-column label="操作" width="340">
             <template slot-scope="scope">
               <el-button size="mini" @click="openDetail(scope.row.id)">明细</el-button>
               <el-button size="mini" v-if="canAddItem(scope.row)" @click="openItem(scope.row)">追加明细</el-button>
               <el-button size="mini" type="warning" v-if="canMark(scope.row)" @click="openMark(scope.row)">标记已缴</el-button>
               <el-button size="mini" type="success" v-if="canConfirm(scope.row)" @click="confirm(scope.row.id)">确认到账</el-button>
+              <!-- AI 融入业务动作：催缴话术生成在账单行上，不再另开演示页 -->
+              <el-button size="mini" icon="el-icon-magic-stick" @click="openAiScript(scope.row)">AI 催缴话术</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -227,6 +229,42 @@
       </el-form>
       <div slot="footer"><el-button @click="markVisible = false">取消</el-button><el-button type="primary" :loading="marking" @click="markPaid">提交</el-button></div>
     </el-dialog>
+
+    <!-- AI 催缴话术：账单行内触发的建议弹窗，只生成话术不发送 -->
+    <el-dialog title="AI 催缴话术" :visible.sync="aiScriptVisible" width="560px" :close-on-click-modal="false">
+      <p class="ai-script-tip">
+        账期 {{ aiScript.bill ? aiScript.bill.period : '—' }}，
+        应收 ¥ {{ aiScript.bill ? fen2yuan(aiScript.bill.amountFen) : '0.00' }}
+      </p>
+      <AiSuggestionPanel
+        title="催缴话术建议"
+        desc="只生成话术，不会自动发送；采纳后复制给租客"
+        :loading="aiScript.loading"
+        :error="aiScript.error"
+        :result="aiScript.result"
+        :adopted="aiScript.adopted"
+        :degraded="aiScript.result && aiScript.result.degraded"
+        fallback-hint="账单已结清或 AI 服务不可用，请手动联系租客"
+        @retry="runAiScript"
+        @adopt="adoptAiScript"
+        @ignore="aiScript.result = null"
+      >
+        <template slot="result" slot-scope="s">
+          <div v-for="item in (s.result.scripts || [])" :key="item.tone" class="ai-script-item">
+            <div class="ai-script-tone">{{ item.tone }}</div>
+            <div class="ai-script-text">{{ item.text }}</div>
+          </div>
+        </template>
+      </AiSuggestionPanel>
+      <div slot="footer">
+        <el-button @click="aiScriptVisible = false">关闭</el-button>
+        <el-button
+          type="primary"
+          :disabled="!aiScript.adopted"
+          @click="copyAiScript"
+        >复制已采纳话术</el-button>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -235,11 +273,12 @@ import { v2, fen2yuan, yuan2fen } from '../../network/v2';
 import { onErr, enumLabel, fetchList } from './common';
 import { base } from '../../config';
 import ListState from '../../components/ListState';
+import AiSuggestionPanel from '../../components/AiSuggestionPanel';
 import { BILL_STATUSES, BILL_ITEM_TYPES, BILL_ITEM_TYPES_ALL, BILL_CHANNELS } from '../../constants/enums';
 
 export default {
   name: 'BillManage',
-  components: { ListState },
+  components: { ListState, AiSuggestionPanel },
   data() {
     return {
       loading: false,
@@ -267,7 +306,10 @@ export default {
       itemVisible: false, itemForm: { id: '', itemType: 'WATER', yuan: '', remark: '' },
       schedulerVisible: false, schedulerResult: null,
       schedulerForm: { period: '', overdueLimit: 200 },
-      markVisible: false, markForm: { id: '', yuan: '', channel: 'offline_wechat', voucherPic: '' }
+      markVisible: false, markForm: { id: '', yuan: '', channel: 'offline_wechat', voucherPic: '' },
+      //AI 催缴话术：账单行内触发，只生成建议
+      aiScriptVisible: false,
+      aiScript: { bill: null, loading: false, error: '', result: null, adopted: false }
     };
   },
   computed: {
@@ -388,6 +430,50 @@ export default {
     },
     openDetail(id) {
       v2.billDetail(id).then(function (res) { this.detail = res; this.detailVisible = true; }.bind(this)).catch(this.onError);
+    },
+    /**AI 催缴话术：打开弹窗并立即生成（后端会拒绝已结清账单） */
+    openAiScript(row) {
+      this.aiScript = { bill: row, loading: false, error: '', result: null, adopted: false };
+      this.aiScriptVisible = true;
+      this.runAiScript();
+    },
+    runAiScript() {
+      if (!this.aiScript.bill) { return; }
+      this.aiScript.loading = true;
+      this.aiScript.error = '';
+      this.aiScript.adopted = false;
+      const self = this;
+      v2.collectionScript({ billId: this.aiScript.bill.id })
+        .then(function (res) { self.aiScript.result = res; })
+        .catch(function (err) {
+          self.aiScript.result = null;
+          self.aiScript.error = (err && err.message) || 'AI 话术生成失败';
+        })
+        .then(function () { self.aiScript.loading = false; });
+    },
+    /**人工采纳：确认话术已采用，才允许复制 */
+    adoptAiScript(result) {
+      if (!result || !(result.scripts || []).length) {
+        this.$message.warning('AI 结果为空，无法采纳');
+        return;
+      }
+      this.aiScript.adopted = true;
+      this.$message.success('已确认采用，可复制话术联系租客');
+    },
+    copyAiScript() {
+      const scripts = (this.aiScript.result && this.aiScript.result.scripts) || [];
+      const text = scripts.map(function (s) { return '【' + s.tone + '】' + s.text; }).join('\n\n');
+      if (!text) {
+        this.$message.warning('暂无可复制的话术');
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          this.$message.success('话术已复制');
+        }.bind(this));
+        return;
+      }
+      this.$message.info('当前浏览器不支持自动复制，请手动选择文本');
     },
     openGenerate() {
       this.genForm = { rentingId: '', period: '' };
@@ -577,6 +663,25 @@ export default {
 }
 .list-card {
   border-color: var(--border-light);
+}
+/* AI 催缴话术弹窗 */
+.ai-script-tip {
+  font-size: var(--font-caption);
+  color: var(--text-muted);
+  margin-bottom: var(--space-3);
+}
+.ai-script-item {
+  padding: var(--space-2) 0;
+  border-bottom: 1px dashed var(--border-light);
+}
+.ai-script-tone {
+  font-size: var(--font-caption);
+  color: var(--brand-primary);
+  margin-bottom: 4px;
+}
+.ai-script-text {
+  line-height: 1.7;
+  color: var(--text-secondary);
 }
 .filter-bar {
   margin-bottom: var(--space-2);

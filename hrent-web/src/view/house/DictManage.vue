@@ -1,5 +1,13 @@
 <template>
   <div class="dictManage">
+    <!-- 统一页面头：标题 + 一句话说明（样式在 App.vue 全局 .page-head） -->
+    <div class="page-head">
+      <div>
+        <div class="page-title">字典管理</div>
+        <div class="page-sub">维护房源类型、标签等下拉选项的取值</div>
+      </div>
+    </div>
+
     <el-tabs type="card" @edit="handleTabsEdit" v-model="tableTabsValue">
       <el-tab-pane label="字典列表" name="dictList">
         <el-form :inline="true" :model="searchDict" class="searchDict" size="small">

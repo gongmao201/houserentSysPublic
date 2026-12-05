@@ -1,0 +1,122 @@
+/**
+ * 全站动效规范（唯一出口）。
+ *
+ * 原则：
+ *   1. 只做「透明度 + 8px 以内位移」，不做旋转/弹跳/长路径位移；
+ *   2. 统一缓动 cubic-bezier(0.4, 0, 0.2, 1)，时长 150–250ms；
+ *   3. 页面切换用 fade，弹窗用 fade + 微缩放，列表刷新用骨架屏；
+ *   4. 尊重 prefers-reduced-motion：系统开启「减少动态效果」时全部降级为无动画。
+ *
+ * 颜色/圆角等视觉 token 仍在 tokens.css（本文件只管动效）。
+ */
+
+:root {
+  --motion-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --motion-fast: 150ms;
+  --motion-base: 200ms;
+  --motion-slow: 250ms;
+  --motion-distance: 8px;
+}
+
+/* 路由级页面淡入（配合 App.vue 的 <transition>） */
+.page-fade-enter-active,
+.page-fade-leave-active {
+  transition: opacity var(--motion-base) var(--motion-ease);
+}
+
+.page-fade-enter {
+  opacity: 0;
+  transform: translateY(var(--motion-distance));
+}
+
+.page-fade-leave-to {
+  opacity: 0;
+}
+
+/* 列表/卡片进入时的轻量位移淡入 */
+.rise-enter-active {
+  transition: opacity var(--motion-slow) var(--motion-ease),
+    transform var(--motion-slow) var(--motion-ease);
+}
+
+.rise-enter {
+  opacity: 0;
+  transform: translateY(var(--motion-distance));
+}
+
+.rise-leave-active {
+  transition: opacity var(--motion-fast) var(--motion-ease);
+}
+
+.rise-leave-to {
+  opacity: 0;
+}
+
+/* 弹窗微缩放：Element UI 自带动画偏重，这里覆盖成 fade + 0.98 缩放 */
+.el-dialog__wrapper {
+  transition: opacity var(--motion-base) var(--motion-ease) !important;
+}
+
+.el-dialog__wrapper .el-dialog {
+  transition: transform var(--motion-base) var(--motion-ease),
+    opacity var(--motion-base) var(--motion-ease) !important;
+}
+
+.el-dialog__wrapper.dialog-fade-enter .el-dialog,
+.el-dialog__wrapper.dialog-fade-enter-active .el-dialog {
+  transform: scale(0.98);
+  opacity: 0;
+}
+
+/* 抽屉同弹窗 */
+.el-drawer__container {
+  transition: opacity var(--motion-base) var(--motion-ease) !important;
+}
+
+/* 表格/卡片 hover 只做极轻的背景与阴影过渡 */
+.el-table,
+.el-table__body tr,
+.el-card,
+.el-button {
+  transition: background-color var(--motion-fast) var(--motion-ease),
+    box-shadow var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease),
+    color var(--motion-fast) var(--motion-ease);
+}
+
+/* 菜单项高亮平滑过渡（避免左侧栏「生硬跳变」） */
+.el-menu-item,
+.el-submenu__title {
+  transition: background-color var(--motion-fast) var(--motion-ease),
+    color var(--motion-fast) var(--motion-ease);
+}
+
+/* KPI 卡片轻微抬升 */
+.kpi-card,
+.task-card {
+  transition: box-shadow var(--motion-base) var(--motion-ease),
+    transform var(--motion-base) var(--motion-ease);
+}
+
+.kpi-card:hover,
+.task-card:hover {
+  box-shadow: var(--shadow-floating);
+  transform: translateY(-2px);
+}
+
+/* 系统开启「减少动态效果」时全部降级为瞬时切换 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .kpi-card:hover,
+  .task-card:hover {
+    transform: none;
+  }
+}

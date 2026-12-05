@@ -238,7 +238,9 @@ is_java_process() {
 app_pid_is_ours() {
     local pid="$1" cmd=""
     case "$pid" in ''|*[!0-9]*) return 1 ;; esac
-    if [ -r "/proc/$pid/cmdline" ]; then
+    # [ -f ] 而非 [ -r ]：Git Bash 的 /proc 是模拟层，[ -r ] 对任意 PID 都可能为真，
+    # 真正读的时候才 No such file or directory，把错误喷到终端。
+    if [ -f "/proc/$pid/cmdline" ] && [ -r "/proc/$pid/cmdline" ]; then
         cmd="$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null || true)"
     else
         cmd="$(ps -p "$pid" -o command= 2>/dev/null || true)"
@@ -430,6 +432,26 @@ do_build_web() {
 # ---------------------------------------------------------------------------
 # 启停
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# 数据库自检
+#   preflight：启动前确认库存在，不存在则尝试创建（建表交给 Flyway）
+#   seed     ：启动后检查表与演示数据，缺失则幂等补齐
+# 失败不阻塞启动：可能库本身正常，只是本机缺 mysql 客户端。
+# ---------------------------------------------------------------------------
+DB_INIT="$ROOT_DIR/scripts/db-init.sh"
+db_selfcheck() {
+    local phase="$1"
+    [ -f "$DB_INIT" ] || { warn "缺少 scripts/db-init.sh，跳过数据库自检"; return 0; }
+    bash "$DB_INIT" "$phase" || {
+        local rc=$?
+        # 3 = 已确认不可用且无法自动修复：此时继续启动必然失败，直接给出结论
+        if [ "$rc" -eq 3 ]; then
+            die "数据库不可用，已停止启动。请按上面的步骤处理后重试。"
+        fi
+    }
+    return 0
+}
+
 export_spring_env() {
     if [ -n "$DB_URL" ]; then export SPRING_DATASOURCE_URL="$DB_URL"; fi
     if [ -n "$DB_USERNAME" ]; then export SPRING_DATASOURCE_USERNAME="$DB_USERNAME"; fi
@@ -461,6 +483,7 @@ ensure_ready() {
 
 start_bg() {
     ensure_ready
+    db_selfcheck preflight
     local running_pid
     running_pid="$(find_app_pid)"
     if [ -n "$running_pid" ]; then
@@ -498,14 +521,25 @@ start_bg() {
     else
         "$JAVA_BIN" "${JVM_ARGS[@]}" -jar "$JAR_PATH" "${APP_ARGS[@]}" >>"$LOG_FILE" 2>&1 &
     fi
-    # 先记录启动时的 shell PID 作为占位，拿到真实 PID 后立刻覆盖
-    echo "$!" > "$PID_FILE"
+    # 不写 $!：Git Bash / MSYS2 下它是包装进程 PID，不是 Java 的真实 PID。
+    # 一旦写进 PID_FILE，find_app_pid 会优先读它，之后再启动/停止就锁死在这个
+    # 错误的 PID 上——实测表现为 stop 报「已停止」但 8888 仍在监听。
+    # 这里只把 shell 的 $! 留在内存里做「进程是否已退出」的旁证，
+    # 真实 PID 一律由下面的 find_app_pid（jps / 端口反查）取得后再落盘。
+    local shell_pid="$!"
 
     local i=0 dotted=0 pid=""
     while [ "$i" -lt 60 ]; do
         pid="$(find_app_pid)"
         if [ -n "$pid" ]; then
             echo "$pid" > "$PID_FILE"
+            shell_pid=""          # 已拿到真实 PID，包装 PID 不再需要
+        elif [ -n "$shell_pid" ] && ! kill -0 "$shell_pid" 2>/dev/null; then
+            # 拿不到真实 PID 且包装进程已退出：说明 JVM 启动即失败，不必等满 60 秒
+            warn "后端进程启动后立即退出，最近 30 行日志："
+            tail -n 30 "$LOG_FILE" >&2 || true
+            rm -f "$PID_FILE"
+            die "启动失败。常见原因：数据库未启动、账号密码错误、jar 未正确打包。"
         fi
         if health_check; then
             if [ "$dotted" -eq 1 ]; then printf '\n'; fi
@@ -517,6 +551,8 @@ start_bg() {
                 warn "前端尚未构建：执行 ./start.sh build-web（后端托管），或 ./start.sh dev（热更新）"
             fi
             ok "健康检查：http://localhost:${PORT}/hrent${HEALTH_PATH}（POST）"
+            # 表已由 Flyway 建好，这里补演示数据（幂等，缺什么补什么）
+            db_selfcheck seed
             return 0
         fi
         # 快速失败：本次启动日志里出现致命错误就不必等满 60 秒
@@ -541,6 +577,7 @@ start_bg() {
 
 run_fg() {
     ensure_ready
+    db_selfcheck preflight
     build_jvm_args
     APP_ARGS=("--server.port=${PORT}")
     cd "$API_DIR"

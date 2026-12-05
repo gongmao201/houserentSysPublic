@@ -140,6 +140,71 @@ public class AiController {
         return ApiResponse.ok(aiRuntimeSettings.stop());
     }
 
+    /**
+     * 更新 AI 控制参数（总开关 / 温度 / max_tokens / 重试次数 / 降级策略）；仅管理员。
+     * 不需要重启模型服务，立即生效。参数为 null 表示该项不修改。
+     */
+    @PostMapping("/runtime/controls")
+    public ApiResponse<Map<String, Object>> updateRuntimeControls(@RequestBody Map<String, Object> body,
+                                                                 HttpServletRequest request) {
+        User user = v2Context.current(request);
+        assertAdmin(user);
+        Req.body(body);
+        // 这里要「null = 不修改」的语义，不能用 Req.bool（缺省返回 false）
+        Boolean enabled = body.containsKey("enabled") ? toBoolean(body.get("enabled"), "enabled") : null;
+        Double temperature = body.containsKey("temperature") && body.get("temperature") != null
+                ? toDouble(body.get("temperature"), "temperature") : null;
+        Integer maxTokens = body.containsKey("maxTokens") && body.get("maxTokens") != null
+                ? toInt(body.get("maxTokens"), "maxTokens") : null;
+        Integer retries = body.containsKey("retries") && body.get("retries") != null
+                ? toInt(body.get("retries"), "retries") : null;
+        Boolean fallback = body.containsKey("fallbackToRule") && body.get("fallbackToRule") != null
+                ? toBoolean(body.get("fallbackToRule"), "fallbackToRule") : null;
+        String thinkingMode = body.containsKey("thinkingMode") && body.get("thinkingMode") != null
+                ? String.valueOf(body.get("thinkingMode")) : null;
+        try {
+            return ApiResponse.ok(aiRuntimeSettings.updateControls(enabled, temperature, maxTokens, retries,
+                    fallback, thinkingMode));
+        } catch (IllegalArgumentException e) {
+            throw ApiException.bad(e.getMessage());
+        }
+    }
+
+    private Boolean toBoolean(Object v, String key) {
+        if (v instanceof Boolean) {
+            return (Boolean) v;
+        }
+        if (v instanceof Number) {
+            int n = ((Number) v).intValue();
+            if (n == 0 || n == 1) {
+                return n == 1;
+            }
+        }
+        throw ApiException.bad(key + " 必须是布尔值");
+    }
+
+    private Double toDouble(Object v, String key) {
+        if (v instanceof Number) {
+            return ((Number) v).doubleValue();
+        }
+        try {
+            return Double.valueOf(String.valueOf(v));
+        } catch (NumberFormatException e) {
+            throw ApiException.bad(key + " 必须是数字");
+        }
+    }
+
+    private Integer toInt(Object v, String key) {
+        if (v instanceof Number) {
+            return ((Number) v).intValue();
+        }
+        try {
+            return Integer.valueOf(String.valueOf(v));
+        } catch (NumberFormatException e) {
+            throw ApiException.bad(key + " 必须是整数");
+        }
+    }
+
     private void assertAdmin(User user) {
         if (!v2Context.isAdmin(user)) {
             throw ApiException.forbidden("仅管理员可配置 AI 服务");

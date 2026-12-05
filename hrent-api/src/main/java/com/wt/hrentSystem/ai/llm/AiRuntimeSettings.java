@@ -36,6 +36,24 @@ public class AiRuntimeSettings {
     private volatile OpenAiCompatibleClient client;
     private volatile boolean runtimeActive;
 
+    // ---- AI 配置中心可调的控制参数（运行时生效，只存内存）----
+    /**总开关：关闭后所有 AI 场景直接走规则降级，不再调用模型 */
+    private volatile boolean enabled = true;
+    /**温度覆盖：<0 表示沿用各任务默认温度 */
+    private volatile double temperature = -1.0;
+    /**单次输出上限（tokens）；最终仍受 AiTask 硬上限 512 约束；<=0 表示沿用默认 */
+    private volatile int maxTokens = 0;
+    /**失败重试次数（0~3） */
+    private volatile int retries = 0;
+    /**降级策略：true = 模型不可用时回退规则匹配 */
+    private volatile boolean fallbackToRule = true;
+    /**
+     * 思考模式：off/on/auto。
+     * 默认 off，与历史「成本红线」（显式 thinking.type=disabled）保持一致；
+     * on 会显著增加耗时与 token 消耗，仅管理员按需开启。
+     */
+    private volatile String thinkingMode = "off";
+
     public AiRuntimeSettings(AiProperties properties, ObjectMapper objectMapper) {
         this.properties = properties;
         this.objectMapper = objectMapper;
@@ -77,7 +95,97 @@ public class AiRuntimeSettings {
         out.put("configured", isConfigured());
         out.put("keyMasked", mask(apiKey));
         out.put("mode", runtimeActive ? "deepseek" : properties.getMode());
+        // AI 配置中心：控制参数一并回传，前端表单可直接回填
+        out.put("enabled", enabled);
+        out.put("temperature", temperature);
+        out.put("maxTokens", maxTokens);
+        out.put("retries", retries);
+        out.put("fallbackToRule", fallbackToRule);
+        out.put("thinkingMode", thinkingMode);
+        out.put("timeoutMs", timeoutMs);
         out.put("notice", "Key 仅保存在后端内存，重启后恢复 .env 配置");
+        return out;
+    }
+
+    // ---- 控制参数读取（供网关/场景层应用） ----
+
+    /**AI 总开关：关闭时直接走规则降级 */
+    public boolean isEnabled() {
+        return enabled;
+    }
+
+    /**温度覆盖；<0 表示沿用任务默认 */
+    public Double temperatureOverride() {
+        double t = temperature;
+        return t < 0 ? null : t;
+    }
+
+    /**max_tokens 覆盖；<=0 表示沿用任务默认 */
+    public Integer maxTokensOverride() {
+        return maxTokens > 0 ? maxTokens : null;
+    }
+
+    /**失败重试次数 */
+    public int retries() {
+        return retries;
+    }
+
+    /**是否允许回退规则匹配 */
+    public boolean isFallbackToRule() {
+        return fallbackToRule;
+    }
+
+    /**思考模式：off/on/auto */
+    public String thinkingMode() {
+        return thinkingMode;
+    }
+
+    /**
+     * 更新控制参数（不需要重启模型服务，立即生效）。
+     * @param enabled      总开关；null 表示不修改
+     * @param temperature  温度 0~1；null 表示不修改
+     * @param maxTokens    单次上限 1~512；null 表示不修改
+     * @param retries      重试次数 0~3；null 表示不修改
+     * @param fallback     降级策略；null 表示不修改
+     * @param thinkingMode 思考模式 off/on/auto；null 表示不修改
+     */
+    public synchronized Map<String, Object> updateControls(Boolean enabled, Double temperature,
+                                                             Integer maxTokens, Integer retries,
+                                                             Boolean fallback, String thinkingMode) {
+        if (enabled != null) {
+            this.enabled = enabled;
+        }
+        if (temperature != null) {
+            if (temperature < 0 || temperature > 1) {
+                throw new IllegalArgumentException("温度取值范围为 0~1");
+            }
+            this.temperature = temperature;
+        }
+        if (maxTokens != null) {
+            if (maxTokens < 1 || maxTokens > 512) {
+                throw new IllegalArgumentException("max_tokens 取值范围为 1~512");
+            }
+            this.maxTokens = maxTokens;
+        }
+        if (retries != null) {
+            if (retries < 0 || retries > 3) {
+                throw new IllegalArgumentException("重试次数取值范围为 0~3");
+            }
+            this.retries = retries;
+        }
+        if (fallback != null) {
+            this.fallbackToRule = fallback;
+        }
+        if (thinkingMode != null) {
+            String mode = thinkingMode.trim().toLowerCase();
+            if (!"off".equals(mode) && !"on".equals(mode) && !"auto".equals(mode)) {
+                throw new IllegalArgumentException("思考模式取值只能是 off/on/auto");
+            }
+            this.thinkingMode = mode;
+        }
+        Map<String, Object> out = snapshot();
+        out.put("ok", true);
+        out.put("message", "控制参数已生效");
         return out;
     }
 

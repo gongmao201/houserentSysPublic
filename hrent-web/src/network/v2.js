@@ -232,6 +232,16 @@ export const v2 = {
   startAiRuntime: function (data) { return call('post', '/ai/runtime/start', data, { timeout: 30000 }); },
   /**停止运行时覆盖，恢复 .env 配置 */
   stopAiRuntime: function () { return call('post', '/ai/runtime/stop', {}, { timeout: 15000 }); },
+  /**更新 AI 控制参数（总开关/温度/max_tokens/重试/降级），立即生效 */
+  updateRuntimeControls: function (data) { return call('post', '/ai/runtime/controls', data, { timeout: 15000 }); },
+
+  // ---- 统计（多时间粒度）----
+  /**时间趋势：metric=apply/message/repair，granularity=hour/day/month/year，range 白名单 */
+  statsTrend: function (params) { return call('get', '/stats/trend', params); },
+  /**消息分类统计 */
+  statsMessageCategories: function () { return call('get', '/stats/message/categories'); },
+  /**工作台待办计数 */
+  statsTodos: function () { return call('get', '/stats/todos'); },
 
   // ---- 押金 ----
   depositLedger: function (leaseId) { return call('get', '/deposit/ledgers/' + encodeURIComponent(leaseId)); },
