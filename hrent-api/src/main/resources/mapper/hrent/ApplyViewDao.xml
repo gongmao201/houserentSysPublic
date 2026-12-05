@@ -220,7 +220,10 @@
             del_flag = 1
         </set>
         <where>
-            1 = 1
+            <!-- [P0-09] id 为空时不允许退化成删全表（原 1=1 + <if> 写法） -->
+            <if test="id == null or id == ''">
+                and 1 = 0
+            </if>
             <if test="id !=null and id != ''">
                 and id = #{id}
             </if>

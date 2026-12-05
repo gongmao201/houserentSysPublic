@@ -21,4 +21,12 @@ public class TagDto  extends BaseEntity<Tag> {
     private String houseId;
     //标签id
     private String tagId;
+
+    /** [P0-04] 标签 id 只允许这些字符：它会被拼进 SQL 的 in (...) 列表（现已参数化，双保险） */
+    private static final java.util.regex.Pattern SAFE_ID =
+            java.util.regex.Pattern.compile("^[A-Za-z0-9_-]{1,64}$");
+
+    public static boolean isValidId(String id) {
+        return id != null && SAFE_ID.matcher(id).matches();
+    }
 }

@@ -111,7 +111,23 @@ public class Page<T> {
         return orderBy;
     }
 
+    /**
+     * [P0-03] orderBy 会被 mapper 以 ${page.orderBy} 直接拼进 order by，
+     * 因此在入口处做白名单校验：只允许「单列名 + 可选 asc/desc」，且列名必须是
+     * 字母数字下划线；不符合时静默丢弃（回落到 mapper 的默认排序），不抛异常打断列表。
+     */
     public void setOrderBy(String orderBy) {
-        this.orderBy = orderBy;
+        this.orderBy = safeOrderBy(orderBy);
+    }
+
+    private static final java.util.regex.Pattern ORDER_BY_PATTERN =
+            java.util.regex.Pattern.compile("^[A-Za-z_][A-Za-z0-9_]{0,31}(\\s+(?i:asc|desc))?$");
+
+    static String safeOrderBy(String orderBy) {
+        if (orderBy == null) {
+            return "";
+        }
+        String value = orderBy.trim();
+        return ORDER_BY_PATTERN.matcher(value).matches() ? value : "";
     }
 }

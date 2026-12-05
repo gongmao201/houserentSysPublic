@@ -62,6 +62,10 @@ public class ApplyViewService extends BaseService<ApplyViewDao, ApplyView> {
      */
 
     public void delete(ApplyView applyView) {
+        // [P0-09] id 为空时 mapper 会退化成全表逻辑删除
+        if (applyView == null || applyView.getId() == null || applyView.getId().trim().isEmpty()) {
+            throw new IllegalArgumentException("删除申请必须指定 id");
+        }
         super.delete(applyView);
     }
 

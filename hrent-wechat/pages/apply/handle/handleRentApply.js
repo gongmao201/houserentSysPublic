@@ -48,12 +48,20 @@ Page({
     const id = e.currentTarget.dataset.id
     const state = Number(e.currentTarget.dataset.state)
     const actionMap = { 1: '通过', 2: '拒绝', 3: '确认押金已付', 4: '标记押金未付' }
+    // [P0-07] 不再用通用 save 提交 state（那等于前端自证审批）：
+    // 通过/拒绝走独立端点，押金登记走 deposit 端点，均由服务端校验房源归属
+    const urlFor = () => {
+      if (state === 1) return path.path.approveRentApply + id + '/approve'
+      if (state === 2) return path.path.rejectRentApply + id + '/reject'
+      return path.path.rentApplyDeposit + id + '/deposit'
+    }
+    const bodyFor = () => (state === 1 || state === 2 ? {} : { state })
     wx.showModal({
       title: '处理租房申请',
       content: '确定' + (actionMap[state] || '处理') + '这条申请吗？',
       success: res => {
         if (!res.confirm) return
-        api.post(path.path.saveRentApply, { id, state }).then(res => {
+        api.post(urlFor(), bodyFor()).then(res => {
           if (!(res.code === '200' || res.code === 200)) {
             throw new Error((res && res.message) || '操作失败')
           }

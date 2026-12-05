@@ -39,10 +39,14 @@ const path={
   saveViewApply:'applyView/save',
   getRentApply:'applyRent/wechatGet',
   saveRentApply:'applyRent/save',
+  // [P0-07] 审批独立端点（status 由服务端校验归属与状态机）
+  approveRentApply:'applyRent/',
+  rejectRentApply:'applyRent/',
+  rentApplyDeposit:'applyRent/',
   deleteViewApply:'applyView/delete',
   deleteRentApply:'applyRent/delete',
   //支付押金成功
-  paySuccess:'applyRent/paySuccess',
+  // [P0-08] paySuccess 已下线：押金状态只能由房东登记或支付回调写入
 
   //消息
   getNewMessageCount:'message/getNewCount',

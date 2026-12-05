@@ -30,8 +30,9 @@ public class PaymentProperties {
     }
 
     public static class Mock {
-        private boolean enabled = true;
-        private String secret = "dev-mock-secret-change-me";
+        /** [P0-06] 默认关闭：Mock 支付一旦误开，等于允许任何持默认密钥的人把账单标记为已付 */
+        private boolean enabled = false;
+        private String secret = "";
         private int expireSeconds = 900;
 
         public boolean isEnabled() {

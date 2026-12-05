@@ -45,6 +45,16 @@
               and id = #{id}
     </select>
 
+    <!-- [P0-07] 按合同（租房申请 id）查在租记录 -->
+    <select id="getByContract" resultMap="HouseRentingMap">
+        select
+            <include refid="houseRentingCols"></include>
+        from hrent_house_renting a
+        where a.del_flag = 0
+          and a.contract = #{contract}
+        limit 1
+    </select>
+
     <!--通过实体作为筛选条件查询-->
     <select id="findList" resultMap="HouseRentingMap">
         select
@@ -191,7 +201,10 @@
             del_flag = 1
         </set>
         <where>
-            1 = 1
+            <!-- [P0-09] id 为空时不允许退化成删全表（原 1=1 + <if> 写法） -->
+            <if test="id == null or id == ''">
+                and 1 = 0
+            </if>
             <if test="id !=null and id != ''">
                 and id = #{id}
             </if>

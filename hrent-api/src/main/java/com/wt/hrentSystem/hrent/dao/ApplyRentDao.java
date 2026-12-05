@@ -15,4 +15,17 @@ public interface ApplyRentDao extends BaseDao<ApplyRent> {
     List<ApplyRent> findPersonalViewApplyPage(ApplyRent applyRent);
 
     int countApply(@Param("startTime")Date startTime,@Param("endTime")Date endTime);
+
+    /**
+     * [P0-07] 审核通过：只允许 0 -> 1，押金由服务端计算后写入。
+     * 用 state=0 作为更新条件，天然防止并发重复审批。
+     */
+    int approve(@Param("id") String id, @Param("deposit") Double deposit, @Param("operatorId") String operatorId);
+
+    /** [P0-07] 审核驳回：只允许 0 -> 2 */
+    int reject(@Param("id") String id, @Param("operatorId") String operatorId);
+
+    /** [P0-07] 押金状态流转（1 -> 3/4，3/4 -> 5），from 为期望的当前状态，防止越级跳转 */
+    int changeState(@Param("id") String id, @Param("from") Integer from,
+                    @Param("to") Integer to, @Param("operatorId") String operatorId);
 }

@@ -19,4 +19,7 @@ public interface HouseRentingDao extends BaseDao<HouseRenting> {
 
     //房源地址统计
     List<StaticsVO> getAddressCount();
+
+    /** [P0-07] 按合同(=租房申请 id)查在租记录，用于押金已付时的幂等判断 */
+    HouseRenting getByContract(@Param("contract") String contract);
 }

@@ -164,6 +164,18 @@ const network = {
   saveRentApply(params){
     return requestJson(POST,path.saveRentApply,params)
   },
+  // [P0-07] 审核通过（押金由服务端按房源计算）
+  approveRentApply(id){
+    return request(POST, path.approveRentApply + '/' + id + '/approve')
+  },
+  // [P0-07] 审核驳回
+  rejectRentApply(id){
+    return request(POST, path.rejectRentApply + '/' + id + '/reject')
+  },
+  // [P0-07] 押金状态登记（3=已付 4=未付 5=完成）
+  rentApplyDeposit(id, state){
+    return request(POST, path.rentApplyDeposit + '/' + id + '/deposit', { state: state })
+  },
 
   //在租列表
   findRentingListPage(params){

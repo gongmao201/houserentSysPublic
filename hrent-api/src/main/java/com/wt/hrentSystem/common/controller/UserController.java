@@ -72,8 +72,14 @@ public class UserController {
      */
     @PostMapping("register")
     public ResponseResult Register(User user){
+        // [P0-01] 注册只允许成为房东：必须走 register()（内部强制 role=1），
+        // 不能再走 save()，否则请求体里的 role=2 会被直接写库，等于开放超管注册。
+        if (user == null || StringUtils.isBlank(user.getLoginName())
+                || StringUtils.isBlank(user.getPassword())) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "登录名和密码不能为空");
+        }
         try {
-            userService.save(user);
+            userService.register(user);
         }catch (Exception e){
             e.printStackTrace();
             return new ResponseResult(ResponseCodeCanstants.FAILED,"失败");
@@ -145,31 +151,106 @@ public class UserController {
     }
 
     /**
-     * 增加或修改用户
+     * 增加或修改用户。
+     * [P0-02] 字段白名单：角色只能由管理员走 /user/changeRole 变更；
+     * 非管理员只能改本人资料，且登录名/角色/删除标记/微信标识一律从入参剥离。
      */
     @RequestMapping("save")
     public ResponseResult save(HttpServletRequest request, User user){
-        user.setCurrentUser(userUtils.getUser(request));
+        User current = userUtils.getUser(request);
+        boolean admin = userUtils.isAdmin(current);
+        boolean creating = StringUtils.isBlank(user.getId());
+        if (creating && !admin) {
+            // 注册一律走 /user/register，普通用户不得直接造账号
+            return new ResponseResult("403", null, "无权新增用户，请使用注册接口");
+        }
+        if (!creating && !admin && !user.getId().equals(current.getId())) {
+            return new ResponseResult("403", null, "无权修改他人资料");
+        }
+        if (!admin) {
+            user.setRole(null);
+            user.setRoleStr(null);
+            user.setLoginName(null);
+            user.setOpenId(null);
+            user.setDelFlag(null);
+        }
+        user.setCurrentUser(current);
         userService.save(user);
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,"成功");
     }
 
     /**
-     * 微信小程序修改用户信息(json)
+     * [P0-02] 角色变更专用接口：仅管理员可用。
+     * 原来角色可以随 /user/save 一起提交，任何登录用户都能把自己改成超管。
+     */
+    @RequestMapping("changeRole")
+    public ResponseResult changeRole(String id, Integer role, HttpServletRequest request){
+        User current = userUtils.getUser(request);
+        if (!userUtils.isAdmin(current)) {
+            return new ResponseResult("403", null, "仅管理员可变更角色");
+        }
+        if (StringUtils.isBlank(id)) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "用户 id 不能为空");
+        }
+        if (role == null || (role != 0 && role != 1 && role != 2)) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "角色取值只能是 0/1/2");
+        }
+        if (id.equals(current.getId())) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "不能变更自己的角色");
+        }
+        User target = userService.get(id);
+        if (target == null) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "用户不存在");
+        }
+        String roleStr = role == 2 ? "超级管理员" : (role == 1 ? "房东" : "租客");
+        User update = new User();
+        update.setId(id);
+        update.setRole(role);
+        update.setRoleStr(roleStr);
+        update.setCurrentUser(current);
+        userService.update(update);
+        return new ResponseResult(ResponseCodeCanstants.SUCCESS, "角色已更新为" + roleStr);
+    }
+
+    /**
+     * 微信小程序修改用户信息(json)。
+     * [P0-02] 只允许改本人资料：id 强制取当前登录人，角色/登录名/删除标记一律剥离。
      */
     @RequestMapping("wechatSave")
     public ResponseResult wechatSave(HttpServletRequest request, @RequestBody User user){
-        user.setCurrentUser(userUtils.getUser(request));
+        User current = userUtils.getUser(request);
+        if (current == null || StringUtils.isBlank(current.getId())) {
+            return new ResponseResult("600", null, "未登录或登录已过期");
+        }
+        user.setId(current.getId());
+        user.setRole(null);
+        user.setRoleStr(null);
+        user.setLoginName(null);
+        user.setOpenId(null);
+        user.setDelFlag(null);
+        user.setCurrentUser(current);
         userService.save(user);
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,"成功");
     }
 
     /**
-     * 删除用户
+     * 删除用户。
+     * [P0-09] id 为空直接拒绝，避免 mapper 的 1=1 退化成删全表；
+     * [P1-07] 仅管理员可删除账号。
      */
     @RequestMapping("delete")
     public ResponseResult delete(User user, HttpServletRequest request){
-        user.setCurrentUser(userUtils.getUser(request));
+        User current = userUtils.getUser(request);
+        if (!userUtils.isAdmin(current)) {
+            return new ResponseResult("403", null, "仅管理员可删除用户");
+        }
+        if (user == null || StringUtils.isBlank(user.getId())) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "用户 id 不能为空");
+        }
+        if (user.getId().equals(current.getId())) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "不能删除当前登录账号");
+        }
+        user.setCurrentUser(current);
         userService.delete(user);
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,"成功");
     }

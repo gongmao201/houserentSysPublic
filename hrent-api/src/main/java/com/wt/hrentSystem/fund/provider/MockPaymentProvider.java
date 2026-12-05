@@ -15,6 +15,9 @@ import java.nio.charset.StandardCharsets;
 @Component
 public class MockPaymentProvider implements PaymentProvider {
 
+    /** [P0-06] 仓库里的默认占位密钥：启动期与验签前都会拒绝该值，避免「公开密钥签名」 */
+    public static final String DEFAULT_SECRET = "dev-mock-secret-change-me";
+
     private final PaymentProperties properties;
 
     public MockPaymentProvider(PaymentProperties properties) {
@@ -79,7 +82,12 @@ public class MockPaymentProvider implements PaymentProvider {
 
     private String secret() {
         String secret = properties.getMock().getSecret();
-        return secret == null || secret.trim().isEmpty() ? "dev-mock-secret-change-me" : secret;
+        return secret == null || secret.trim().isEmpty() ? DEFAULT_SECRET : secret.trim();
+    }
+
+    /** [P0-06] 是否仍在使用仓库默认密钥（用于启动期校验与验签前置拒绝） */
+    public boolean usingDefaultSecret() {
+        return DEFAULT_SECRET.equals(secret());
     }
 
     private String enc(String value) {

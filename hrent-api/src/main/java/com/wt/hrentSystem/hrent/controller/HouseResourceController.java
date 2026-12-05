@@ -8,6 +8,7 @@ import com.wt.hrentSystem.common.util.FileUpLoadUtils;
 import com.wt.hrentSystem.common.util.UserUtils;
 import com.wt.hrentSystem.hrent.entity.HouseRenting;
 import com.wt.hrentSystem.hrent.entity.HouseResource;
+import com.wt.hrentSystem.hrent.entity.dto.TagDto;
 import com.wt.hrentSystem.hrent.service.HouseRentingService;
 import com.wt.hrentSystem.hrent.service.HouseResourceService;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -43,6 +44,11 @@ public class HouseResourceController {
      */
     @RequestMapping("findPage")
     public ResponseResult<Page> findPage(@RequestBody HouseResource houseResource, HttpServletRequest request, HttpServletResponse response){
+        // [P0-04] 标签列表限长 + id 字符白名单（id 曾被 ${} 直接拼进 SQL）
+        String tagError = validateTags(houseResource);
+        if (tagError != null) {
+            return new ResponseResult("400", null, tagError);
+        }
         houseResource.setCurrentUser(userUtils.getUser(request));
         Page<HouseResource> page = new Page<>(houseResource.getPageNo(), houseResource.getPageSize());
         if(houseResource.getTagList()!=null && houseResource.getTagList().size()>0){
@@ -110,6 +116,25 @@ public class HouseResourceController {
     }
 
     /**
+     * [P0-04] 标签过滤入参校验：最多 10 个，id 必须匹配 [A-Za-z0-9_-]{1,64}。
+     * 返回 null 表示通过，否则返回给前端的 400 文案。
+     */
+    private String validateTags(HouseResource houseResource) {
+        if (houseResource == null || houseResource.getTagList() == null) {
+            return null;
+        }
+        if (houseResource.getTagList().size() > 10) {
+            return "标签过滤最多支持 10 个";
+        }
+        for (TagDto tag : houseResource.getTagList()) {
+            if (tag == null || !TagDto.isValidId(tag.getId())) {
+                return "标签 id 不合法";
+            }
+        }
+        return null;
+    }
+
+    /**
      * 上传图片
      */
     @RequestMapping("uploadPic")
@@ -128,6 +153,10 @@ public class HouseResourceController {
      */
     @RequestMapping("findByRole")
     public ResponseResult findByRole(HttpServletRequest request,@RequestBody HouseResource houseResource,HttpServletResponse response){
+        String tagError = validateTags(houseResource);
+        if (tagError != null) {
+            return new ResponseResult("400", null, tagError);
+        }
         houseResource.setCurrentUser(userUtils.getUser(request));
         Page<HouseResource> page = new Page<>(houseResource.getPageNo(), houseResource.getPageSize());
         if(houseResource.getTagList()!=null && houseResource.getTagList().size()>0){

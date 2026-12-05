@@ -112,8 +112,13 @@ Page({
       content: '确定' + action + '这条' + (TYPE_TEXT[type] || '申请') + '吗？',
       success: res => {
         if (!res.confirm) return
-        const url = type === 'view' ? path.path.saveViewApply : path.path.saveRentApply
-        api.post(url, { id, state }).then(res2 => {
+        // [P0-07] 租房申请改走独立审批端点；看房申请仍走 save（本期未改其状态机）
+        const url = type === 'view'
+          ? path.path.saveViewApply
+          : (state === 1
+            ? path.path.approveRentApply + id + '/approve'
+            : path.path.rejectRentApply + id + '/reject')
+        api.post(url, type === 'view' ? { id, state } : {}).then(res2 => {
           if (!(res2.code === '200' || res2.code === 200)) {
             throw new Error((res2 && res2.message) || '操作失败')
           }

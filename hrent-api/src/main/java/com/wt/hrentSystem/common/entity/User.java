@@ -65,7 +65,10 @@ public class User extends BaseEntity<User> {
     private String sex;
     /**
      * 微信小程序用户唯一标识符openid
+     * [P0-05] 只允许反序列化，不再回传：openid 曾随 /user/findAll 批量下发，
+     * 配合已删除的 loginByOpenId 可接管任意账号。
      */
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String openId;
     /**
      * 出生日期

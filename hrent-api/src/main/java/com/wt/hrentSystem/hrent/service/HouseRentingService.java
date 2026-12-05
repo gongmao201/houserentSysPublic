@@ -50,6 +50,10 @@ public class HouseRentingService extends BaseService<HouseRentingDao, HouseRenti
      */
 
     public void delete(HouseRenting houseRenting) {
+        // [P0-09] id 为空时 mapper 的 1=1 会退化成全表逻辑删除
+        if (houseRenting == null || houseRenting.getId() == null || houseRenting.getId().trim().isEmpty()) {
+            throw new IllegalArgumentException("删除在租记录必须指定 id");
+        }
         super.delete(houseRenting);
     }
 
@@ -58,6 +62,14 @@ public class HouseRentingService extends BaseService<HouseRentingDao, HouseRenti
      */
     public void save(HouseRenting houseRenting){
         super.save(houseRenting);
+    }
+
+    /** [P0-07] 按合同（租房申请 id）查在租记录，押金已付时用于幂等判断 */
+    public HouseRenting getByContract(String contract) {
+        if (contract == null || contract.trim().isEmpty()) {
+            return null;
+        }
+        return this.dao.getByContract(contract);
     }
 
     public int getNumByHouseId(String houseId) {

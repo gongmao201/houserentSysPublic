@@ -10,6 +10,7 @@ import com.wt.hrentSystem.hrent.entity.ApplyView;
 import com.wt.hrentSystem.hrent.entity.HouseRenting;
 import com.wt.hrentSystem.hrent.service.ApplyRentService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -63,32 +64,109 @@ public class ApplyRentController{
     }
 
     /**
-     * 查询所有
+     * [P1-02] 查询所有：注入当前用户 scope，租户只能看到自己的申请
+     * （原来 findAll 不带 currentUser，任何登录用户都能拉全站租房申请）
      */
     @RequestMapping("findAll")
-    public ResponseResult<List<ApplyRent>> findAll(ApplyRent applyRent){
+    public ResponseResult<List<ApplyRent>> findAll(ApplyRent applyRent, HttpServletRequest request){
+        User current = userUtils.getUser(request);
+        if (current != null && current.getRole() != null && current.getRole() == 0) {
+            applyRent.setApplyUserId(current.getId());
+        }
+        applyRent.setCurrentUser(current);
         List<ApplyRent> list = applyRentService.findList(applyRent);
         return new ResponseResult<>(ResponseCodeCanstants.SUCCESS,list,"成功");
     }
 
     /**
-     * 增加或修改
+     * 增加或修改。
+     * [P0-07] 状态/押金不再接受入参，具体规则在 ApplyRentService.save 中强制。
      */
     @RequestMapping("save")
     public ResponseResult save(@RequestBody ApplyRent applyRent, HttpServletRequest request){
         applyRent.setCurrentUser(userUtils.getUser(request));
-        applyRentService.save(applyRent);
+        try {
+            applyRentService.save(applyRent);
+        } catch (IllegalArgumentException e) {
+            return new ResponseResult("400", null, e.getMessage());
+        }
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,"成功");
     }
 
     /**
-     * 删除
+     * 删除。
+     * [P0-09] id 必填；[P1-02] 只有申请人本人或管理员可删除。
      */
     @RequestMapping("delete")
     public ResponseResult delete(ApplyRent applyRent,HttpServletRequest request){
-        applyRent.setCurrentUser(userUtils.getUser(request));
+        User current = userUtils.getUser(request);
+        if (applyRent == null || applyRent.getId() == null || applyRent.getId().trim().isEmpty()) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "申请 id 不能为空");
+        }
+        ApplyRent old = applyRentService.get(applyRent.getId());
+        if (old == null) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "申请不存在");
+        }
+        boolean admin = current != null && current.getRole() != null && current.getRole() == 2;
+        if (!admin && !current.getId().equals(old.getApplyUserId())) {
+            return new ResponseResult("403", null, "无权删除他人的申请");
+        }
+        applyRent.setCurrentUser(current);
         applyRentService.delete(applyRent);
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,"成功");
+    }
+
+    /**
+     * [P0-07] 审核通过：0 -> 1，押金由服务端按房源计算。
+     * 归属校验在 Service：仅房源所属房东或管理员可调用。
+     */
+    @RequestMapping("{id}/approve")
+    public ResponseResult approve(@PathVariable("id") String id, HttpServletRequest request){
+        try {
+            Double deposit = applyRentService.approve(id, userUtils.getUser(request));
+            return new ResponseResult(ResponseCodeCanstants.SUCCESS, deposit, "审核通过");
+        } catch (IllegalArgumentException e) {
+            return new ResponseResult(isForbidden(e) ? "403" : "400", null, e.getMessage());
+        } catch (IllegalStateException e) {
+            return new ResponseResult("409", null, e.getMessage());
+        }
+    }
+
+    /** [P0-07] 审核驳回：0 -> 2 */
+    @RequestMapping("{id}/reject")
+    public ResponseResult reject(@PathVariable("id") String id, HttpServletRequest request){
+        try {
+            applyRentService.reject(id, userUtils.getUser(request));
+            return new ResponseResult(ResponseCodeCanstants.SUCCESS, "已驳回");
+        } catch (IllegalArgumentException e) {
+            return new ResponseResult(isForbidden(e) ? "403" : "400", null, e.getMessage());
+        } catch (IllegalStateException e) {
+            return new ResponseResult("409", null, e.getMessage());
+        }
+    }
+
+    /**
+     * [P0-07/P0-08] 押金状态登记（3=已付 / 4=未付 / 5=完成），仅房东或管理员。
+     * 替代原来由前端任意调用的 applyRent/paySuccess。
+     */
+    @RequestMapping("{id}/deposit")
+    public ResponseResult deposit(@PathVariable("id") String id, Integer state, HttpServletRequest request){
+        if (state == null) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "state 不能为空");
+        }
+        try {
+            applyRentService.changeDepositState(id, state, userUtils.getUser(request));
+            return new ResponseResult(ResponseCodeCanstants.SUCCESS, "已登记");
+        } catch (IllegalArgumentException e) {
+            return new ResponseResult(isForbidden(e) ? "403" : "400", null, e.getMessage());
+        } catch (IllegalStateException e) {
+            return new ResponseResult("409", null, e.getMessage());
+        }
+    }
+
+    private boolean isForbidden(IllegalArgumentException e) {
+        String msg = e.getMessage() == null ? "" : e.getMessage();
+        return msg.contains("无权") || msg.contains("只有");
     }
 
     /**
@@ -100,22 +178,6 @@ public class ApplyRentController{
         Page<ApplyRent> page = new Page<>(applyRent.getPageNo(), applyRent.getPageSize());
         Page<ApplyRent> page1 = applyRentService.findPersonalViewApply(page, applyRent);
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,page1,"查询成功");
-    }
-
-    /**
-     * 成功支付押金之后调用的接口
-     */
-    @RequestMapping("paySuccess")
-    public ResponseResult  paySuccess(@RequestBody ApplyRent applyRent,HttpServletRequest request){
-        applyRent.setCurrentUser(userUtils.getUser(request));
-        try {
-            applyRentService.paySuccess(applyRent);
-            return new ResponseResult(ResponseCodeCanstants.SUCCESS,"成功");
-        }catch (Exception e){
-            e.printStackTrace();
-        }
-
-        return new ResponseResult(ResponseCodeCanstants.FAILED,"成功");
     }
 
     /**

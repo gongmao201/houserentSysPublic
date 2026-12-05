@@ -62,6 +62,10 @@ export const path={
   findRentApplyPage:'applyRent/findPage',
   deleteRentApply:'applyRent/delete',
   saveRentApply:'applyRent/save',
+  // [P0-07] 审批独立端点：状态与押金不再走通用 save
+  approveRentApply:'applyRent/approve',
+  rejectRentApply:'applyRent/reject',
+  rentApplyDeposit:'applyRent/deposit',
 
   //在租列表
   findRentingListPage:'houseRenting/findPage',

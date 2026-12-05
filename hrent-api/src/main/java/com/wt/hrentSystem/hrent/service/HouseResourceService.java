@@ -111,6 +111,10 @@ public class HouseResourceService extends BaseService<HouseResourceDao, HouseRes
      */
 
     public void delete(HouseResource houseResource) {
+        // [P0-09] id 为空时 mapper 会退化成全表下架
+        if (houseResource == null || houseResource.getId() == null || houseResource.getId().trim().isEmpty()) {
+            throw new IllegalArgumentException("删除房源必须指定 id");
+        }
         super.delete(houseResource);
     }
 

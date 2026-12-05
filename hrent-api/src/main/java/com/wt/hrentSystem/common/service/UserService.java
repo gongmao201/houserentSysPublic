@@ -124,7 +124,18 @@ public class UserService extends BaseService<UserDao, User>{
      */
 
     public void delete(User user) {
+        // [P0-09] id 为空时 mapper 会退化成 del_flag=1 全表更新，这里先拦住
+        if (user == null || StringUtils.isBlank(user.getId())) {
+            throw new IllegalArgumentException("删除用户必须指定 id");
+        }
         super.delete(user);
+    }
+
+    /** 当前操作人是否管理员（存量 sys_user.role=2 口径） */
+    private boolean isAdminOperator(User user) {
+        return user != null && user.getCurrentUser() != null
+                && user.getCurrentUser().getRole() != null
+                && user.getCurrentUser().getRole() == 2;
     }
 
     /**
@@ -132,8 +143,16 @@ public class UserService extends BaseService<UserDao, User>{
      * @param user
      */
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void save(User user){
+        // [P0-02] 服务层兜底：非管理员调用一律剥离角色字段，防止绕过 Controller 直接提权
+        if (!isAdminOperator(user)) {
+            if (StringUtils.isBlank(user.getId())) {
+                throw new IllegalArgumentException("非管理员不得新增用户");
+            }
+            user.setRole(null);
+            user.setRoleStr(null);
+        }
         String password = user.getPassword();
         //对用户密码进行加密处理（新写入统一 BCrypt，存量 MD5 由登录时静默升级）
         String s = null;

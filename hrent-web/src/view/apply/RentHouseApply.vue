@@ -421,9 +421,10 @@ export default {
         console.log(err);
       });
     },
-    //通过申请（同时设置押金）
+    //通过申请
+    // [P0-07] 押金改由服务端按房源计算（整租=月租，合租=月租/人数），前端不再提交金额；
+    // [P1-09] 通过也补确认框，与「驳回」保持一致
     adoptApply() {
-      //后端没有角色校验，前端按角色门控，避免租客自己审批自己的申请
       if (!this.canApprove) {
         this.$message({
           type: "warning",
@@ -431,70 +432,42 @@ export default {
         });
         return;
       }
-      this.$prompt("请输入押金（必填）", "提示", {
+      this.$confirm("确定通过这条租房申请吗？通过后押金由系统按房源计算。", "提示", {
         confirmButtonText: "确定",
         cancelButtonText: "取消",
-        type: "warning",
-        inputErrorMessage: "请输入正确地押金！",
-        inputValidator: value => {
-          if (!/(^[1-9]\d*$)/.test(value)) {
-            return false;
-          } else {
-            return true;
-          }
-        }
+        type: "warning"
       })
-        .then(value => {
-          if (value.value == "") {
+        .then(() => {
+          return this.$network.approveRentApply(this.handleApply.id);
+        })
+        .then(response => {
+          if (!response.data || response.data.code != "200") {
             this.$message({
-              message: "请输入押金",
+              message: (response.data && response.data.message) || "操作失败，请稍后重试",
               type: "error"
             });
-          } else {
-            let params = {
-              id: this.handleApply.id,
-              state: 1,
-              deposit: value.value
-            };
-            this.$network
-              .saveRentApply(params)
-              .then(response => {
-                if (!response.data || response.data.code != "200") {
-                  this.$message({
-                    message: "操作失败，请稍后重试",
-                    type: "error"
-                  });
-                  return;
-                }
-                this.$message({
-                  message: "操作成功",
-                  type: "success"
-                });
-                //向租户发送租房申请通过的消息
-                this.sendApplyMessage(
-                  "租房申请通过",
-                  baseMessage.rentApplyAdopt()
-                );
-                //退出标签页
-                this.tableTabsValue = "rentApplyList";
-                this.tabList = [];
-                //重新查询列表数据
-                this.findRentApplyByCondition();
-              })
-              .catch(err => {
-                console.log(err);
-                this.$message({
-                  message: "操作失败，请稍后重试",
-                  type: "error"
-                });
-              });
+            return;
           }
-        })
-        .catch(() => {
+          const deposit = response.data.data;
           this.$message({
-            type: "info",
-            message: "已取消操作"
+            message: deposit == null ? "操作成功" : "操作成功，押金 " + deposit + " 元",
+            type: "success"
           });
+          //向租户发送租房申请通过的消息
+          this.sendApplyMessage("租房申请通过", baseMessage.rentApplyAdopt());
+          //退出标签页
+          this.tableTabsValue = "rentApplyList";
+          this.tabList = [];
+          //重新查询列表数据
+          this.findRentApplyByCondition();
+        })
+        .catch(err => {
+          if (err === "cancel" || err === "close") {
+            this.$message({ type: "info", message: "已取消操作" });
+            return;
+          }
+          console.log(err);
+          this.$message({ message: "操作失败，请稍后重试", type: "error" });
         });
     },
     //拒绝申请
@@ -511,14 +484,10 @@ export default {
         cancelButtonText: "取消",
         type: "warning"
       })
-        .then(res => {
-          //向后端发送请求，修改这条信息的状态
-          let params = {
-            id: this.handleApply.id,
-            state: 2
-          };
+        .then(() => {
+          // [P0-07] 驳回改走独立端点（服务端校验房源归属 + 状态机 0 -> 2）
           this.$network
-            .saveRentApply(params)
+            .rejectRentApply(this.handleApply.id)
             .then(response => {
               //保存失败时不能再给租客发“未通过”消息
               if (!response.data || response.data.code != "200") {

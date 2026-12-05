@@ -1,5 +1,7 @@
 package com.wt.hrentSystem.common.security;
 
+import com.wt.hrentSystem.common.dao.UserDao;
+import com.wt.hrentSystem.common.entity.User;
 import com.wt.hrentSystem.common.service.TokenBlacklistService;
 import com.wt.hrentSystem.common.util.TokenUtils;
 import org.slf4j.Logger;
@@ -44,7 +46,8 @@ public class LegacyAuthInterceptor implements HandlerInterceptor {
             "/user/loginJson",
             "/user/register",
             "/wechat/login",
-            "/wechat/loginByOpenId",
+            // [P0-05] /wechat/loginByOpenId 已删除（凭 openId 即可签发任意用户 token）
+            "/wechat/getUserNumber",
             "/wechat/getUserNumber",
             "/wechat/findHousePage",
             "/wechat/findHouseByCondition",
@@ -76,8 +79,22 @@ public class LegacyAuthInterceptor implements HandlerInterceptor {
     private static final Set<String> WRITE_ACTIONS = new HashSet<>(Arrays.asList(
             "save", "delete", "insert", "update", "add", "edit", "remove", "create", "modify",
             "register", "upload", "uploadpic", "uploadhead", "wechatsave", "keeprolemenu",
-            "paysuccess", "resetpassword", "changepassword", "approve", "reject", "audit", "batch"
+            "paysuccess", "resetpassword", "changepassword", "changerole", "deposit", "approve", "reject", "audit", "batch"
     ));
+
+    /**
+     * [P1-07] 管理类端点：必须 role=2。
+     * 前端菜单只是视觉隐藏，原来租户手输 /userManage 就能调用这些接口。
+     * 注意：/dict 与 /pic 的只读公开端点已在 PUBLIC_PATHS 中，命中 isPublic 会先放行。
+     */
+    private static final String[] ADMIN_ONLY_PATHS = {
+            "/user/findPage", "/user/findAll", "/user/delete", "/user/changeRole",
+            "/menu/get", "/menu/findPage", "/menu/findAll", "/menu/save", "/menu/delete",
+            "/menu/findRoleMenu", "/menu/keepRoleMenu",
+            "/dict/get", "/dict/findPage", "/dict/save", "/dict/delete",
+            "/pic/findPage", "/pic/save", "/pic/delete", "/pic/uploadPic",
+            "/tag/save", "/tag/delete", "/tag/get", "/tag/findPage"
+    };
 
     @Value("${legacy.auth.enabled:true}")
     private boolean enabled;
@@ -90,6 +107,9 @@ public class LegacyAuthInterceptor implements HandlerInterceptor {
 
     @Resource
     private TokenBlacklistService tokenBlacklistService;
+
+    @Resource
+    private UserDao userDao;
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
@@ -108,6 +128,12 @@ public class LegacyAuthInterceptor implements HandlerInterceptor {
         String token = resolveToken(request);
         String userId = TokenUtils.getUserId(token);
         if (userId != null && !userId.isEmpty() && !tokenBlacklistService.isRevoked(token)) {
+            // [P1-07] 管理类端点再校验一次角色，避免「已登录即可管理」
+            if (isAdminOnly(path) && !isAdmin(userId)) {
+                log.warn("[auth] 拒绝非管理员访问管理端点：userId={} path={}", userId, path);
+                writeForbidden(response);
+                return false;
+            }
             return true;
         }
 
@@ -140,6 +166,34 @@ public class LegacyAuthInterceptor implements HandlerInterceptor {
         int idx = path.lastIndexOf('/');
         String action = idx >= 0 ? path.substring(idx + 1) : path;
         return WRITE_ACTIONS.contains(action.toLowerCase(Locale.ROOT));
+    }
+
+    /** [P1-07] 是否管理类端点（精确匹配，避免把 /user/get 这类自助接口误伤） */
+    private boolean isAdminOnly(String path) {
+        for (String adminPath : ADMIN_ONLY_PATHS) {
+            if (path.equals(adminPath)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** [P1-07] 从库中取当前用户角色，存量为 sys_user.role 单值口径（2=超管） */
+    private boolean isAdmin(String userId) {
+        try {
+            User user = userDao.get(userId);
+            return user != null && user.getRole() != null && user.getRole() == 2;
+        } catch (Exception e) {
+            log.error("[auth] 角色校验失败，按非管理员处理 userId={}", userId, e);
+            return false;
+        }
+    }
+
+    private void writeForbidden(HttpServletResponse response) throws IOException {
+        response.setStatus(HttpServletResponse.SC_OK);
+        response.setCharacterEncoding("UTF-8");
+        response.setContentType("application/json;charset=UTF-8");
+        response.getWriter().write("{\"code\":\"403\",\"data\":null,\"message\":\"无权访问该功能\"}");
     }
 
     private String resolveToken(HttpServletRequest request) {

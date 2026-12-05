@@ -71,7 +71,17 @@ public class PaymentService {
 
     @PostConstruct
     public void warnMock() {
-        if (mockAllowed()) {
+        // [P0-06] 启动期硬校验：Mock 开启时不允许用仓库默认密钥，也不允许在非 dev profile 开启
+        if (paymentProperties.getMock().isEnabled()) {
+            if (mockProvider.usingDefaultSecret()) {
+                throw new IllegalStateException(
+                        "PAYMENT_MOCK_SECRET 仍是仓库默认值：请设置随机密钥（≥32 字节）后再开启 Mock 支付");
+            }
+            if (!isDev()) {
+                throw new IllegalStateException(
+                        "Mock 支付仅允许在 dev profile 开启（当前 profile="
+                                + Arrays.toString(environment.getActiveProfiles()) + "）");
+            }
             log.warn("Mock 支付已启用（仅演示）：生产环境必须设置 PAYMENT_MOCK_ENABLED=false");
         }
     }
@@ -227,6 +237,10 @@ public class PaymentService {
         PaymentProvider provider = provider(channel);
         if (provider == null) {
             throw ApiException.notFound("未知支付通道：" + channel);
+        }
+        // [P0-06] 回调入口强制 dev：非 dev 环境下任何人都不能伪造 MOCK 成功回调
+        if ("MOCK".equalsIgnoreCase(channel) && !mockAllowed()) {
+            throw ApiException.unprocessable("MOCK_PAY_DISABLED：Mock 回调仅在 dev 环境且密钥已改时可用");
         }
         if (!provider.configured()) {
             throw ApiException.unprocessable(channel + "_PAY_NOT_CONFIGURED");
@@ -401,11 +415,12 @@ public class PaymentService {
     }
 
     private boolean mockAllowed() {
-        return paymentProperties.getMock().isEnabled() && !isProd();
+        // [P0-06] 双条件：显式开启 + dev profile；默认配置（enabled=true, 无 profile）不再放行
+        return paymentProperties.getMock().isEnabled() && isDev() && !mockProvider.usingDefaultSecret();
     }
 
-    private boolean isProd() {
-        return Arrays.asList(environment.getActiveProfiles()).contains("prod");
+    private boolean isDev() {
+        return Arrays.asList(environment.getActiveProfiles()).contains("dev");
     }
 
     private Map<String, Object> view(Map<String, Object> order) {
