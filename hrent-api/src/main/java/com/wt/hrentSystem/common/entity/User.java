@@ -82,6 +82,12 @@ public class User extends BaseEntity<User> {
     private Date loginTime;
 
     /**
+     * [P1-08] 首次登录需改密：1=需改。由登录后的 /user/getLoginData 回传，
+     * 前端据此弹出改密框；改密成功由 /user/changePassword 置 0。
+     */
+    private Integer mustChangePassword;
+
+    /**
      * 数据库之外的属性
      */
     /**

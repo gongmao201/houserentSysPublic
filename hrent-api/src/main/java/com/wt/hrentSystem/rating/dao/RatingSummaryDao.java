@@ -19,4 +19,7 @@ public interface RatingSummaryDao {
     int deleteById(@Param("targetType") String targetType, @Param("targetId") String targetId);
 
     List<RatingSummary> findTopByType(@Param("targetType") String targetType, @Param("limit") int limit);
+
+    /** [P2-03] 批量取汇总量：列表页一次查询，替代「每行一个 HTTP + 每行一次 SQL」 */
+    List<RatingSummary> findByIds(@Param("targetType") String targetType, @Param("ids") List<String> ids);
 }

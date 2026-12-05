@@ -329,6 +329,39 @@ export default {
         expireAt: Date.now() + REMEMBER_DAYS * 24 * 60 * 60 * 1000
       }));
     },
+    /** [P1-08] 首次登录强制改密：原密码 + 新密码两次输入，成功后清标记 */
+    forceChangePassword() {
+      this.$prompt('当前账号仍在使用初始密码，请先输入【原密码】', '安全提示', {
+        confirmButtonText: '下一步',
+        cancelButtonText: '稍后',
+        inputType: 'password'
+      }).then(oldRes => {
+        const oldPassword = oldRes.value || '';
+        if (!oldPassword) {
+          return;
+        }
+        this.$prompt('请输入【新密码】（至少 8 位）', '安全提示', {
+          confirmButtonText: '提交',
+          cancelButtonText: '稍后',
+          inputType: 'password',
+          inputValidator: value => (value && value.length >= 8) || '新密码至少 8 位'
+        }).then(newRes => {
+          this.$network.changePassword({ oldPassword: oldPassword, newPassword: newRes.value })
+            .then(res => {
+              if (res.data && res.data.code == '200') {
+                this.$message.success('密码已更新');
+                const cached = JSON.parse(localStorage.getItem('loginData') || '{}');
+                cached.mustChangePassword = 0;
+                localStorage.setItem('loginData', JSON.stringify(cached));
+              } else {
+                this.$message.error((res.data && res.data.message) || '改密失败');
+              }
+            })
+            .catch(() => this.$message.error('改密失败，请稍后重试'));
+        }).catch(() => {});
+      }).catch(() => {});
+    },
+
     handleLogin() {
       this.$refs.loginForm.validate(valid => {
         if (valid) {
@@ -355,6 +388,10 @@ export default {
                 this.$network.getLoginData().then(res=>{
                   if(res.data.code==200){
                     localStorage.setItem("loginData",JSON.stringify(res.data.data));
+                    // [P1-08] 初始口令（123456）登录后强制走一次改密，不阻塞跳转但会连续提示
+                    if (res.data.data && Number(res.data.data.mustChangePassword) === 1) {
+                      this.forceChangePassword();
+                    }
                   }else{
                     this.$message.error("获取登录用户信息失败")
                   }

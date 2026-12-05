@@ -47,14 +47,20 @@ public class AiController {
     private ExecutorService aiStreamExecutor;
 
     @PostMapping("/recommend")
-    public ApiResponse<Map<String, Object>> recommend(@RequestBody Map<String, Object> body) {
-        Map<String, Object> data = aiService.recommend(body);
+    public ApiResponse<Map<String, Object>> recommend(@RequestBody Map<String, Object> body,
+                                                      HttpServletRequest request) {
+        // [P1-05] 必须登录：原来匿名即可调用付费模型，一个脚本就能打空全局日预算
+        User user = v2Context.current(request);
+        Map<String, Object> data = aiService.recommend(body, user.getId());
         return ApiResponse.ok(data, AiService.takeMessage(data));
     }
 
     @PostMapping("/reason")
-    public ApiResponse<Map<String, Object>> reason(@RequestBody Map<String, Object> body) {
-        return ApiResponse.ok(aiService.reason(body));
+    public ApiResponse<Map<String, Object>> reason(@RequestBody Map<String, Object> body,
+                                                   HttpServletRequest request) {
+        // [P1-05] 同上，并把 userId 传给预算护栏（每用户日预算）
+        User user = v2Context.current(request);
+        return ApiResponse.ok(aiService.reason(body, user.getId()));
     }
 
     @PostMapping("/feedback")
@@ -146,18 +152,18 @@ public class AiController {
      */
     @PostMapping(value = "/reason/stream", produces = "text/event-stream;charset=UTF-8")
     public SseEmitter reasonStream(@RequestBody Map<String, Object> body, HttpServletRequest request) {
-        v2Context.current(request);
+        User reqUser = v2Context.current(request);
         Req.body(body);
         List<String> ids = Req.strList(body, "houseIds", 10);
         if (ids.isEmpty()) {
             throw ApiException.bad("houseIds 不能为空");
         }
         SseEmitter emitter = new SseEmitter(60_000L);
-        aiStreamExecutor.execute(() -> streamReasons(emitter, ids));
+        aiStreamExecutor.execute(() -> streamReasons(emitter, ids, reqUser.getId()));
         return emitter;
     }
 
-    private void streamReasons(SseEmitter emitter, List<String> ids) {
+    private void streamReasons(SseEmitter emitter, List<String> ids, String userId) {
         try {
             Map<String, Object> meta = new LinkedHashMap<>();
             meta.put("total", ids.size());
@@ -169,7 +175,7 @@ public class AiController {
                 send(emitter, "template", item);
             }
 
-            AiGateway.ReasonOutcome outcome = aiService.reasonOutcome(ids);
+            AiGateway.ReasonOutcome outcome = aiService.reasonOutcome(ids, userId);
             int enhanced = 0;
             for (Map<String, Object> item : templates) {
                 String id = String.valueOf(item.get("houseId"));

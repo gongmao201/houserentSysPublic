@@ -8,6 +8,7 @@ import com.wt.hrentSystem.common.service.DictService;
 import com.wt.hrentSystem.common.util.UserUtils;
 import org.springframework.http.HttpRequest;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -18,7 +19,7 @@ import javax.servlet.http.HttpServletResponse;
 import java.util.List;
 
 @RestController
-@RequestMapping("dict")
+@RequestMapping(value = "dict", method = {RequestMethod.GET, RequestMethod.POST})
 public class DictController {
     @Resource
     private DictService dictService;
@@ -29,7 +30,7 @@ public class DictController {
     /**
      * 根据id查询单条数据
      */
-    @RequestMapping("get")
+    @RequestMapping(value = "get", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult<Dict> get(String id){
         Dict dict = dictService.get(id);
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,dict,"成功");
@@ -38,7 +39,7 @@ public class DictController {
     /**
      *分页查询
      */
-    @RequestMapping("findPage")
+    @RequestMapping(value = "findPage", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult<Page> findPage(Dict dict, HttpServletRequest request, HttpServletResponse response){
         Page<Dict> page = new Page<>(request, response);
         Page<Dict> page1 = dictService.findPage(page, dict);
@@ -48,7 +49,7 @@ public class DictController {
     /**
      * 查询所有
      */
-    @RequestMapping("findAll")
+    @RequestMapping(value = "findAll", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult<List<Dict>> findAll(Dict dict){
         List<Dict> list = dictService.findList(dict);
         return new ResponseResult<>(ResponseCodeCanstants.SUCCESS,list,"成功");
@@ -57,7 +58,7 @@ public class DictController {
     /**
      * 查询所有，参数为json格式
      */
-    @RequestMapping("findAllJson")
+    @RequestMapping(value = "findAllJson", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult<List<Dict>> findAllJson(@RequestBody Dict dict){
         List<Dict> list = dictService.findList(dict);
         return new ResponseResult<>(ResponseCodeCanstants.SUCCESS,list,"查询成功");
@@ -66,7 +67,7 @@ public class DictController {
     /**
      * 增加或修改
      */
-    @RequestMapping("save")
+    @RequestMapping(value = "save", method = RequestMethod.POST)
     public ResponseResult save(HttpServletRequest request, Dict dict){
         dict.setCurrentUser(userUtils.getUser(request));
         dictService.save(dict);
@@ -76,7 +77,7 @@ public class DictController {
     /**
      * 删除
      */
-    @RequestMapping("delete")
+    @RequestMapping(value = "delete", method = RequestMethod.POST)
     public ResponseResult delete(HttpServletRequest request, Dict dict){
         dict.setCurrentUser(userUtils.getUser(request));
         dictService.delete(dict);
@@ -86,7 +87,7 @@ public class DictController {
     /**
      * 查询字典所有类型
      */
-    @RequestMapping("findAllType")
+    @RequestMapping(value = "findAllType", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult findAllType(){
         List<Dict> dictList = dictService.findAllType();
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,dictList,"成功");

@@ -87,8 +87,22 @@ public class Page<T> {
         return pageSize;
     }
 
+    /**
+     * [P1-01] pageSize 上限 500：原值完全由请求体传入，
+     * 一个 pageSize=100000 的请求就能把整表拉进内存。
+     */
     public void setPageSize(int pageSize) {
-        this.pageSize = pageSize;
+        if (pageSize <= 0) {
+            this.pageSize = 10;
+        } else {
+            this.pageSize = Math.min(pageSize, 500);
+        }
+    }
+
+    /** [P1-01] SQL 层分页偏移量，供 mapper 的 limit #{page.start}, #{page.pageSize} 使用 */
+    public int getStart() {
+        int no = pageNo <= 0 ? 1 : pageNo;
+        return (no - 1) * pageSize;
     }
 
     public int getCount() {

@@ -6,7 +6,7 @@ import org.apache.ibatis.annotations.Mapper;
 import java.util.List;
 
 @Mapper
-public interface MessageDao extends BaseDao<Message>{
+public interface MessageDao extends PagedDao<Message>{
 
     //获取当前登录人的新消息
     Integer getNewCount(Message message);

@@ -91,7 +91,7 @@
           </el-table-column>
           <el-table-column label="评分" width="110">
             <template v-slot="scope">
-              <RatingBadge :house-id="scope.row.id"></RatingBadge>
+              <RatingBadge :house-id="scope.row.id" :preloaded="ratingMap[scope.row.id] || null"></RatingBadge>
             </template>
           </el-table-column>
           <el-table-column label="标签" width="110">
@@ -469,6 +469,7 @@
 import axios from "axios";
 import chinaArea from "../../assets/china-area.json";
 import { base } from "../../config";
+import { v2 } from "../../network/v2";
 import { applyLocalPage } from "../../utils/page";
 import ListState from "../../components/ListState";
 import RatingBadge from "../../components/RatingBadge";
@@ -555,6 +556,8 @@ export default {
   components: { ListState, RatingBadge, HouseDetailDrawer },
   data() {
     return {
+      // [P2-03] 批量评分快照：houseId -> {displayScore, reviewCount, isNew}
+      ratingMap: {},
       searchHouse: {
         state: null,
         houseType: null,
@@ -705,6 +708,8 @@ export default {
             this.allRows = (res.data.data && res.data.data.list) || [];
             this.housePage.pageNo = 1;
             this.applyPage();
+            // [P2-03] 一次批量请求取代每行一个评分请求
+            this.loadRatings(this.housePage.rows || this.allRows);
           } else {
             this.loadErr = new Error(res.data.message || "房源列表获取失败");
           }
@@ -717,6 +722,25 @@ export default {
           this.loading = false;
         });
     },
+    /** [P2-03] 批量取当前页评分，失败静默（评分只是辅助信息，不能拖垮列表） */
+    loadRatings(rows) {
+      const ids = (rows || []).map(item => item && item.id).filter(Boolean);
+      if (!ids.length) {
+        return;
+      }
+      v2.houseRatings(ids).then(list => {
+        const map = {};
+        (list || []).forEach(item => {
+          map[item.houseId] = {
+            displayScore: item.displayScore,
+            reviewCount: item.reviewCount,
+            isNew: item.isNew
+          };
+        });
+        this.ratingMap = map;
+      }).catch(() => {});
+    },
+
     /**房东名兜底：存量行里 createBy 可能为 null */
     ownerName(row) {
       return row && row.createBy && row.createBy.name ? row.createBy.name : "—";

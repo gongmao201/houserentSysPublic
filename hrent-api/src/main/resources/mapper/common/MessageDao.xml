@@ -135,6 +135,64 @@
                 order by update_time desc
             </otherwise>
         </choose>
+        <!-- [P1-01] 服务端分页：page 为空时不加限制（导出/统计场景） -->
+        <if test="page != null">
+            limit #{page.start}, #{page.pageSize}
+        </if>
+    </select>
+
+    <!-- [P1-01] 总数：与 findList 同条件（原查询整体作为派生表，避免两处条件漂移） -->
+    <select id="findCount" resultType="int">
+        select count(1) from (
+
+        select <include refid="messageCols"></include>
+        from sys_message a
+        where del_flag = 0
+        <if test="id != null and id != ''">
+            and id = #{id}
+        </if>
+        <if test="receiverType != null">
+            and receiver_type = #{receiverType}
+        </if>
+        <if test="receiverId != null and receiverId != ''">
+            and receiver_id = #{receiverId}
+        </if>
+        <if test="messageName != null and messageName != ''">
+            and message_name = #{messageName}
+        </if>
+        <if test="text != null and text != ''">
+            and text = #{text}
+        </if>
+        <if test="state != null">
+            and state = #{state}
+        </if>
+        <if test="system != null and system != ''">
+            and `system` = #{system}
+        </if>
+        <if test="createBy != null and createBy != ''">
+            and create_by = #{createBy.id}
+        </if>
+        <if test="createDate != null">
+            and create_time = #{createDate}
+        </if>
+        <if test="updateBy != null and updateBy != ''">
+            and update_by = #{updateBy.id}
+        </if>
+        <if test="updateDate != null">
+            and update_time = #{updateDate}
+        </if>
+        <if test="remake != null and remake != ''">
+            and remake = #{remake}
+        </if>
+        <choose>
+            <when test="page != null and page.orderBy != null and page.orderBy !=''">
+                order by ${page.orderBy}
+            </when>
+            <otherwise>
+                order by update_time desc
+            </otherwise>
+        </choose>
+        ) total
     </select>
 
     <select id="getNewCount" resultType="java.lang.Integer">

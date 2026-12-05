@@ -25,7 +25,9 @@
 export default {
   name: 'RatingBadge',
   props: {
-    houseId: { type: [String, Number], required: true }
+    houseId: { type: [String, Number], required: true },
+    // [P2-03] 列表页批量下发的评分快照：有值时不再单发请求
+    preloaded: { type: Object, default: null }
   },
   data() {
     return {
@@ -48,6 +50,13 @@ export default {
   },
   methods: {
     load() {
+      // [P2-03] 批量下发命中：直接用，避免每行一个 /rating/house/{id} 请求
+      if (this.preloaded) {
+        this.summary = this.preloaded;
+        this.loading = false;
+        this.failed = false;
+        return;
+      }
       this.loading = true;
       this.failed = false;
       this.$store.dispatch('rating/fetch', this.houseId).then(res => {
@@ -65,6 +74,9 @@ export default {
   },
   watch: {
     houseId: function () {
+      this.load();
+    },
+    preloaded: function () {
       this.load();
     }
   }

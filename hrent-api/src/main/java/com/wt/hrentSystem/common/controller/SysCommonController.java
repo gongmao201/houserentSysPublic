@@ -12,6 +12,7 @@ import com.wt.hrentSystem.hrent.entity.Pic;
 import com.wt.hrentSystem.hrent.service.PicService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -22,7 +23,7 @@ import java.util.Map;
 
 //公共接口
 @RestController
-@RequestMapping("sysCommon")
+@RequestMapping(value = "sysCommon", method = {RequestMethod.GET, RequestMethod.POST})
 public class SysCommonController {
     @Autowired
     PicService picService;
@@ -32,14 +33,14 @@ public class SysCommonController {
     UserUtils userUtils;
 
     //获取当前项目的后端基本地址
-    @RequestMapping("getBaseUrl")
+    @RequestMapping(value = "getBaseUrl", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult getBaseUrl(){
         ServerConfig serverConfig = new ServerConfig();
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,serverConfig.getBaseUrl(),"获取成功");
     }
 
     //获取项目的一些基本信息
-    @RequestMapping("getBaseInfo")
+    @RequestMapping(value = "getBaseInfo", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult getBaseInfo(){
         YmlUtil.loadYml("application.yml");
         String nginxVisitPath = YmlUtil.getValue("file.visitLocal").toString();
@@ -49,7 +50,7 @@ public class SysCommonController {
     }
 
     //获取项目的某个基本资源
-    @RequestMapping("getSystemResource")
+    @RequestMapping(value = "getSystemResource", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult getSystemResource(){
         //获取系统图片
         Pic pic = picService.get("1");
@@ -63,7 +64,7 @@ public class SysCommonController {
     }
 
     //获取某个登录名是否已经存在
-    @RequestMapping("findLoginName")
+    @RequestMapping(value = "findLoginName", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult findLoginName(User user){
         List<User> list = userService.findList(user);
         if(list.size()==0){
@@ -73,14 +74,14 @@ public class SysCommonController {
     }
 
     //注册用户
-    @RequestMapping("register")
+    @RequestMapping(value = "register", method = RequestMethod.POST)
     public ResponseResult register(User user){
         userService.register(user);
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,"注册成功");
     }
 
     //获取echarts图标数据
-    @RequestMapping("getDataCount")
+    @RequestMapping(value = "getDataCount", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult getDataCount(HttpServletRequest request){
         User user = userUtils.getUser(request);
         return userService.getDataCount(user);

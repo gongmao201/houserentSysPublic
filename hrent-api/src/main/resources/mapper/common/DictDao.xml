@@ -101,6 +101,57 @@
             </if>
         </where>
         order by sort
+        <!-- [P1-01] 服务端分页：page 为空时不加限制（导出/统计场景） -->
+        <if test="page != null">
+            limit #{page.start}, #{page.pageSize}
+        </if>
+    </select>
+
+    <!-- [P1-01] 总数：与 findList 同条件（原查询整体作为派生表，避免两处条件漂移） -->
+    <select id="findCount" resultType="int">
+        select count(1) from (
+
+        select
+        <include refid="dictCols"></include>,
+        (select name from sys_user su where su.id = a.create_by) as "create_name",
+        (select name from sys_user su where su.id = a.update_by) as "update_name"
+        from sys_dict a
+        <where>
+            del_flag = 0
+            <if test="value != null and value != ''">
+                and value = #{value}
+            </if>
+            <if test="label != null and label != ''">
+                and label = #{label}
+            </if>
+            <if test="type != null and type != ''">
+                and type = #{type}
+            </if>
+            <if test="description != null and description != ''">
+                and description = #{description}
+            </if>
+            <if test="sort != null and sort != ''">
+                and sort = #{sort}
+            </if>
+            <if test="createBy != null and createBy.id != ''">
+                and create_by = #{createBy.id}
+            </if>
+            <if test="createDate != null">
+                and create_time = #{createDate}
+            </if>
+            <if test="updateBy != null and updateBy.id != ''">
+                and update_by = #{updateBy}
+            </if>
+            <if test="updateDate != null">
+                and update_time = #{updateDate}
+            </if>
+            <if test="condition != null and condition != ''">
+                and (a.label like concat('%',#{condition},'%')
+                or a.description like concat('%',#{condition},'%'))
+            </if>
+        </where>
+        order by sort
+        ) total
     </select>
 
     <!--新增所有列-->

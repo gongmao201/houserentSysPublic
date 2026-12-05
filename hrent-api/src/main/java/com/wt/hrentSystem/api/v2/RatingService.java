@@ -183,6 +183,39 @@ public class RatingService {
         return result;
     }
 
+    /**
+     * [P2-03] 列表徽章批量读取：只返回展示需要的三个字段，不再逐行调 summary（避免 N+1）。
+     * 未出现在汇总表里的房源按「新」处理（reviewCount=0），与 summary 的 isNew 口径一致。
+     */
+    public List<Map<String, Object>> badges(List<String> houseIds) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        if (houseIds == null || houseIds.isEmpty()) {
+            return out;
+        }
+        List<String> ids = new ArrayList<>(new java.util.LinkedHashSet<>(houseIds));
+        if (ids.size() > 50) {
+            ids = ids.subList(0, 50);
+        }
+        Map<String, RatingSummary> found = new java.util.HashMap<>();
+        List<RatingSummary> rows = ratingSummaryDao.findByIds("HOUSE", ids);
+        if (rows != null) {
+            for (RatingSummary s : rows) {
+                found.put(s.getTargetId(), s);
+            }
+        }
+        for (String id : ids) {
+            RatingSummary s = found.get(id);
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("houseId", id);
+            item.put("displayScore", s == null ? null : s.getDisplayScore());
+            int count = s == null || s.getReviewCount() == null ? 0 : s.getReviewCount();
+            item.put("reviewCount", count);
+            item.put("isNew", count < 3);
+            out.add(item);
+        }
+        return out;
+    }
+
     public Map<String, Object> reply(String id, Map<String, Object> body, User user) {
         Req.body(body);
         String content = Req.str(body, "content", true, 100);

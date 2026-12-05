@@ -61,7 +61,6 @@
         where id = #{id}
     </select>
 
-
     <!--通过实体作为筛选条件查询-->
     <select id="findList" resultMap="HouseResourceMap">
         select
@@ -138,6 +137,91 @@
                 and a.create_by = #{currentUser.id}
             </if>
         </where>
+        <!-- [P1-01] 服务端分页：page 为空时不加限制（导出/统计场景） -->
+        <if test="page != null">
+            limit #{page.start}, #{page.pageSize}
+        </if>
+    </select>
+
+    <!-- [P1-01] 总数：与 findList 同条件（原查询整体作为派生表，避免两处条件漂移） -->
+    <select id="findCount" resultType="int">
+        select count(1) from (
+
+        select
+        <include refid="houseResourceCols"></include>
+        from hrent_house_resource a
+        <where>
+            a.del_flag = 0
+            <if test="id != null and id != ''">
+                and a.id = #{id}
+            </if>
+            <if test="province != null and province != ''">
+                and a.province = #{province}
+            </if>
+            <if test="city != null and city != ''">
+                and a.city = #{city}
+            </if>
+            <if test="county != null and county != ''">
+                and a.county = #{county}
+            </if>
+            <if test="address != null and address != ''">
+                and a.address = #{address}
+            </if>
+            <if test="money != null">
+                and a.money = #{money}
+            </if>
+            <if test="area != null">
+                and a.area = #{area}
+            </if>
+            <if test="describe != null and describe != ''">
+                and `a.describe` = #{describe}
+            </if>
+            <if test="rentType != null">
+                and a.rent_type = #{rentType}
+            </if>
+            <if test="houseType != null and houseType != ''">
+                and a.house_type = #{houseType}
+            </if>
+            <if test="peopleNum != null">
+                and a.people_num = #{peopleNum}
+            </if>
+            <if test="state != null">
+                and a.state = #{state}
+            </if>
+            <!--面积，如果只填了最小面积，或最大面积，就只筛选最大面积或最小面积-->
+            <if test="minArea != null and maxArea != null">
+                and a.area between #{minArea} and #{maxArea}
+            </if>
+            <if test="minMoney != null and maxMoney != null">
+                and a.money between #{minMoney} and #{maxMoney}
+            </if>
+            <if test="tagList != null and tagList.size()>0">
+                and a.id in (select b.house_id
+                    from hrent_tag_and_house b
+                    where b.del_flag = 0
+                    and b.tag_id in
+                <foreach collection="tagList" item="item" separator="," index="" open="(" close=")">
+                    #{item.id}
+                </foreach>
+                group by b.house_id
+                having count(house_id) &gt;= #{tagNum})
+            </if>
+            <if test="condition != null and condition != ''">
+                <!--原来这里写的是 a.create_by like，把“地址或房源编号”变成了按房东ID模糊查，永远搜不到地址-->
+                and (a.address like concat('%',#{condition},'%')
+                    or a.id like concat('%',#{condition},'%')
+                    )
+            </if>
+            <!--如果当前用户为租户，那么就只查询正在出租的房源-->
+            <if test="currentUser != null and currentUser.role==0">
+                and a.state = 1
+            </if>
+            <!--房东只能看到自己发布的房源：原来缺这一段，房东账号能翻到全库 60 条-->
+            <if test="currentUser != null and currentUser.role==1">
+                and a.create_by = #{currentUser.id}
+            </if>
+        </where>
+        ) total
     </select>
 
     <!--小程序模糊查询-->
@@ -207,6 +291,75 @@
                 and concat(a.province,a.city,a.county,a.address) like concat('%',#{condition},'%')
             </if>
         </where>
+        <!-- [P1-01] 服务端分页：小程序搜索页原来一次拉全表，count 恒 0 导致只显示 5 条 -->
+        <if test="page != null">
+            limit #{page.start}, #{page.pageSize}
+        </if>
+    </select>
+
+    <!-- [P1-01] 房源搜索结果总数：与 findHouseByConditionPage 同条件 -->
+    <select id="countHouseByCondition" resultType="int">
+        select count(1) from (
+            select a.id
+            from hrent_house_resource a
+            <where>
+                a.del_flag = 0
+                and a.state = 1
+                <if test="id != null and id != ''">
+                    and a.id = #{id}
+                </if>
+                <if test="province != null and province != ''">
+                    and a.province = #{province}
+                </if>
+                <if test="city != null and city != ''">
+                    and a.city = #{city}
+                </if>
+                <if test="county != null and county != ''">
+                    and a.county = #{county}
+                </if>
+                <if test="address != null and address != ''">
+                    and a.address = #{address}
+                </if>
+                <if test="money != null">
+                    and a.money = #{money}
+                </if>
+                <if test="area != null">
+                    and a.area = #{area}
+                </if>
+                <if test="rentType != null">
+                    and a.rent_type = #{rentType}
+                </if>
+                <if test="houseType != null and houseType != ''">
+                    and a.house_type = #{houseType}
+                </if>
+                <if test="peopleNum != null">
+                    and a.people_num = #{peopleNum}
+                </if>
+                <if test="state != null">
+                    and a.state = #{state}
+                </if>
+                <if test="minArea != null and maxArea != null">
+                    and a.area between #{minArea} and #{maxArea}
+                </if>
+                <if test="minMoney != null and maxMoney != null">
+                    and a.money between #{minMoney} and #{maxMoney}
+                </if>
+                <if test="tagList != null and tagList.size()>0">
+                    and a.id in (select b.house_id
+                    from hrent_tag_and_house b
+                    where b.del_flag = 0
+                    and b.tag_id in
+                    <foreach collection="tagList" item="item" separator="," index="" open="(" close=")">
+                        #{item.id}
+                    </foreach>
+                    group by b.house_id
+                    having count(house_id) &gt;= #{tagNum})
+                </if>
+                <if test="condition != null and condition != ''">
+                    and concat(a.province,a.city,a.county,a.address) like concat('%',#{condition},'%')
+                </if>
+            </where>
+        ) total
     </select>
 
     <select id="findByRolePage" resultMap="HouseResourceMap">
@@ -259,6 +412,17 @@
                     <!--只查询出当前用户提交的房源信息-->
                     and a.create_by = #{currentUser.id}
                 </if>
+    </select>
+
+    <!-- [P2-03] 批量按 id 查房源（申请列表用，避免逐行 get 造成 N+1） -->
+    <select id="findByIds" resultMap="HouseResourceMap">
+        select <include refid="houseResourceCols"></include>
+        from hrent_house_resource a
+        where a.del_flag = 0
+          and a.id in
+        <foreach collection="ids" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
     </select>
 
     <!--查询某个用户的房源数量-->
@@ -378,14 +542,15 @@
             <if test="describe != null and describe != ''">
                 `describe` = #{describe},
             </if>
+            <!-- [P2-01] 列名必须用下划线：原来写 houseType/buildTime，MySQL 报 Unknown column，编辑房源必 500 -->
             <if test="houseType != null and houseType != ''">
-                houseType=#{houseType},
+                house_type = #{houseType},
             </if>
             <if test="floor != null and floor != ''">
-                floor=#{floor},
+                floor = #{floor},
             </if>
             <if test="buildTime != null and buildTime != ''">
-                buildTime=#{buildTime},
+                build_time = #{buildTime},
             </if>
             <if test="rentType != null">
                 rent_type = #{rentType},

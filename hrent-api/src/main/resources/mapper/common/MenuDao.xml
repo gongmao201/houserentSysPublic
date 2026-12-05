@@ -43,7 +43,6 @@
         where id= #{id}
     </select>
 
-
     <!--通过实体作为筛选条件查询-->
     <select id="findList" resultMap="MenuMap">
         select
@@ -83,6 +82,54 @@
             </if>
         </where>
         order by a.sort
+        <!-- [P1-01] 服务端分页：page 为空时不加限制（导出/统计场景） -->
+        <if test="page != null">
+            limit #{page.start}, #{page.pageSize}
+        </if>
+    </select>
+
+    <!-- [P1-01] 总数：与 findList 同条件（原查询整体作为派生表，避免两处条件漂移） -->
+    <select id="findCount" resultType="int">
+        select count(1) from (
+
+        select
+        <include refid="menuCols"></include>
+        from sys_menu  a
+        <where>
+                a.del_flag = 0
+            <if test="id != null and id != ''">
+                and id = #{id}
+            </if>
+            <if test="parentId != null and parentId != ''">
+                and parent_id = #{parentId}
+            </if>
+            <if test="roleId != null and roleId != ''">
+                and role_id = #{roleId}
+            </if>
+            <if test="name != null and name != ''">
+                and name = #{name}
+            </if>
+            <if test="icon != null and icon != ''">
+                and icon = #{icon}
+            </if>
+            <if test="system != null and system != ''">
+                and `system` = #{system}
+            </if>
+            <if test="createBy != null and createBy != ''">
+                and create_by = #{createBy}
+            </if>
+            <if test="createDate != null">
+                and create_time = #{createDate}
+            </if>
+            <if test="updateBy != null and updateBy != ''">
+                and update_by = #{updateBy}
+            </if>
+            <if test="updateDate != null">
+                and update_time = #{updateDate}
+            </if>
+        </where>
+        order by a.sort
+        ) total
     </select>
 
     <select id="findRoleMenu" resultType="java.lang.String">

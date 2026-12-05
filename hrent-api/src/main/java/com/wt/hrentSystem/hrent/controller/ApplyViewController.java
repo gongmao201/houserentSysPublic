@@ -11,6 +11,7 @@ import com.wt.hrentSystem.hrent.service.ApplyViewService;
 import com.wt.hrentSystem.hrent.service.HouseResourceService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import javax.annotation.Resource;
@@ -19,7 +20,7 @@ import javax.servlet.http.HttpServletResponse;
 import java.util.List;
 
 @RestController
-@RequestMapping("applyView")
+@RequestMapping(value = "applyView", method = {RequestMethod.GET, RequestMethod.POST})
 public class ApplyViewController {
     @Resource
     private ApplyViewService applyViewService;
@@ -34,7 +35,7 @@ public class ApplyViewController {
      * 根据id查询单条数据。
      * [P1-02] 水平越权修复：只有申请人本人、房源所属房东、管理员可查看。
      */
-    @RequestMapping("get")
+    @RequestMapping(value = "get", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult<ApplyView> get(String id, HttpServletRequest request){
         ApplyView apply = applyViewService.get(id);
         if (apply == null) {
@@ -50,7 +51,7 @@ public class ApplyViewController {
      * 根据id查询单条数据（json参数）
      * [P1-02] 与 get 同一套归属校验（原来 wechatGet 完全没有校验）。
      */
-    @RequestMapping("wechatGet")
+    @RequestMapping(value = "wechatGet", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult<ApplyView> wechatGet(@RequestBody ApplyView applyView, HttpServletRequest request){
         return get(applyView == null ? null : applyView.getId(), request);
     }
@@ -58,7 +59,7 @@ public class ApplyViewController {
     /**
      *分页查询
      */
-    @RequestMapping("findPage")
+    @RequestMapping(value = "findPage", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult<Page> findPage(ApplyView applyView, HttpServletRequest request, HttpServletResponse response){
         User current = userUtils.getUser(request);
         // 租户只能看本人申请；房东的房源过滤在 mapper 中按 currentUser.role 完成。
@@ -75,7 +76,7 @@ public class ApplyViewController {
      * 查询所有
      * [P1-02] 注入 currentUser scope：租户只能看自己的申请
      */
-    @RequestMapping("findAll")
+    @RequestMapping(value = "findAll", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult<List<ApplyView>> findAll(ApplyView applyView, HttpServletRequest request){
         User current = userUtils.getUser(request);
         if (current != null && current.getRole() != null && current.getRole() == 0) {
@@ -89,7 +90,7 @@ public class ApplyViewController {
     /**
      * 增加或修改
      */
-    @RequestMapping("save")
+    @RequestMapping(value = "save", method = RequestMethod.POST)
     public ResponseResult save(@RequestBody ApplyView applyView, HttpServletRequest request){
         applyView.setCurrentUser(userUtils.getUser(request));
         applyViewService.save(applyView);
@@ -100,7 +101,7 @@ public class ApplyViewController {
      * 删除
      * [P0-09] id 必填；[P1-02] 只有申请人本人或管理员可删除。
      */
-    @RequestMapping("delete")
+    @RequestMapping(value = "delete", method = RequestMethod.POST)
     public ResponseResult delete(ApplyView applyView,HttpServletRequest request){
         User current = userUtils.getUser(request);
         if (applyView == null || applyView.getId() == null || applyView.getId().trim().isEmpty()) {
@@ -138,7 +139,7 @@ public class ApplyViewController {
     /**
      * 查询个人的申请信息
      */
-    @RequestMapping("findPersonalViewApply")
+    @RequestMapping(value = "findPersonalViewApply", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult findPersonalViewApply(@RequestBody ApplyView applyView,HttpServletRequest request,HttpServletResponse response){
         applyView.setCurrentUser(userUtils.getUser(request));
         Page<ApplyView> page = new Page<>(applyView.getPageNo(), applyView.getPageSize());
@@ -149,7 +150,7 @@ public class ApplyViewController {
     /**
      * 根据实体类查询申请信息
      */
-    @RequestMapping("getByEntity")
+    @RequestMapping(value = "getByEntity", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult getByEntity(@RequestBody ApplyView applyView){
         try {
             return new ResponseResult(ResponseCodeCanstants.SUCCESS,applyViewService.getByEntity(applyView),"查询成功");

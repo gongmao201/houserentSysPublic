@@ -10,6 +10,7 @@ import com.wt.hrentSystem.repair.entity.RepairLog;
 import com.wt.hrentSystem.repair.entity.RepairOrder;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.time.LocalDateTime;
@@ -251,8 +252,9 @@ public class RepairService {
         return vo;
     }
 
-    /**accept / arrive / complete / confirm / cancel 共用一条状态流转路径 */
-    @org.springframework.transaction.annotation.Transactional
+    /**accept / arrive / complete / confirm / cancel 共用一条状态流转路径
+     * [P1-06] 状态更新 + 完工图片 + 日志必须同事务（原来只有不带 rollbackFor 的注解，且未覆盖图片/日志） */
+    @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> transition(String id, String action, Map<String, Object> body, User user) {
         String to = ACTION_TARGET.get(action);
         if (to == null) {

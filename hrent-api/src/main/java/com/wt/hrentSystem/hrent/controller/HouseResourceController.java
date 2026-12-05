@@ -4,6 +4,7 @@ import com.wt.hrentSystem.common.config.ResponseCodeCanstants;
 import com.wt.hrentSystem.common.entity.Page;
 import com.wt.hrentSystem.common.entity.ResponseResult;
 import com.wt.hrentSystem.common.entity.User;
+import com.wt.hrentSystem.api.v2.FileService;
 import com.wt.hrentSystem.common.util.FileUpLoadUtils;
 import com.wt.hrentSystem.common.util.UserUtils;
 import com.wt.hrentSystem.hrent.entity.HouseRenting;
@@ -12,6 +13,7 @@ import com.wt.hrentSystem.hrent.entity.dto.TagDto;
 import com.wt.hrentSystem.hrent.service.HouseRentingService;
 import com.wt.hrentSystem.hrent.service.HouseResourceService;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -22,7 +24,7 @@ import javax.servlet.http.HttpServletResponse;
 import java.util.List;
 
 @RestController
-@RequestMapping("houseResource")
+@RequestMapping(value = "houseResource", method = {RequestMethod.GET, RequestMethod.POST})
 public class HouseResourceController {
     @Resource
     private HouseResourceService houseResourceService;
@@ -30,10 +32,13 @@ public class HouseResourceController {
     @Resource
     private UserUtils userUtils;
 
+    @Resource
+    private FileService fileService;
+
     /**
      * 根据id查询单条数据
      */
-    @RequestMapping("get")
+    @RequestMapping(value = "get", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult<HouseResource> get(String id){
         HouseResource houseResource = houseResourceService.get(id);
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,houseResource,"成功");
@@ -42,7 +47,7 @@ public class HouseResourceController {
     /**
      *分页查询
      */
-    @RequestMapping("findPage")
+    @RequestMapping(value = "findPage", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult<Page> findPage(@RequestBody HouseResource houseResource, HttpServletRequest request, HttpServletResponse response){
         // [P0-04] 标签列表限长 + id 字符白名单（id 曾被 ${} 直接拼进 SQL）
         String tagError = validateTags(houseResource);
@@ -61,7 +66,7 @@ public class HouseResourceController {
     /**
      * 查询所有
      */
-    @RequestMapping("findAll")
+    @RequestMapping(value = "findAll", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult<List<HouseResource>> findAll(HouseResource houseResource){
         List<HouseResource> list = houseResourceService.findList(houseResource);
         return new ResponseResult<>(ResponseCodeCanstants.SUCCESS,list,"成功");
@@ -71,7 +76,7 @@ public class HouseResourceController {
      * 增加或修改
      * 越权：房东只能改自己名下的房源；管理员例外（docs/46 P0-1 验收）。
      */
-    @RequestMapping("save")
+    @RequestMapping(value = "save", method = RequestMethod.POST)
     public ResponseResult save(HttpServletRequest request,@RequestBody HouseResource houseResource){
         User current = userUtils.getUser(request);
         if (!canWrite(houseResource.getId(), current)) {
@@ -86,7 +91,7 @@ public class HouseResourceController {
      * 删除
      * 越权：房东只能删自己名下的房源；管理员例外。
      */
-    @RequestMapping("delete")
+    @RequestMapping(value = "delete", method = RequestMethod.POST)
     public ResponseResult delete(HouseResource houseResource,HttpServletRequest request){
         User current = userUtils.getUser(request);
         if (!canWrite(houseResource.getId(), current)) {
@@ -137,21 +142,23 @@ public class HouseResourceController {
     /**
      * 上传图片
      */
-    @RequestMapping("uploadPic")
+    @RequestMapping(value = "uploadPic", method = RequestMethod.POST)
     public ResponseResult uploadPic(HttpServletRequest request, MultipartFile file){
-        String id = userUtils.getUser(request).getId();
-        //图片地址
-        //String headUrl = "/img/"+id+"/house/";
-        String headUrl = "/";
-        FileUpLoadUtils fileUpLoadUtils = new FileUpLoadUtils();
-        String visitPath = fileUpLoadUtils.uploadFile(file, headUrl);
-        return new ResponseResult(ResponseCodeCanstants.SUCCESS,visitPath,"成功");
+        // [P1-04] 收敛到 v2 FileService（白名单/5MB/重编码），不再走无校验的 FileUpLoadUtils
+        try {
+            java.util.Map<String, Object> uploaded = fileService.upload(file);
+            return new ResponseResult(ResponseCodeCanstants.SUCCESS,
+                    com.wt.hrentSystem.common.util.LegacyUploadPaths.toLegacy(String.valueOf(uploaded.get("url"))),
+                    "成功");
+        } catch (com.wt.hrentSystem.api.v2.ApiException e) {
+            return new ResponseResult("400", null, e.getMessage());
+        }
     }
 
     /**
      * 根据角色查询房源信息
      */
-    @RequestMapping("findByRole")
+    @RequestMapping(value = "findByRole", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult findByRole(HttpServletRequest request,@RequestBody HouseResource houseResource,HttpServletResponse response){
         String tagError = validateTags(houseResource);
         if (tagError != null) {
@@ -169,7 +176,7 @@ public class HouseResourceController {
     /**
      * 查询我看过的房源
      */
-    @RequestMapping("findViewedHousePage")
+    @RequestMapping(value = "findViewedHousePage", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult findViewedHousePage(HttpServletRequest request,@RequestBody HouseResource houseResource,HttpServletResponse response){
         houseResource.setCurrentUser(userUtils.getUser(request));
         Page<HouseResource> page = new Page<>(houseResource.getPageNo(), houseResource.getPageSize());
@@ -180,7 +187,7 @@ public class HouseResourceController {
     /**
      * 查询我收藏的房源
      */
-    @RequestMapping("findCollectionHousePage")
+    @RequestMapping(value = "findCollectionHousePage", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult findCollectionHousePage(HttpServletRequest request,@RequestBody HouseResource houseResource,HttpServletResponse response){
         houseResource.setCurrentUser(userUtils.getUser(request));
         Page<HouseResource> page = new Page<>(houseResource.getPageNo(), houseResource.getPageSize());
@@ -191,7 +198,7 @@ public class HouseResourceController {
     /**
      * 查询我正在租的房源
      */
-    @RequestMapping("findRentingHousePage")
+    @RequestMapping(value = "findRentingHousePage", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult findRentingHousePage(HttpServletRequest request,@RequestBody HouseResource houseResource,HttpServletResponse response){
         houseResource.setCurrentUser(userUtils.getUser(request));
         Page<HouseResource> page = new Page<>(houseResource.getPageNo(), houseResource.getPageSize());

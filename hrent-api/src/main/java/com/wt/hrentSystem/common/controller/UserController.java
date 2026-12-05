@@ -7,6 +7,7 @@ import com.wt.hrentSystem.common.entity.ResponseResult;
 import com.wt.hrentSystem.common.entity.User;
 import com.wt.hrentSystem.common.service.MessageService;
 import com.wt.hrentSystem.common.service.UserService;
+import com.wt.hrentSystem.api.v2.FileService;
 import com.wt.hrentSystem.common.util.FileUpLoadUtils;
 import com.wt.hrentSystem.common.util.MD5Utils;
 import com.wt.hrentSystem.common.util.PasswordUtils;
@@ -39,7 +40,7 @@ import java.util.Map;
  * @since 2021-08-19 10:52:38
  */
 @RestController
-@RequestMapping("user")
+@RequestMapping(value = "user", method = {RequestMethod.GET, RequestMethod.POST})
 public class UserController {
     /**
      * 服务对象
@@ -49,6 +50,12 @@ public class UserController {
 
     @Autowired
     private UserUtils userUtils;
+
+    @Resource
+    private FileService fileService;
+
+    @Resource
+    private com.wt.hrentSystem.common.security.LoginThrottle loginThrottle;
 
     @Autowired
     private HouseRentingService houseRentingService;
@@ -91,7 +98,7 @@ public class UserController {
      * 根据id查询某个用户
      * 手机号：本人或管理员返回完整值，其他人看到 138****8000；password 由 @JsonProperty(WRITE_ONLY) 保证不回传。
      */
-    @RequestMapping("get")
+    @RequestMapping(value = "get", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult<User> get(String id, HttpServletRequest request){
         User user = userService.get(id);
         if(user!=null){
@@ -110,7 +117,7 @@ public class UserController {
      * 分页查询
      * 列表一律脱敏手机号，避免管理员账号之外的任何登录用户批量导出手机号。
      */
-    @RequestMapping("findPage")
+    @RequestMapping(value = "findPage", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult<Page> findPage(User user, HttpServletRequest request, HttpServletResponse response){
         Page<User> page = new Page<>(request, response);
         Page<User> page1 = userService.findPage(page, user);
@@ -121,7 +128,7 @@ public class UserController {
     /**
      * 获取登录用户信息
      */
-    @RequestMapping("getLoginData")
+    @RequestMapping(value = "getLoginData", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult<User> getLoginData(HttpServletRequest request){
         String token = request.getHeader("token");
         String userId = TokenUtils.getUserId(token);
@@ -139,7 +146,7 @@ public class UserController {
     /**
      *  查询所有
      */
-    @RequestMapping("findAll")
+    @RequestMapping(value = "findAll", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult<List<User>> findAll(User user, HttpServletRequest request, HttpServletResponse response){
         List<User> list = userService.findList(user);
         if(list != null){
@@ -155,7 +162,7 @@ public class UserController {
      * [P0-02] 字段白名单：角色只能由管理员走 /user/changeRole 变更；
      * 非管理员只能改本人资料，且登录名/角色/删除标记/微信标识一律从入参剥离。
      */
-    @RequestMapping("save")
+    @RequestMapping(value = "save", method = RequestMethod.POST)
     public ResponseResult save(HttpServletRequest request, User user){
         User current = userUtils.getUser(request);
         boolean admin = userUtils.isAdmin(current);
@@ -173,6 +180,7 @@ public class UserController {
             user.setLoginName(null);
             user.setOpenId(null);
             user.setDelFlag(null);
+            user.setMustChangePassword(null);
         }
         user.setCurrentUser(current);
         userService.save(user);
@@ -183,7 +191,7 @@ public class UserController {
      * [P0-02] 角色变更专用接口：仅管理员可用。
      * 原来角色可以随 /user/save 一起提交，任何登录用户都能把自己改成超管。
      */
-    @RequestMapping("changeRole")
+    @RequestMapping(value = "changeRole", method = RequestMethod.POST)
     public ResponseResult changeRole(String id, Integer role, HttpServletRequest request){
         User current = userUtils.getUser(request);
         if (!userUtils.isAdmin(current)) {
@@ -216,7 +224,7 @@ public class UserController {
      * 微信小程序修改用户信息(json)。
      * [P0-02] 只允许改本人资料：id 强制取当前登录人，角色/登录名/删除标记一律剥离。
      */
-    @RequestMapping("wechatSave")
+    @RequestMapping(value = "wechatSave", method = RequestMethod.POST)
     public ResponseResult wechatSave(HttpServletRequest request, @RequestBody User user){
         User current = userUtils.getUser(request);
         if (current == null || StringUtils.isBlank(current.getId())) {
@@ -238,7 +246,7 @@ public class UserController {
      * [P0-09] id 为空直接拒绝，避免 mapper 的 1=1 退化成删全表；
      * [P1-07] 仅管理员可删除账号。
      */
-    @RequestMapping("delete")
+    @RequestMapping(value = "delete", method = RequestMethod.POST)
     public ResponseResult delete(User user, HttpServletRequest request){
         User current = userUtils.getUser(request);
         if (!userUtils.isAdmin(current)) {
@@ -260,12 +268,15 @@ public class UserController {
      */
     @RequestMapping(value = "uploadHead",method = RequestMethod.POST)
     public ResponseResult uploadHead(HttpServletRequest request,MultipartFile file){
-        String id = userUtils.getUser(request).getId();
-        String headUrl = "/upload/img/"+id+"/head/";
-        FileUpLoadUtils fileUpLoadUtils = new FileUpLoadUtils();
-        String visitPath = fileUpLoadUtils.uploadFile(file, headUrl);
-//        System.out.println(visitPath);
-        return new ResponseResult(ResponseCodeCanstants.SUCCESS,visitPath,"上传成功");
+        // [P1-04] 收敛到 v2 FileService（白名单/5MB/重编码），不再走无校验的 FileUpLoadUtils
+        try {
+            java.util.Map<String, Object> uploaded = fileService.upload(file);
+            return new ResponseResult(ResponseCodeCanstants.SUCCESS,
+                    com.wt.hrentSystem.common.util.LegacyUploadPaths.toLegacy(String.valueOf(uploaded.get("url"))),
+                    "上传成功");
+        } catch (com.wt.hrentSystem.api.v2.ApiException e) {
+            return new ResponseResult("400", null, e.getMessage());
+        }
     }
 
     /**
@@ -273,12 +284,18 @@ public class UserController {
      */
     @RequestMapping(value = "login",method = RequestMethod.POST)
     public ResponseResult login(User user,HttpServletRequest request){
-        //根据前端输入的登录名和密码查询是否由该用户
-//        String remoteAddr = request.getRemoteAddr();
+        // [P1-08] 登录限速：同 IP 5 次/分钟、同账号 10 次锁 15 分钟
+        String ip = clientIp(request);
+        String loginName = user == null ? null : user.getLoginName();
+        String blocked = loginThrottle.check(ip, loginName);
+        if (blocked != null) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, blocked);
+        }
         User queryUser = new User();
-        queryUser.setLoginName(user.getLoginName());
+        queryUser.setLoginName(loginName);
         User queryUser1 = userService.getByEntity(queryUser);
         if(queryUser1==null){
+            loginThrottle.onFailure(ip, loginName);
             return new ResponseResult(ResponseCodeCanstants.FAILED,"没有该用户");
         }else{
             try {
@@ -290,8 +307,10 @@ public class UserController {
                         ? PasswordUtils.matchesBcrypt(rawPassword, stored)
                         : MD5Utils.EncoderByMd5(rawPassword).equalsIgnoreCase(stored);
                 if(!matched){
+                    loginThrottle.onFailure(ip, loginName);
                     return new ResponseResult(ResponseCodeCanstants.FAILED,"用户名或者密码失败");
                 }
+                loginThrottle.onSuccess(loginName);
                 User t1 = userService.get("1");
                 if(!bcryptStored){
                     // 双哈希：MD5 校验通过后静默升级为 BCrypt，失败不影响本次登录
@@ -334,7 +353,7 @@ public class UserController {
     /**
      * 查询个人基本信息的数量
      */
-    @RequestMapping("getBaseInfoCount")
+    @RequestMapping(value = "getBaseInfoCount", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult getBaseInfoCount(HttpServletRequest request){
         User user = userUtils.getUser(request);
         //返回的结果集
@@ -355,6 +374,64 @@ public class UserController {
         Integer messageCount = messageService.getCountByUserId(user.getId());
         resultMap.put("messageCount",messageCount);
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,resultMap,"查询成功");
+    }
+
+    /** [P1-08] 取真实客户端 IP：优先 X-Forwarded-For 第一段（NATAPP/nginx 场景） */
+    private String clientIp(HttpServletRequest request) {
+        if (request == null) {
+            return null;
+        }
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.trim().isEmpty()) {
+            return forwarded.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
+    }
+
+    /**
+     * [P1-08] 自助改密：校验原密码 -> 新密码强度 -> 清零 must_change_password。
+     * 不经过 user/save，避免被字段白名单剥离 password 后「改了等于没改」。
+     */
+    @RequestMapping(value = "changePassword", method = RequestMethod.POST)
+    public ResponseResult changePassword(String oldPassword, String newPassword, HttpServletRequest request){
+        User current = userUtils.getUser(request);
+        if (current == null || StringUtils.isBlank(current.getId())) {
+            return new ResponseResult("600", null, "未登录或登录已过期");
+        }
+        if (StringUtils.isBlank(oldPassword) || StringUtils.isBlank(newPassword)) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "原密码和新密码不能为空");
+        }
+        if (newPassword.length() < 8) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "新密码至少 8 位");
+        }
+        if (newPassword.equals(oldPassword)) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "新密码不能与原密码相同");
+        }
+        User db = userService.get(current.getId());
+        if (db == null) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "用户不存在");
+        }
+        boolean matched;
+        try {
+            boolean bcryptStored = PasswordUtils.ALGO_BCRYPT.equalsIgnoreCase(db.getPwdAlgo())
+                    || PasswordUtils.looksLikeBcrypt(db.getPassword());
+            matched = bcryptStored
+                    ? PasswordUtils.matchesBcrypt(oldPassword, db.getPassword())
+                    : MD5Utils.EncoderByMd5(oldPassword).equalsIgnoreCase(db.getPassword());
+        } catch (Exception e) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "密码校验失败");
+        }
+        if (!matched) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "原密码不正确");
+        }
+        User update = new User();
+        update.setId(current.getId());
+        update.setPassword(PasswordUtils.encodeBcrypt(newPassword));
+        update.setPwdAlgo(PasswordUtils.ALGO_BCRYPT);
+        update.setMustChangePassword(0);
+        update.setCurrentUser(current);
+        userService.update(update);
+        return new ResponseResult(ResponseCodeCanstants.SUCCESS, "密码已更新");
     }
 
     /** 列表统一脱敏，避免任何登录用户批量拿到手机号 */

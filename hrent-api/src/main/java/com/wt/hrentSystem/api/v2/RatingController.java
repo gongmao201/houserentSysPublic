@@ -39,6 +39,24 @@ public class RatingController {
         return ApiResponse.ok(ratingService.summary("HOUSE", houseId));
     }
 
+    /** [P2-03] 房源列表评分徽章批量接口：ids 逗号分隔，最多 50 个 */
+    @GetMapping("/houses")
+    public ApiResponse<java.util.List<Map<String, Object>>> houses(
+            @org.springframework.web.bind.annotation.RequestParam(value = "ids", required = false) String ids,
+            HttpServletRequest request) {
+        v2Context.current(request);
+        java.util.List<String> list = new java.util.ArrayList<>();
+        if (ids != null) {
+            for (String part : ids.split(",")) {
+                String id = part.trim();
+                if (!id.isEmpty() && id.length() <= 64) {
+                    list.add(id);
+                }
+            }
+        }
+        return ApiResponse.ok(ratingService.badges(list));
+    }
+
     @GetMapping("/landlord/{landlordId}")
     public ApiResponse<Map<String, Object>> landlord(@PathVariable("landlordId") String landlordId,
                                                      HttpServletRequest request) {

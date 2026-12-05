@@ -1,7 +1,8 @@
 // app.js
-// 小程序唯一后端地址出口：开发环境本机地址；trial/release 见 config/env.js
-var DEV_HOST = 'http://127.0.0.1:8888/hrent/'
-var env = require('./config/env').resolve(DEV_HOST)
+// [P1-10] 后端地址唯一出口改为 config/host.js（develop/trial/release 三套），
+// 这里不再写死任何地址；缺配置时 env.resolve 会 fail-fast 抛错。
+var hosts = require('./config/host')
+var env = require('./config/env').resolve(hosts)
 var format = require('./utils/format')
 var theme = require('./app.vant-theme')
 

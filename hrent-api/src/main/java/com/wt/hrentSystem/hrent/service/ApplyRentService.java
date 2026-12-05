@@ -26,6 +26,9 @@ public class ApplyRentService extends BaseService<ApplyRentDao, ApplyRent> {
     @Autowired
     private HouseRentingService houseRentingService;
 
+    @Autowired
+    private com.wt.hrentSystem.common.service.UserService userService;
+
     /**
      * 通过ID查询单条数据
      *
@@ -48,9 +51,10 @@ public class ApplyRentService extends BaseService<ApplyRentDao, ApplyRent> {
      */
     public List<ApplyRent> findList(ApplyRent applyRent){
         List<ApplyRent> list = super.findList(applyRent);
-        for (ApplyRent rent : list) {
-            rent.setHouseResource(houseResourceService.get(rent.getHouseId()));
-        }
+        // [P2-03] 一次 IN 查询替代逐行 get（原来 N 条申请 = N 次 SQL）
+        fillHouses(list);
+        // [P2-05] 回填可读展示字段
+        fillApplicants(list);
         return list;
     }
 
@@ -62,11 +66,10 @@ public class ApplyRentService extends BaseService<ApplyRentDao, ApplyRent> {
      */
     public Page<ApplyRent> findPage(Page page, ApplyRent applyRent) {
         Page page1 = super.findPage(page, applyRent);
-        List<ApplyRent> list = page1.getList();
-        for (ApplyRent rent : list) {
-            rent.setHouseResource(houseResourceService.get(rent.getHouseId()));
-        }
-        page1.setList(list);
+        // [P2-03] 批量补房源
+        fillHouses(page1.getList());
+        // [P2-05] 回填可读展示字段
+        fillApplicants(page1.getList());
         return page1;
     }
 
@@ -229,6 +232,67 @@ public class ApplyRentService extends BaseService<ApplyRentDao, ApplyRent> {
         }
     }
 
+    /** [P2-03] 按 houseId 去重批量查一次，再在内存里回填，避免逐行查库 */
+    private void fillHouses(List<ApplyRent> list) {
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+        java.util.Set<String> ids = new java.util.LinkedHashSet<>();
+        for (ApplyRent rent : list) {
+            if (StringUtils.isNotBlank(rent.getHouseId())) {
+                ids.add(rent.getHouseId());
+            }
+        }
+        if (ids.isEmpty()) {
+            return;
+        }
+        List<HouseResource> houses = houseResourceService.findByIds(new java.util.ArrayList<>(ids));
+        java.util.Map<String, HouseResource> byId = new java.util.HashMap<>();
+        if (houses != null) {
+            for (HouseResource h : houses) {
+                byId.put(h.getId(), h);
+            }
+        }
+        for (ApplyRent rent : list) {
+            rent.setHouseResource(byId.get(rent.getHouseId()));
+        }
+    }
+
+    /** [P2-05] 批量回填申请人姓名/脱敏手机号 + 房源地址，替代列表里的裸 UUID */
+    private void fillApplicants(java.util.List<ApplyRent> list) {
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+        java.util.Set<String> userIds = new java.util.LinkedHashSet<>();
+        for (ApplyRent rent : list) {
+            if (StringUtils.isNotBlank(rent.getApplyUserId())) {
+                userIds.add(rent.getApplyUserId());
+            }
+        }
+        java.util.Map<String, com.wt.hrentSystem.common.entity.User> users = new java.util.HashMap<>();
+        if (!userIds.isEmpty()) {
+            java.util.List<com.wt.hrentSystem.common.entity.User> rows =
+                    userService.findByIds(new java.util.ArrayList<>(userIds));
+            if (rows != null) {
+                for (com.wt.hrentSystem.common.entity.User u : rows) {
+                    users.put(u.getId(), u);
+                }
+            }
+        }
+        for (ApplyRent rent : list) {
+            com.wt.hrentSystem.common.entity.User u = users.get(rent.getApplyUserId());
+            if (u != null) {
+                rent.setApplyUserName(com.wt.hrentSystem.common.util.DisplayUtils.userName(u.getName(), u.getLoginName()));
+                rent.setApplyUserMobile(com.wt.hrentSystem.common.util.SensitiveUtils.maskMobile(u.getMobile()));
+            }
+            HouseResource h = rent.getHouseResource();
+            if (h != null) {
+                rent.setHouseAddress(com.wt.hrentSystem.common.util.DisplayUtils.houseAddress(
+                        h.getProvince(), h.getCity(), h.getCounty(), h.getAddress()));
+            }
+        }
+    }
+
     private ApplyRent requireApply(String id) {
         if (StringUtils.isBlank(id)) {
             throw new IllegalArgumentException("申请 id 不能为空");
@@ -282,9 +346,10 @@ public class ApplyRentService extends BaseService<ApplyRentDao, ApplyRent> {
         }
         applyRent.setPage(page);
         List<ApplyRent> rentList = this.dao.findPersonalViewApplyPage(applyRent);
-        for (ApplyRent view : rentList) {
-            view.setHouseResource(houseResourceService.get(view.getHouseId()));
-        }
+        // [P2-03] 批量补房源
+        fillHouses(rentList);
+        // [P2-05] 回填可读展示字段
+        fillApplicants(rentList);
         page.setList(rentList);
         return page;
     }

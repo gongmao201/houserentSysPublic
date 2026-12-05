@@ -16,6 +16,8 @@ Page({
     pageNo: 1,
     pageSize: 5,
     count: 0,
+    // [P0-04] 标签过滤需要传 id（后端按 b.tag_id in (...) 匹配），这里维护 name -> id
+    tagIdMap: {},
     isTenant: true
   },
 
@@ -47,9 +49,13 @@ Page({
 
   loadTags() {
     api.post(path.path.findAllTags, {}).then((res) => {
-      const names = ((res && res.data) || []).map((t) => t.name).filter(Boolean)
+      const list = (res && res.data) || []
+      const names = list.map((t) => t.name).filter(Boolean)
       if (names.length) {
-        this.setData({ tags: ['全部'].concat(names.slice(0, 6)) })
+        // [P0-04] 同时记录 id，点击标签时传 {id} 而不是裸字符串
+        const map = {}
+        list.forEach((t) => { if (t.name && t.id) map[t.name] = t.id })
+        this.setData({ tags: ['全部'].concat(names.slice(0, 6)), tagIdMap: map })
       }
     }).catch(() => {
       // 标签接口失败不影响房源列表
@@ -72,10 +78,12 @@ Page({
     if (this.data.loading && !reset) return
 
     const pageNo = reset ? 1 : this.data.pageNo + 1
+    // [P0-04] 传 [{id}] ，后端按 TagDto.id 参数化查询；无 id 的标签不参与过滤
+    const activeId = this.data.activeTag === '全部' ? '' : this.data.tagIdMap[this.data.activeTag]
     const params = {
       pageNo: pageNo,
       pageSize: this.data.pageSize,
-      tagList: this.data.activeTag === '全部' ? [] : [this.data.activeTag]
+      tagList: activeId ? [{ id: activeId }] : []
     }
     this.setData({ loading: true, error: false })
 
@@ -83,11 +91,16 @@ Page({
       const body = (res && res.data) || {}
       const list = (body.list || []).map((h) => this.decorate(h))
       const merged = reset ? list : this.data.houseList.concat(list)
+      // [P1-01] count 现在由服务端返回真实总数；兼容旧后端（count=0）时按「本页是否满页」判断
+      const total = body.count || 0
+      const noMore = total > 0
+        ? merged.length >= total
+        : list.length < this.data.pageSize
       this.setData({
         houseList: merged,
         pageNo: pageNo,
-        count: body.count || 0,
-        noMore: merged.length >= (body.count || 0),
+        count: total,
+        noMore: noMore,
         loading: false
       })
       if (done) done()

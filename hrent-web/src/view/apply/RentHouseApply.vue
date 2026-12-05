@@ -41,17 +41,27 @@
           style="width: 100%;"
         >
           <el-table-column type="index" label="序号" :index="i => (rentApplyPage.pageNo - 1) * rentApplyPage.pageSize + i + 1"></el-table-column>
+          <!-- [P2-05] 展示可读信息（姓名 + 脱敏手机号），id 收进 tooltip，不再裸奔 -->
           <el-table-column
-            prop="applyUserId"
-            label="申请人id"
+            prop="applyUserName"
+            label="申请人"
             sortable
             show-overflow-tooltip
-          ></el-table-column>
+          >
+            <template v-slot="scope">
+              <span>{{ scope.row.applyUserName || "未知用户" }}</span>
+              <span v-if="scope.row.applyUserMobile" class="sub-text">{{ scope.row.applyUserMobile }}</span>
+            </template>
+          </el-table-column>
           <el-table-column
-            prop="houseId"
-            label="房源id"
+            prop="houseAddress"
+            label="房源地址"
             show-overflow-tooltip
-          ></el-table-column>
+          >
+            <template v-slot="scope">
+              <span>{{ scope.row.houseAddress || "未知房源" }}</span>
+            </template>
+          </el-table-column>
           <el-table-column
             prop="startTime"
             label="租房开始时间"
@@ -134,6 +144,7 @@
           :user="applyUser"
           :pic-local="picLocal"
           :can-approve="canApprove"
+          :busy="submitting"
           @approve="adoptApply"
           @reject="refuseApply"
           @back="backToList"
@@ -147,6 +158,7 @@
 import { base } from "../../config";
 import { baseMessage } from "../../network/message";
 import { applyLocalPage } from "../../utils/page";
+import { submitOnce } from "../../utils/submit";
 import ListState from "../../components/ListState";
 import ApplyDetailPanel from "./ApplyDetailPanel";
 
@@ -156,6 +168,8 @@ export default {
   data() {
     return {
       picLocal: base.picLocal,
+      // [P1-09] 审批请求在途标记（按钮 loading + 防重）
+      submitting: false,
       loading: false,
       loadErr: null,
       tableTabsValue: "rentApplyList",
@@ -438,7 +452,13 @@ export default {
         type: "warning"
       })
         .then(() => {
-          return this.$network.approveRentApply(this.handleApply.id);
+          // [P1-09] 防重复提交：双击/慢网络只发一次
+          this.submitting = true;
+          return submitOnce(this, "approve", () => this.$network.approveRentApply(this.handleApply.id));
+        })
+        .then(response => {
+          this.submitting = false;
+          return response;
         })
         .then(response => {
           if (!response.data || response.data.code != "200") {
@@ -485,9 +505,13 @@ export default {
         type: "warning"
       })
         .then(() => {
-          // [P0-07] 驳回改走独立端点（服务端校验房源归属 + 状态机 0 -> 2）
-          this.$network
-            .rejectRentApply(this.handleApply.id)
+          // [P0-07] 驳回改走独立端点；[P1-09] 防重
+          this.submitting = true;
+          return submitOnce(this, "reject", () => this.$network.rejectRentApply(this.handleApply.id))
+            .then(response => {
+              this.submitting = false;
+              return response;
+            })
             .then(response => {
               //保存失败时不能再给租客发“未通过”消息
               if (!response.data || response.data.code != "200") {
@@ -565,5 +589,13 @@ export default {
 .rentApply /deep/ .el-tabs--card > .el-tabs__header .el-tabs__item.is-active {
   color: #0b6ef8;
   background: #f2f7ff;
+}
+
+/* [P2-05] 列表次要信息行（脱敏手机号） */
+.sub-text {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
 }
 </style>

@@ -53,6 +53,11 @@ public class AiService {
     private AiGateway aiGateway;
 
     public Map<String, Object> recommend(Map<String, Object> body) {
+        return recommend(body, null);
+    }
+
+    /** [P1-05] userId 用于 AI 预算护栏（每用户日预算），匿名入口不再传递 */
+    public Map<String, Object> recommend(Map<String, Object> body, String userId) {
         Req.body(body);
         String query = Req.str(body, "query", false, 500);
         Map<String, Object> filters = Req.obj(body, "filters");
@@ -96,7 +101,7 @@ public class AiService {
         // 规则命中不足 3 个字段才调模型；模型失败继续用规则结果，绝不 500
         String source = "rule";
         if (query != null && filledFieldCount(region, budgetMax, rooms, tags) < 3) {
-            AiGateway.IntentOutcome outcome = aiGateway.extractIntent(query);
+            AiGateway.IntentOutcome outcome = aiGateway.extractIntent(query, userId);
             if (outcome.fromModel()) {
                 Map<String, Object> extra = outcome.getIntent();
                 if (region == null && extra.get("region") != null) {
@@ -166,10 +171,14 @@ public class AiService {
      * 请求内最多 20 个 houseId，模型一次批处理，避免 N 次超时串联。
      */
     public Map<String, Object> reason(Map<String, Object> body) {
+        return reason(body, null);
+    }
+
+    public Map<String, Object> reason(Map<String, Object> body, String userId) {
         Req.body(body);
         List<String> ids = Req.strList(body, "houseIds", 20);
         List<Map<String, Object>> items = templateReasonItems(ids);
-        AiGateway.ReasonOutcome outcome = reasonOutcome(ids);
+        AiGateway.ReasonOutcome outcome = reasonOutcome(ids, userId);
         if (!outcome.getReasons().isEmpty()) {
             for (Map<String, Object> item : items) {
                 String id = String.valueOf(item.get("houseId"));
@@ -203,6 +212,10 @@ public class AiService {
 
     /**调用降级链批量生成理由，SSE 增强与 /reason 共用同一入口 */
     public AiGateway.ReasonOutcome reasonOutcome(List<String> ids) {
+        return reasonOutcome(ids, null);
+    }
+
+    public AiGateway.ReasonOutcome reasonOutcome(List<String> ids, String userId) {
         if (ids == null || ids.isEmpty()) {
             return new AiGateway.ReasonOutcome(Collections.emptyMap(), "rule");
         }
@@ -220,7 +233,7 @@ public class AiService {
             item.put("priceFen", Rows.lng(brief.get("priceFen")));
             briefs.add(item);
         }
-        return aiGateway.reasons(briefs);
+        return aiGateway.reasons(briefs, userId);
     }
 
     public Map<String, Object> feedback(Map<String, Object> body, User user) {

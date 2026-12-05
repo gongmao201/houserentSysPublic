@@ -11,6 +11,7 @@ import com.wt.hrentSystem.hrent.entity.HouseRenting;
 import com.wt.hrentSystem.hrent.service.ApplyRentService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -21,7 +22,7 @@ import javax.servlet.http.HttpServletResponse;
 import java.util.List;
 
 @RestController
-@RequestMapping("applyRent")
+@RequestMapping(value = "applyRent", method = {RequestMethod.GET, RequestMethod.POST})
 public class ApplyRentController{
     @Resource
     private ApplyRentService applyRentService;
@@ -32,7 +33,7 @@ public class ApplyRentController{
     /**
      * 根据id查询单条数据
      */
-    @RequestMapping("get")
+    @RequestMapping(value = "get", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult<ApplyRent> get(String id){
         ApplyRent applyRent = applyRentService.get(id);
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,applyRent,"成功");
@@ -42,7 +43,7 @@ public class ApplyRentController{
     /**
      * 通过ID查询单条数据,JSON
      */
-    @RequestMapping("wechatGet")
+    @RequestMapping(value = "wechatGet", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult<ApplyRent> wechatGet(@RequestBody ApplyRent applyRent){
         return get(applyRent.getId());
     }
@@ -50,7 +51,7 @@ public class ApplyRentController{
     /**
      *分页查询
      */
-    @RequestMapping("findPage")
+    @RequestMapping(value = "findPage", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult<Page> findPage(ApplyRent applyRent, HttpServletRequest request, HttpServletResponse response){
         User current = userUtils.getUser(request);
         // 租户只能看本人申请；房东的房源过滤在 mapper 中按 currentUser.role 完成。
@@ -67,7 +68,7 @@ public class ApplyRentController{
      * [P1-02] 查询所有：注入当前用户 scope，租户只能看到自己的申请
      * （原来 findAll 不带 currentUser，任何登录用户都能拉全站租房申请）
      */
-    @RequestMapping("findAll")
+    @RequestMapping(value = "findAll", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult<List<ApplyRent>> findAll(ApplyRent applyRent, HttpServletRequest request){
         User current = userUtils.getUser(request);
         if (current != null && current.getRole() != null && current.getRole() == 0) {
@@ -82,7 +83,7 @@ public class ApplyRentController{
      * 增加或修改。
      * [P0-07] 状态/押金不再接受入参，具体规则在 ApplyRentService.save 中强制。
      */
-    @RequestMapping("save")
+    @RequestMapping(value = "save", method = RequestMethod.POST)
     public ResponseResult save(@RequestBody ApplyRent applyRent, HttpServletRequest request){
         applyRent.setCurrentUser(userUtils.getUser(request));
         try {
@@ -97,7 +98,7 @@ public class ApplyRentController{
      * 删除。
      * [P0-09] id 必填；[P1-02] 只有申请人本人或管理员可删除。
      */
-    @RequestMapping("delete")
+    @RequestMapping(value = "delete", method = RequestMethod.POST)
     public ResponseResult delete(ApplyRent applyRent,HttpServletRequest request){
         User current = userUtils.getUser(request);
         if (applyRent == null || applyRent.getId() == null || applyRent.getId().trim().isEmpty()) {
@@ -120,7 +121,7 @@ public class ApplyRentController{
      * [P0-07] 审核通过：0 -> 1，押金由服务端按房源计算。
      * 归属校验在 Service：仅房源所属房东或管理员可调用。
      */
-    @RequestMapping("{id}/approve")
+    @RequestMapping(value = "{id}/approve", method = RequestMethod.POST)
     public ResponseResult approve(@PathVariable("id") String id, HttpServletRequest request){
         try {
             Double deposit = applyRentService.approve(id, userUtils.getUser(request));
@@ -133,7 +134,7 @@ public class ApplyRentController{
     }
 
     /** [P0-07] 审核驳回：0 -> 2 */
-    @RequestMapping("{id}/reject")
+    @RequestMapping(value = "{id}/reject", method = RequestMethod.POST)
     public ResponseResult reject(@PathVariable("id") String id, HttpServletRequest request){
         try {
             applyRentService.reject(id, userUtils.getUser(request));
@@ -149,7 +150,7 @@ public class ApplyRentController{
      * [P0-07/P0-08] 押金状态登记（3=已付 / 4=未付 / 5=完成），仅房东或管理员。
      * 替代原来由前端任意调用的 applyRent/paySuccess。
      */
-    @RequestMapping("{id}/deposit")
+    @RequestMapping(value = "{id}/deposit", method = RequestMethod.POST)
     public ResponseResult deposit(@PathVariable("id") String id, Integer state, HttpServletRequest request){
         if (state == null) {
             return new ResponseResult(ResponseCodeCanstants.FAILED, "state 不能为空");
@@ -172,7 +173,7 @@ public class ApplyRentController{
     /**
      * 查询个人的申请租房信息
      */
-    @RequestMapping("findPersonalRentApply")
+    @RequestMapping(value = "findPersonalRentApply", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult findPersonalRentApply(@RequestBody ApplyRent applyRent,HttpServletRequest request,HttpServletResponse response){
         applyRent.setCurrentUser(userUtils.getUser(request));
         Page<ApplyRent> page = new Page<>(applyRent.getPageNo(), applyRent.getPageSize());
@@ -183,7 +184,7 @@ public class ApplyRentController{
     /**
      * 根据房源Id和用户id查询是否有租房申请
      */
-    @RequestMapping("getByEntity")
+    @RequestMapping(value = "getByEntity", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult getByEntity(@RequestBody ApplyRent applyRent){
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,applyRentService.getByEntity(applyRent),"成功");
     }

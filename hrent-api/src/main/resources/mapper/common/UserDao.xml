@@ -27,6 +27,7 @@
         <result property="updateDate" column="update_time" jdbcType="TIMESTAMP"/>
         <result property="remake" column="remake" jdbcType="VARCHAR"/>
         <result property="delFlag" column="del_flag" jdbcType="INTEGER"/>
+        <result property="mustChangePassword" column="must_change_password" jdbcType="INTEGER"/>
     </resultMap>
 
 <!--    用户表相关列-->
@@ -52,7 +53,8 @@
         update_by,
         update_time,
         remake,
-        del_flag
+        del_flag,
+        must_change_password
     </sql>
 
 <!--    查询单个数据-->
@@ -93,6 +95,17 @@
     </select>
 
 <!--    查询所有-->
+    <!-- [P2-05] 批量按 id 查用户（列表联查，避免 N+1） -->
+    <select id="findByIds" resultMap="SysUserMap">
+        select <include refid="userCols"></include>
+        from sys_user a
+        where del_flag = 0
+          and id in
+        <foreach collection="ids" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </select>
+
     <select id="findList" resultMap="SysUserMap">
         select <include refid="userCols"></include>
         from sys_user a
@@ -138,6 +151,61 @@
                 order by update_time desc
             </otherwise>
         </choose>
+        <!-- [P1-01] 服务端分页：page 为空时不加限制（导出/统计场景） -->
+        <if test="page != null">
+            limit #{page.start}, #{page.pageSize}
+        </if>
+    </select>
+
+    <!-- [P1-01] 总数：与 findList 同条件（原查询整体作为派生表，避免两处条件漂移） -->
+    <select id="findCount" resultType="int">
+        select count(1) from (
+
+        select <include refid="userCols"></include>
+        from sys_user a
+        where del_flag = 0
+        <if test="id != null and id != ''">
+            and id = #{id}
+        </if>
+        <if test="role != null and role != ''">
+            and role = #{role}
+        </if>
+        <if test="name != null and name != ''">
+            and name = #{name}
+        </if>
+        <if test="loginName != null and loginName != ''">
+            and login_name = #{loginName}
+        </if>
+        <if test="password != null and password != ''">
+            and password = #{password}
+        </if>
+        <if test="email != null and email != ''">
+            and email = #{email}
+        </if>
+        <if test="mobile != null and mobile != ''">
+            and mobile = #{mobile}
+        </if>
+        <if test="pId != null and pId != ''">
+            and p_id = #{pId}
+        </if>
+        <if test="condition != null and condition != ''">
+            and (a.name like concat('%',#{condition},'%')
+                     or a.login_name like concat('%',#{condition},'%')
+                     or a.mobile like concat('%',#{condition},'%')
+                     or a.email like concat('%',#{condition},'%'))
+        </if>
+        <if test="startTime !=null and endTime != null">
+            and a.create_time between #{startTime} and #{endTime}
+        </if>
+        <choose>
+            <when test="page != null and page.orderBy != null and page.orderBy !=''">
+                order by ${page.orderBy}
+            </when>
+            <otherwise>
+                order by update_time desc
+            </otherwise>
+        </choose>
+        ) total
     </select>
 
     <select id="findUserByOpenid" resultMap="SysUserMap">
@@ -146,7 +214,6 @@
         where a.del_flag=0
         and a.openid=#{openId}
     </select>
-
 
 <!--    新增数据-->
     <insert id="insert" keyProperty="id" useGeneratedKeys="true">
@@ -169,10 +236,12 @@
                                      update_by,
                                      update_time,
                                      remake,
-                                     del_flag)
+                                     del_flag,
+                                     must_change_password)
         values (#{id},#{role},#{roleStr}, #{name}, #{loginName}, #{password}, IFNULL(#{pwdAlgo},'md5'), #{email}, #{mobile},
                 #{pId},#{sex},#{birthday},#{openId},#{loginTime},
-                #{createBy.id}, #{createDate}, #{updateBy.id}, #{updateDate}, #{remake}, #{delFlag})
+                #{createBy.id}, #{createDate}, #{updateBy.id}, #{updateDate}, #{remake}, #{delFlag},
+                IFNULL(#{mustChangePassword},0))
     </insert>
 
 <!--    通过主键修改数据-->
@@ -229,6 +298,10 @@
             </if>
             <if test="delFlag != null">
                 del_flag = #{delFlag},
+            </if>
+            <!-- [P1-08] 改密成功后清零标记；普通资料保存不会传该字段 -->
+            <if test="mustChangePassword != null">
+                must_change_password = #{mustChangePassword},
             </if>
         </set>
         where id = #{id}

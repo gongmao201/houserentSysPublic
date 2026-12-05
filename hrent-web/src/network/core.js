@@ -77,6 +77,11 @@ function handleAuthCode(body) {
     router.push({ path: 'login' });
     return true;
   }
+  // [P1-07] 403 不再静默：后端角色守卫拦截时给出明确提示
+  if (body && (body.code === '403' || body.code === 403)) {
+    Message.warning(body.message || '当前账号无权执行该操作');
+    return true;
+  }
   return false;
 }
 

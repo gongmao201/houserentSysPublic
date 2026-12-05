@@ -74,7 +74,6 @@
             </if>
     </select>
 
-
     <!--通过实体作为筛选条件查询-->
     <select id="findList" resultMap="ApplyRentMap">
         select
@@ -118,6 +117,58 @@
                 </if>
             </if>
         </where>
+        <!-- [P1-01] 服务端分页：page 为空时不加限制（导出/统计场景） -->
+        <if test="page != null">
+            limit #{page.start}, #{page.pageSize}
+        </if>
+    </select>
+
+    <!-- [P1-01] 总数：与 findList 同条件（原查询整体作为派生表，避免两处条件漂移） -->
+    <select id="findCount" resultType="int">
+        select count(1) from (
+
+        select
+        <include refid="applyRentCols"></include>
+        from hrent_apply_rent a
+        <where>
+            a.del_flag = 0
+            <if test="id != null and id != ''">
+                and id = #{id}
+            </if>
+            <if test="applyUserId != null and applyUserId != ''">
+                and apply_user_id = #{applyUserId}
+            </if>
+            <if test="houseId != null and houseId != ''">
+                and house_id = #{houseId}
+            </if>
+            <if test="startTime != null">
+                and start_time = #{startTime}
+            </if>
+            <if test="endTime != null">
+                and end_time = #{endTime}
+            </if>
+            <if test="state != null">
+                and state = #{state}
+            </if>
+            <if test="deposit != null">
+                and deposit = #{deposit}
+            </if>
+            <if test="contractUrl != null and contractUrl != ''">
+                and contract_url = #{contractUrl}
+            </if>
+            <if test="startTimeApply!=null and endTimeApply!=null">
+                and a.createDate between #{startTimeApply} and #{endTimeApply}
+            </if>
+            <if test="currentUser != null">
+                <!--如果当前用户为房东，那么就只查询房东拥有的房源的租房申请记录-->
+                <if test="currentUser.role == 1">
+                    and a.house_id in (select id from hrent_house_resource b
+                    where b.del_flag = 0
+                    and b.create_by = #{currentUser.id})
+                </if>
+            </if>
+        </where>
+        ) total
     </select>
 
     <!--查询个人的租房申请记录-->

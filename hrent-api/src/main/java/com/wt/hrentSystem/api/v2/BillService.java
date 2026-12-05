@@ -240,6 +240,8 @@ public class BillService {
         return vo;
     }
 
+    // [P1-06] 账单状态与 bill_log 必须同事务，避免「已 PAID 但无审计流水」
+    @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> markPaid(String id, Map<String, Object> body, User user) {
         Req.body(body);
         Long paidFen = Req.fen(body, "paidFen", true);
@@ -270,6 +272,8 @@ public class BillService {
         return paidResult(id, "MARKED", paidFen, false);
     }
 
+    // [P1-06] 账单状态与 bill_log 必须同事务，避免「已 PAID 但无审计流水」
+    @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> confirm(String id, User user) {
         Map<String, Object> row = require(id, user);
         v2Context.assertOwner(user, Rows.str(row.get("landlordId")));

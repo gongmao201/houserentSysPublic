@@ -1,6 +1,7 @@
 package com.wt.hrentSystem.ai.llm;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.wt.hrentSystem.api.v2.TraceIds;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -181,8 +182,17 @@ public class AiGateway {
     }
 
     /**旧入口：选房意图解析 */
+    /** [P1-05] 带 userId：预算护栏按用户维度生效（原来匿名调用只能吃全局日预算） */
+    public IntentOutcome extractIntent(String query, String userId) {
+        return extractIntentInternal(query, userId);
+    }
+
     public IntentOutcome extractIntent(String query) {
-        LlmResult result = chat(AiRequest.of(AiTask.INTENT, INTENT_SYSTEM, query));
+        return extractIntentInternal(query, null);
+    }
+
+    private IntentOutcome extractIntentInternal(String query, String userId) {
+        LlmResult result = chat(AiRequest.of(AiTask.INTENT, INTENT_SYSTEM, query, userId, TraceIds.get()));
         if (!result.isSuccess()) {
             return IntentOutcome.rule();
         }
@@ -198,11 +208,19 @@ public class AiGateway {
     }
 
     /**旧入口：批量理由增强 */
+    public ReasonOutcome reasons(List<Map<String, Object>> briefs, String userId) {
+        return reasonsInternal(briefs, userId);
+    }
+
     public ReasonOutcome reasons(List<Map<String, Object>> briefs) {
+        return reasonsInternal(briefs, null);
+    }
+
+    private ReasonOutcome reasonsInternal(List<Map<String, Object>> briefs, String userId) {
         if (briefs == null || briefs.isEmpty()) {
             return ReasonOutcome.rule();
         }
-        LlmResult result = chat(AiRequest.of(AiTask.REASON, REASON_SYSTEM, reasonPrompt(briefs)));
+        LlmResult result = chat(AiRequest.of(AiTask.REASON, REASON_SYSTEM, reasonPrompt(briefs), userId, TraceIds.get()));
         if (!result.isSuccess()) {
             return ReasonOutcome.rule();
         }

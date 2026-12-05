@@ -381,40 +381,35 @@ Page({
     })
   },
   collectionChange(){
-    //向后端发送请求，改变收藏
-    let userId = wx.getStorageSync('loginData').id;
-    if(this.data.collection){
-      let params = {
-        id:this.data.collectionInfo.id
-      }
-      //取消收藏
-      api.post(path.path.deleteCollection,params).then(res=>{
-        if(res.code==200){
-          $Toast({
-            content:'已取消收藏'
-          })
-        }
-      }).catch(err=>{
-        console.log(err)
-      })
-    }else{
-      let params = {
-        houseId:this.data.houseReource.id,
-        userId:userId
-      }
-      //添加收藏
-      api.post(path.path.saveCollection,params).then(res=>{
-        if(res.code==200){
-          $Toast({
-            content:'已成功收藏'
-          })
-        }
-      }).catch(err=>{
-        console.log(err)
-      })
+    // [P2-07] 请求成功后再改本地状态：原来先 setData 再发请求，
+    // 请求失败时界面仍显示「已收藏」，与后端实际状态不一致。
+    // [P1-09] 同步加请求中标记，避免连点产生重复请求。
+    if (this.data.collecting) {
+      return;
     }
-    this.setData({
-      collection:!this.data.collection
-    })
+    let userId = wx.getStorageSync('loginData').id;
+    const wasCollected = !!this.data.collection;
+    this.setData({ collecting: true });
+    const done = (ok, tip) => {
+      this.setData({ collecting: false });
+      if (ok) {
+        // 只有成功才翻转收藏状态
+        this.setData({ collection: !wasCollected });
+        $Toast({ content: tip });
+      } else {
+        $Toast({ content: '操作失败，请稍后重试' });
+      }
+    };
+    if(wasCollected){
+      //取消收藏
+      api.post(path.path.deleteCollection,{ id:this.data.collectionInfo.id })
+        .then(res => done(res && res.code == 200, '已取消收藏'))
+        .catch(err => { console.log(err); done(false); });
+    }else{
+      //添加收藏
+      api.post(path.path.saveCollection,{ houseId:this.data.houseReource.id, userId:userId })
+        .then(res => done(res && res.code == 200, '已成功收藏'))
+        .catch(err => { console.log(err); done(false); });
+    }
   }
 })

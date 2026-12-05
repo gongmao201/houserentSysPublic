@@ -16,6 +16,16 @@
         target_type, target_id, official_score, user_score, display_score, review_count, updated_at
     </sql>
 
+    <select id="findByIds" resultMap="RatingSummaryMap">
+        select <include refid="summaryCols"/>
+        from rating_summary
+        where target_type = #{targetType}
+          and target_id in
+        <foreach collection="ids" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </select>
+
     <select id="getById" resultMap="RatingSummaryMap">
         select <include refid="summaryCols"/>
         from rating_summary

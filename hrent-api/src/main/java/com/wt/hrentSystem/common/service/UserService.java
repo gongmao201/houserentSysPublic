@@ -114,6 +114,14 @@ public class UserService extends BaseService<UserDao, User>{
         return super.findList(user);
     }
 
+    /** [P2-05] 批量按 id 查用户 */
+    public List<User> findByIds(List<String> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+        return this.dao.findByIds(ids);
+    }
+
     public Page<User> findPage(Page page, User user){
         return super.findPage(page, user);
     }

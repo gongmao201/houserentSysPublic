@@ -17,6 +17,9 @@ public class ApplyViewService extends BaseService<ApplyViewDao, ApplyView> {
     @Autowired
     HouseResourceService houseResourceService;
 
+    @Autowired
+    com.wt.hrentSystem.common.service.UserService userService;
+
     /**
      * 通过ID查询单条数据
      *
@@ -36,7 +39,12 @@ public class ApplyViewService extends BaseService<ApplyViewDao, ApplyView> {
      * @return
      */
     public List<ApplyView> findList(ApplyView applyView){
-        return super.findList(applyView);
+        List<ApplyView> list = super.findList(applyView);
+        // [P2-03] 批量补房源，替代逐行 get
+        fillHouses(list);
+        // [P2-05] 回填可读展示字段
+        fillApplicants(list);
+        return list;
     }
 
     /**
@@ -48,11 +56,73 @@ public class ApplyViewService extends BaseService<ApplyViewDao, ApplyView> {
     public Page<ApplyView> findPage(Page page, ApplyView applyView) {
         Page page1 = super.findPage(page, applyView);
         List<ApplyView> list = page1.getList();
-        for (ApplyView view : list) {
-            view.setHouseResource(houseResourceService.get(view.getHouseId()));
-        }
+        // [P2-03] 批量补房源，替代逐行 get
+        fillHouses(list);
+        // [P2-05] 回填可读展示字段
+        fillApplicants(list);
         page1.setList(list);
         return page1;
+    }
+
+    /** [P2-03] 按 houseId 去重批量查一次，再在内存里回填，避免逐行查库 */
+    private void fillHouses(List<ApplyView> list) {
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+        java.util.Set<String> ids = new java.util.LinkedHashSet<>();
+        for (ApplyView view : list) {
+            if (view.getHouseId() != null && !view.getHouseId().trim().isEmpty()) {
+                ids.add(view.getHouseId());
+            }
+        }
+        if (ids.isEmpty()) {
+            return;
+        }
+        java.util.List<HouseResource> houses = houseResourceService.findByIds(new java.util.ArrayList<>(ids));
+        java.util.Map<String, HouseResource> byId = new java.util.HashMap<>();
+        if (houses != null) {
+            for (HouseResource h : houses) {
+                byId.put(h.getId(), h);
+            }
+        }
+        for (ApplyView view : list) {
+            view.setHouseResource(byId.get(view.getHouseId()));
+        }
+    }
+
+    /** [P2-05] 批量回填申请人姓名/脱敏手机号 + 房源地址，替代列表里的裸 UUID */
+    private void fillApplicants(List<ApplyView> list) {
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+        java.util.Set<String> userIds = new java.util.LinkedHashSet<>();
+        for (ApplyView view : list) {
+            if (view.getApplyUserId() != null && !view.getApplyUserId().trim().isEmpty()) {
+                userIds.add(view.getApplyUserId());
+            }
+        }
+        java.util.Map<String, com.wt.hrentSystem.common.entity.User> users = new java.util.HashMap<>();
+        if (!userIds.isEmpty()) {
+            java.util.List<com.wt.hrentSystem.common.entity.User> rows =
+                    userService.findByIds(new java.util.ArrayList<>(userIds));
+            if (rows != null) {
+                for (com.wt.hrentSystem.common.entity.User u : rows) {
+                    users.put(u.getId(), u);
+                }
+            }
+        }
+        for (ApplyView view : list) {
+            com.wt.hrentSystem.common.entity.User u = users.get(view.getApplyUserId());
+            if (u != null) {
+                view.setApplyUserName(com.wt.hrentSystem.common.util.DisplayUtils.userName(u.getName(), u.getLoginName()));
+                view.setApplyUserMobile(com.wt.hrentSystem.common.util.SensitiveUtils.maskMobile(u.getMobile()));
+            }
+            HouseResource h = view.getHouseResource();
+            if (h != null) {
+                view.setHouseAddress(com.wt.hrentSystem.common.util.DisplayUtils.houseAddress(
+                        h.getProvince(), h.getCity(), h.getCounty(), h.getAddress()));
+            }
+        }
     }
 
 

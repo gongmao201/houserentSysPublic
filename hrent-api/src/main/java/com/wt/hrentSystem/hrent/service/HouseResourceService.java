@@ -101,6 +101,8 @@ public class HouseResourceService extends BaseService<HouseResourceDao, HouseRes
 
         }
         page.setList(list);
+        // [P1-01] 补真实总数：小程序搜索页用 count 判断是否还能加载下一页
+        page.setCount(this.dao.countHouseByCondition(houseResource));
         return page;
     }
 
@@ -228,6 +230,14 @@ public class HouseResourceService extends BaseService<HouseResourceDao, HouseRes
     }
 
     //查询某个用户的房源数量
+    /** [P2-03] 批量按 id 查房源（申请列表回填用） */
+    public List<HouseResource> findByIds(List<String> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+        return this.dao.findByIds(ids);
+    }
+
     public Integer getCountByUserId(String userId) {
         return this.dao.getCountByUserId(userId);
     }

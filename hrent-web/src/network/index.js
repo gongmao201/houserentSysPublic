@@ -25,6 +25,10 @@ const network = {
   getLoginData(params){
     return request(POST,path.getLoginData,params)
   },
+  // [P1-08] 自助改密（原密码 + 新密码）
+  changePassword(params){
+    return request(POST,path.changePassword,params)
+  },
   deleteUser(params){
     return request(POST,path.deleteUser,params)
   },

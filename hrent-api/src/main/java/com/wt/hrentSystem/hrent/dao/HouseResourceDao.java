@@ -1,6 +1,7 @@
 package com.wt.hrentSystem.hrent.dao;
 
 import com.wt.hrentSystem.common.dao.BaseDao;
+import com.wt.hrentSystem.common.dao.PagedDao;
 import com.wt.hrentSystem.common.entity.Page;
 import com.wt.hrentSystem.hrent.entity.HouseResource;
 import org.apache.ibatis.annotations.Mapper;
@@ -10,9 +11,15 @@ import java.util.Date;
 import java.util.List;
 
 @Mapper
-public interface HouseResourceDao extends BaseDao<HouseResource> {
+public interface HouseResourceDao extends PagedDao<HouseResource> {
     //微信小程序条件查询
     List<HouseResource> findHouseByConditionPage(HouseResource houseResource);
+
+    /** [P1-01] 微信小程序条件查询的总数（与上面同条件） */
+    int countHouseByCondition(HouseResource houseResource);
+
+    /** [P2-03] 批量按 id 查房源：申请列表一次性取回，替代逐行 get */
+    List<HouseResource> findByIds(@Param("ids") List<String> ids);
 
     //根据角色查询出相应的房源信息
     List<HouseResource> findByRolePage(HouseResource houseResource);

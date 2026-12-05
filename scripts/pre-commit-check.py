@@ -27,6 +27,9 @@ WHITELIST = {
     'deploy/nginx.conf.example',
     'docs/13_API接口规范.md',
     'hrent-wechat/app.js',
+    # [P1-10] 后端地址唯一出口已从 app.js 迁到 config/host.js（develop/trial/release 三套），
+    # app.js 不再含任何地址，这里补上新的出口文件白名单。
+    'hrent-wechat/config/host.js',
     'hrent-web/config/index.js',
 }
 

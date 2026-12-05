@@ -2,6 +2,7 @@ package com.wt.hrentSystem.common.service;
 
 
 import com.wt.hrentSystem.common.dao.BaseDao;
+import com.wt.hrentSystem.common.dao.PagedDao;
 import com.wt.hrentSystem.common.entity.BaseEntity;
 import com.wt.hrentSystem.common.entity.Page;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,7 +13,7 @@ import java.util.List;
 
 @Transactional(readOnly = true)
 @Service
-public abstract class BaseService<D extends BaseDao<T>,T extends BaseEntity<T>> {
+public abstract class BaseService<D extends PagedDao<T>,T extends BaseEntity<T>> {
 
     @Autowired
     protected D dao;
@@ -40,7 +41,10 @@ public abstract class BaseService<D extends BaseDao<T>,T extends BaseEntity<T>> 
             page.setPageSize(entity.getPage().getPageSize());
         }
         entity.setPage(page);
+        // [P1-01] 真正下推到 SQL：mapper 的 findList 里带 limit #{page.start}, #{page.pageSize}，
+        // 这里补一次同条件 count，让前端分页条拿到真实总数（原来 count 恒为 0）。
         page.setList(this.dao.findList(entity));
+        page.setCount(this.dao.findCount(entity));
         return page;
     }
     //新增或修改数据

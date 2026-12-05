@@ -42,19 +42,29 @@
             style="width: 100%;"
           >
             <el-table-column type="index" label="序号" :index="i => (lookApplyPage.pageNo - 1) * lookApplyPage.pageSize + i + 1"></el-table-column>
+            <!-- [P2-05] 展示可读信息（姓名 + 脱敏手机号），替代裸 UUID -->
             <el-table-column
-              prop="applyUserId"
-              label="申请人id"
+              prop="applyUserName"
+              label="申请人"
               sortable
-              width="150px"
+              width="160px"
               show-overflow-tooltip
-            ></el-table-column>
+            >
+              <template v-slot="scope">
+                <span>{{ scope.row.applyUserName || "未知用户" }}</span>
+                <span v-if="scope.row.applyUserMobile" class="sub-text">{{ scope.row.applyUserMobile }}</span>
+              </template>
+            </el-table-column>
             <el-table-column
-              prop="houseId"
-              label="房源id"
-              width="150px"
+              prop="houseAddress"
+              label="房源地址"
+              width="180px"
               show-overflow-tooltip
-            ></el-table-column>
+            >
+              <template v-slot="scope">
+                <span>{{ scope.row.houseAddress || "未知房源" }}</span>
+              </template>
+            </el-table-column>
             <el-table-column
               prop="viewTime"
               label="看房时间"
@@ -918,5 +928,13 @@ export default {
   display: block;
   margin: 0px 100px;
   margin-top: 10px;
+}
+
+/* [P2-05] 列表次要信息行（脱敏手机号） */
+.sub-text {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
 }
 </style>

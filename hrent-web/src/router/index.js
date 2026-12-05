@@ -30,6 +30,8 @@ import RentHouseApply from "../view/apply/RentHouseApply";
 import Login from "../view/Login";
 import MenuManage from "../view/MenuManage";
 
+import { Message } from 'element-ui';
+
 Vue.use(Router)
 
 const router = new Router({
@@ -81,21 +83,25 @@ const router = new Router({
         {
           path: '/picManage',
           name: 'picManage',
+          meta: { roles: [2] },
           component:PicManage
         },
         {
           path: '/userManage',
           name: 'userManage',
+          meta: { roles: [2] },
           component: UserManage
         },
         {
           path: '/dictManage',
           name: 'dictManage',
+          meta: { roles: [2] },
           component: DictManage
         },
         {
           path : '/menuManage',
           name: 'menuManage',
+          meta: { roles: [2] },
           component:MenuManage
         },
         {
@@ -145,6 +151,11 @@ const router = new Router({
  * 后端存量接口在无 token 时会静默回退成管理员身份（UserUtils 的既有行为，本次不改后端），
  * 所以前端必须自己拦住直接输 URL 的访问。
  */
+/**
+ * [P1-07] 全局守卫：登录态 + 角色。
+ * 之前只判断 token 是否存在，租户手输 /userManage 就能进管理页；
+ * 后端现在也会拦（/user/**、/menu/** 等 role!=2 返回 403），前端这层是为了给出明确提示而不是空白页。
+ */
 router.beforeEach((to, from, next) => {
   const whiteList = ['/login'];
   if (whiteList.indexOf(to.path) >= 0) {
@@ -154,6 +165,21 @@ router.beforeEach((to, from, next) => {
   if (!localStorage.getItem('token')) {
     next({ path: '/login' });
     return;
+  }
+  const need = to.meta && to.meta.roles;
+  if (need && need.length) {
+    let role = null;
+    try {
+      const cached = JSON.parse(localStorage.getItem('loginData') || '{}');
+      role = cached && cached.role !== undefined && cached.role !== null ? Number(cached.role) : null;
+    } catch (e) {
+      role = null;
+    }
+    if (role === null || need.indexOf(role) < 0) {
+      Message.warning('当前账号无权访问该功能');
+      next({ path: '/showData' });
+      return;
+    }
   }
   next();
 });

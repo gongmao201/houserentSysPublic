@@ -30,6 +30,13 @@ public class ApplyView extends BaseEntity<ApplyView> {
     private Integer isHandle;
     //房源数据
     private HouseResource houseResource;
+    //[P2-05] 以下三个为只读展示字段（不落库），由 Service 批量回填
+    //申请人姓名（列表里替代裸 UUID）
+    private String applyUserName;
+    //申请人手机号（已脱敏）
+    private String applyUserMobile;
+    //房源地址（省市区 + 详细地址）
+    private String houseAddress;
     //开始时间
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private Date startTime;

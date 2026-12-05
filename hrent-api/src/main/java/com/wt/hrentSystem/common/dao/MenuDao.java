@@ -6,7 +6,7 @@ import org.apache.ibatis.annotations.Mapper;
 import java.util.List;
 
 @Mapper
-public interface MenuDao extends BaseDao<Menu>{
+public interface MenuDao extends PagedDao<Menu>{
     //查询某个角色已经拥有的角色
     List<String> findRoleMenu(String roleId);
 

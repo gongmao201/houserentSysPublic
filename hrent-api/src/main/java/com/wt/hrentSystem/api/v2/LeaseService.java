@@ -5,6 +5,7 @@ import com.wt.hrentSystem.common.entity.User;
 import com.wt.hrentSystem.lease.dao.LeaseLogDao;
 import com.wt.hrentSystem.lease.entity.LeaseLog;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.time.LocalDate;
@@ -122,6 +123,8 @@ public class LeaseService {
      * 退租确认（FR-LEASE-03）：租客或房东任一方可发起。
      * 生效中 → 已退租；已到期 → 已退租（补做确认，避免到期后评价窗口永远打不开）。
      */
+    // [P1-06] 租约状态更新 + lease_log 同事务
+    @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> terminate(String id, Map<String, Object> body, User user) {
         Req.body(body);
         String endDate = Req.str(body, "actualEndDate", true, 10);
@@ -160,6 +163,8 @@ public class LeaseService {
      * 到期（0 → 1）：房东或管理员触发；租客无权限把租约置为到期。
      * 典型调用方是定时任务，人工补录也应走这里，保证 lease_log 有痕迹。
      */
+    // [P1-06] 租约状态更新 + lease_log 同事务
+    @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> expire(String id, Map<String, Object> body, User user) {
         if (body != null) {
             Req.body(body);
@@ -184,6 +189,8 @@ public class LeaseService {
     /**
      * 解约（0 → 3）：租客或房东任一方；必须写原因，便于申诉与对账。
      */
+    // [P1-06] 租约状态更新 + lease_log 同事务
+    @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> cancel(String id, Map<String, Object> body, User user) {
         Req.body(body);
         String reason = Req.str(body, "reason", true, 255);

@@ -124,8 +124,9 @@
           <div class="price-divider"></div>
 
           <div v-if="canApprove && isPending" class="action-stack">
-            <el-button type="primary" class="action-primary" @click="$emit('approve')">审核通过</el-button>
-            <el-button class="action-secondary" @click="$emit('reject')">驳回</el-button>
+            <!-- [P1-09] loading + disabled：慢网络下不会重复发审批请求 -->
+            <el-button type="primary" class="action-primary" :loading="busy" :disabled="busy" @click="$emit('approve')">审核通过</el-button>
+            <el-button class="action-secondary" :disabled="busy" @click="$emit('reject')">驳回</el-button>
           </div>
           <div v-else class="action-note">
             <i class="el-icon-info"></i>
@@ -238,6 +239,11 @@ export default {
       default: function () {
         return {};
       }
+    },
+    // [P1-09] 审批请求在途时置 true，按钮 loading 且不可重复点击
+    busy: {
+      type: Boolean,
+      default: false
     },
     picLocal: {
       type: String,

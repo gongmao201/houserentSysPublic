@@ -10,6 +10,7 @@ import com.wt.hrentSystem.hrent.service.CollectionService;
 import com.wt.hrentSystem.hrent.service.TagService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -19,7 +20,7 @@ import javax.servlet.http.HttpServletResponse;
 import java.util.List;
 
 @RestController
-@RequestMapping("collection")
+@RequestMapping(value = "collection", method = {RequestMethod.GET, RequestMethod.POST})
 public class CollectionController {
     @Resource
     private CollectionService collectionService;
@@ -30,7 +31,7 @@ public class CollectionController {
     /**
      * 根据id查询单条数据
      */
-    @RequestMapping("get")
+    @RequestMapping(value = "get", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult<Collection> get(String id){
         Collection collection = collectionService.get(id);
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,collection,"成功");
@@ -39,8 +40,13 @@ public class CollectionController {
     /**
      *分页查询
      */
-    @RequestMapping("findPage")
+    @RequestMapping(value = "findPage", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult<Page> findPage(Collection collection, HttpServletRequest request, HttpServletResponse response){
+        // [P1-02] 收藏是私有数据：非管理员只看自己
+        com.wt.hrentSystem.common.entity.User current = userUtils.getUser(request);
+        if (current != null && !userUtils.isAdmin(current) && current.getId() != null) {
+            collection.setUserId(current.getId());
+        }
         Page<Tag> page = new Page<>(request, response);
         Page<Tag> page1 = collectionService.findPage(page, collection);
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,page1,"成功");
@@ -49,7 +55,7 @@ public class CollectionController {
     /**
      * 查询所有
      */
-    @RequestMapping("findAll")
+    @RequestMapping(value = "findAll", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult<List<Collection>> findAll(@RequestBody Collection collection){
         List<Collection> list = collectionService.findList(collection);
         return new ResponseResult<>(ResponseCodeCanstants.SUCCESS,list,"成功");
@@ -58,7 +64,7 @@ public class CollectionController {
     /**
      * 增加或修改
      */
-    @RequestMapping("save")
+    @RequestMapping(value = "save", method = RequestMethod.POST)
     public ResponseResult save(@RequestBody Collection collection, HttpServletRequest request){
         collection.setCurrentUser(userUtils.getUser(request));
         collectionService.save(collection);
@@ -68,7 +74,7 @@ public class CollectionController {
     /**
      * 删除
      */
-    @RequestMapping("delete")
+    @RequestMapping(value = "delete", method = RequestMethod.POST)
     public ResponseResult delete(@RequestBody Collection collection,HttpServletRequest request){
         collection.setCurrentUser(userUtils.getUser(request));
         collectionService.delete(collection);

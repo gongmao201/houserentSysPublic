@@ -154,6 +154,12 @@ export const v2 = {
     });
   },
   houseRating: function (id) { return call('get', '/rating/house/' + encodeURIComponent(id)); },
+  // [P2-03] 列表页批量取评分徽章（一次 HTTP 取代「每行一个请求」），返回数组
+  houseRatings: function (ids) {
+    const list = (ids || []).filter(Boolean).slice(0, 50);
+    if (!list.length) { return Promise.resolve([]); }
+    return call('get', '/rating/houses?ids=' + encodeURIComponent(list.join(',')));
+  },
   landlordRating: function (id) { return call('get', '/rating/landlord/' + encodeURIComponent(id)); },
   replyReview: function (id, data) { return call('post', '/rating/' + encodeURIComponent(id) + '/reply', data); },
   appealReview: function (id, data) { return call('post', '/rating/' + encodeURIComponent(id) + '/appeal', data); },
