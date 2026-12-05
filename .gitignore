@@ -55,3 +55,7 @@ hrent-wechat/miniprogram_npm/
 
 # 本地 Agent 工作记忆（非项目源码，含会话细节，禁止提交）
 .workbuddy/
+
+### Python（scripts/*.py 的字节码缓存）###
+__pycache__/
+*.pyc
