@@ -834,14 +834,14 @@ export default {
 }
 
 .houseInfoTitle {
-  font-size: 22px;
+  font-size: var(--font-h1);
   font-family: 黑体;
 }
 .houseInfoContent {
   width: 1000px;
 }
 .houseMoney {
-  font-size: 30px;
+  font-size: var(--font-kpi);
   font-family: 新細明體-ExtB;
   color: var(--color-danger);
 }
@@ -853,7 +853,7 @@ export default {
   width: 1200px;
 }
 .describeTitle {
-  font-size: 18px;
+  font-size: var(--font-h2);
   left: 0;
 }
 .describeContent {
@@ -861,7 +861,7 @@ export default {
 }
 
 .applyTitle {
-  font-size: 18px;
+  font-size: var(--font-h2);
 }
 
 .apply {
@@ -879,10 +879,10 @@ export default {
   width: 600px;
 }
 .applyUserTitle {
-  font-size: 15px;
+  font-size: var(--font-sm);
 }
 .detailTitle {
-  font-size: 15px;
+  font-size: var(--font-sm);
 }
 .infoOut {
   display: flex;
@@ -898,7 +898,7 @@ export default {
 }
 
 .userName {
-  font-size: 20px;
+  font-size: var(--font-xl);
   font-family: 华文楷体;
 }
 
@@ -934,7 +934,7 @@ export default {
 .sub-text {
   display: inline-block;
   margin-left: 6px;
-  font-size: 12px;
+  font-size: var(--font-caption);
   color: var(--text-muted);
 }
 </style>

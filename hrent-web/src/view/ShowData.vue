@@ -31,14 +31,14 @@
         <div class="kpi-card">
           <div class="kpi-label">本月成交</div>
           <div class="kpi-value tabular-nums">{{ kpi.monthApply }}</div>
-          <div class="kpi-foot">按月统计的成交套数（实收租金暂无统计接口）</div>
+          <div class="kpi-foot">按月统计的成交套数</div>
         </div>
       </el-col>
       <el-col :span="6">
         <div class="kpi-card">
           <div class="kpi-label">平均服务评分</div>
           <div class="kpi-value tabular-nums">{{ kpi.avgScore }}</div>
-          <div class="kpi-foot">暂无评分聚合接口</div>
+          <div class="kpi-foot">全部租客评价的平均分</div>
         </div>
       </el-col>
     </el-row>

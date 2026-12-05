@@ -18,6 +18,10 @@ Page({
     },
     isLogin:'',
     isLandlord:false,
+    // [P3-05] 头像（chooseAvatar 临时路径）与昵称（手填）
+    avatarUrl:'',
+    nickname:'',
+    loggingIn:false,
     count:{
       visited:0,
       collection:0,
@@ -128,28 +132,29 @@ Page({
   },
 
   handleLogin:function(){
-    this.getUserProfile();
+    // [P3-05] wx.getUserProfile 已废弃：改为昵称手填 + wx.login(code) 换 token
+    if (this.data.loggingIn) {
+      return;
+    }
+    const nickname = (this.data.nickname || '').trim();
+    if (!nickname) {
+      wx.showToast({ title: '请先填写昵称', icon: 'none' });
+      return;
+    }
+    this.setData({ loggingIn: true });
+    this.login({ nickName: nickname, avatarUrl: this.data.avatarUrl });
   },
 
-  getUserProfile(){
-    wx.getUserProfile({
-      desc: '用于完善用户资料',
-      success: (res)=> {
-        var userInfo = res.userInfo
-        var nickName = userInfo.nickName
-        var avatarUrl = userInfo.avatarUrl
-        var gender = userInfo.gender //性别 0：未知、1：男、2：女
-        var province = userInfo.province
-        var city = userInfo.city
-        var country = userInfo.country
-        //向后端发送请求，进行登录操作
-        this.login(userInfo);
-      }
-    ,
-    fail:(err)=>{
-      console.log(err)
+  onNicknameInput(e){
+    this.setData({ nickname: e.detail.value });
+  },
+
+  onChooseAvatar(e){
+    // [P3-05] chooseAvatar 返回临时文件路径，落地前先展示，登录时随昵称一起提交
+    const avatarUrl = e.detail && e.detail.avatarUrl;
+    if (avatarUrl) {
+      this.setData({ avatarUrl: avatarUrl });
     }
-    })
   },
 
   login: function(userInfo){
@@ -162,7 +167,8 @@ Page({
               code:res.code,
               name:userInfo.nickName,
               gender:userInfo.gender,
-              headUrl:userInfo.avatarUrl
+              // [P3-05] 未选头像时不下传 headUrl，避免写入无效临时路径
+              headUrl:userInfo.avatarUrl || ''
           }).then(res => {
             wx.setStorageSync('token',res.data);
             //获取登录用户信息
@@ -179,9 +185,12 @@ Page({
                 type:'success'
               });
               wx.setStorageSync("isLogin",true)
+              that.setData({ loggingIn: false })
             })
           }).catch(err => {
             console.log(err)
+            that.setData({ loggingIn: false })
+            wx.showToast({ title: '登录失败，请重试', icon: 'none' })
           })
         }
       }

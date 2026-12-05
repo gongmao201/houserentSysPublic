@@ -175,3 +175,37 @@ page {
   font-size: var(--app-font-caption);
   color: var(--color-danger);
 }
+
+/* [P3-05] chooseAvatar 选头像 + 昵称输入 */
+.avatar-picker {
+  width: 120rpx;
+  height: 120rpx;
+  margin: 0 auto 20rpx;
+  padding: 0;
+  border-radius: 50%;
+  border: 2rpx dashed var(--brand-primary, #3b82f6);
+  background: #fff;
+  line-height: 1;
+  overflow: hidden;
+}
+
+.avatar-preview {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.avatar-preview-text {
+  display: block;
+  font-size: 22rpx;
+  color: var(--brand-primary, #3b82f6);
+}
+
+.nickname-input {
+  margin-bottom: 20rpx;
+  padding: 0 24rpx;
+  height: 88rpx;
+  background: #fff;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+}

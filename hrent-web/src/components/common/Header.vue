@@ -307,14 +307,14 @@ export default {
   top: -2px;
   width: 8px;
   height: 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-tag);
   background: var(--color-danger);
   color: var(--text-inverse);
 }
 
 .btn-bell .el-icon-bell {
   color: var(--text-secondary);
-  font-size: 20px;
+  font-size: var(--font-xl);
   margin: 10px;
 }
 </style>

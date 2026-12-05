@@ -299,7 +299,7 @@ export default {
   border-radius: var(--radius-card);
 }
 .carousel-empty i {
-  font-size: 32px;
+  font-size: var(--font-kpi);
 }
 .price-row {
   margin-top: var(--space-4);

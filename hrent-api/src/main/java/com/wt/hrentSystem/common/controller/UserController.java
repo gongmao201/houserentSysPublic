@@ -32,6 +32,8 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * (SysUser)表控制层
@@ -42,6 +44,8 @@ import java.util.Map;
 @RestController
 @RequestMapping(value = "user", method = {RequestMethod.GET, RequestMethod.POST})
 public class UserController {
+    // [P3-02] 异常日志出口（替代 printStackTrace，便于带 traceId 排查）
+    private static final Logger log = LoggerFactory.getLogger(UserController.class);
     /**
      * 服务对象
      */
@@ -88,7 +92,7 @@ public class UserController {
         try {
             userService.register(user);
         }catch (Exception e){
-            e.printStackTrace();
+            log.error("[P3-02] 操作异常", e);
             return new ResponseResult(ResponseCodeCanstants.FAILED,"失败");
         }
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,"成功");
@@ -333,9 +337,9 @@ public class UserController {
                     return new ResponseResult(ResponseCodeCanstants.SUCCESS,token,"登录成功");
                 }
             } catch (NoSuchAlgorithmException e) {
-                e.printStackTrace();
+                log.error("[P3-02] 操作异常", e);
             } catch (UnsupportedEncodingException e) {
-                e.printStackTrace();
+                log.error("[P3-02] 操作异常", e);
             }
             return new ResponseResult(ResponseCodeCanstants.FAILED,"登录出现错误");
         }

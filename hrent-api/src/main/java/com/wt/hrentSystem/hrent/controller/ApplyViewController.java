@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -22,6 +24,8 @@ import java.util.List;
 @RestController
 @RequestMapping(value = "applyView", method = {RequestMethod.GET, RequestMethod.POST})
 public class ApplyViewController {
+    // [P3-02] 异常日志出口（替代 printStackTrace，便于带 traceId 排查）
+    private static final Logger log = LoggerFactory.getLogger(ApplyViewController.class);
     @Resource
     private ApplyViewService applyViewService;
 
@@ -155,7 +159,7 @@ public class ApplyViewController {
         try {
             return new ResponseResult(ResponseCodeCanstants.SUCCESS,applyViewService.getByEntity(applyView),"查询成功");
         }catch (Exception e){
-            e.printStackTrace();
+            log.error("[P3-02] 操作异常", e);
         }
         return new ResponseResult(ResponseCodeCanstants.FAILED,"查询失败");
     }

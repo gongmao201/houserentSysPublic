@@ -211,7 +211,7 @@ export default {
 .menuTitle{
   float: left;
   font-family: 华文楷体;
-  font-size: 20px;
+  font-size: var(--font-xl);
   color: var(--brand-primary);
 }
 </style>

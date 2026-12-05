@@ -78,7 +78,10 @@
                 >登录</el-button>
               </el-form-item>
               <div class="funLink">
-                <div class="forget">忘记密码？</div>
+                <!-- [P3-03] 原「忘记密码？」是死入口（无任何后端接口），改为灰态并说明获取途径 -->
+                <el-tooltip content="暂未开放自助找回，如需重置请联系管理员" placement="top">
+                  <div class="forget forget-disabled">忘记密码？（暂未开放）</div>
+                </el-tooltip>
                 <div class="newUser" @click="toRegister">新用户？</div>
               </div>
             </el-form>
@@ -551,5 +554,11 @@ export default {
 
 .funBtn .el-button {
   flex: 1;
+}
+
+/* [P3-03] 死入口灰态：不可点击，明确告知获取途径 */
+.forget-disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
 }
 </style>

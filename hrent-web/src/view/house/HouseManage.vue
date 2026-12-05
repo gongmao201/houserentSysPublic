@@ -1496,7 +1496,7 @@ export default {
 }
 
 .page-title {
-  font-size: 22px;
+  font-size: var(--font-h1);
   font-weight: 700;
   color: var(--text-primary);
   letter-spacing: 0.5px;
@@ -1504,7 +1504,7 @@ export default {
 
 .page-sub {
   margin-top: 4px;
-  font-size: 13px;
+  font-size: var(--font-table);
   color: var(--text-muted);
 }
 
@@ -1512,7 +1512,7 @@ export default {
 .table-card {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-soft);
 }
 
@@ -1598,7 +1598,7 @@ export default {
   justify-content: center;
   background: var(--bg-hover);
   color: var(--text-muted);
-  font-size: 18px;
+  font-size: var(--font-h2);
 }
 
 /* 标签底色来自后端 tag.rgb，文字统一反白 */
@@ -1613,7 +1613,7 @@ export default {
 }
 
 .el-table {
-  font-size: 13px;
+  font-size: var(--font-table);
 }
 
 .el-pagination {
@@ -1627,10 +1627,10 @@ export default {
   gap: 8px;
   margin: -6px 0 2px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-card);
   background: var(--bg-subtle);
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--font-table);
 }
 
 .lead-dot {
@@ -1661,7 +1661,7 @@ export default {
 .section-head-text h4 {
   margin: 0;
   color: var(--text-primary);
-  font-size: 15px;
+  font-size: var(--font-sm);
   font-weight: 600;
   line-height: 22px;
   text-align: left;
@@ -1670,7 +1670,7 @@ export default {
 .section-head-text p {
   margin: 2px 0 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-caption);
   line-height: 18px;
   text-align: left;
 }
@@ -1693,10 +1693,10 @@ export default {
   justify-content: center;
   width: 28px;
   height: 24px;
-  border-radius: 8px;
+  border-radius: var(--radius-card);
   background: var(--brand-primary-soft);
   color: var(--brand-primary);
-  font-size: 12px;
+  font-size: var(--font-caption);
   font-weight: 700;
   flex-shrink: 0;
 }
@@ -1715,7 +1715,7 @@ export default {
   width: 100%;
   padding: 0 0 6px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--font-table);
   line-height: 20px;
   text-align: left;
 }
@@ -1730,7 +1730,7 @@ export default {
   gap: 10px;
   margin: -4px 0 12px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-card);
   background: var(--color-success-soft);
   border: 1px solid var(--border-light);
 }
@@ -1738,7 +1738,7 @@ export default {
 .location-icon {
   width: 30px;
   height: 30px;
-  border-radius: 9px;
+  border-radius: var(--radius-card);
   background: var(--bg-card);
   color: var(--color-success);
   display: flex;
@@ -1757,13 +1757,13 @@ export default {
 
 .location-copy strong {
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: var(--font-table);
   font-weight: 600;
 }
 
 .location-copy span {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-caption);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1772,7 +1772,7 @@ export default {
 .location-copy .location-coords {
   color: var(--text-muted);
   font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
-  font-size: 11px;
+  font-size: var(--font-caption);
 }
 
 .pic-grid {
@@ -1786,7 +1786,7 @@ export default {
 .pic-add {
   width: 118px;
   height: 88px;
-  border-radius: 10px;
+  border-radius: var(--radius-card);
   overflow: hidden;
   position: relative;
 }
@@ -1807,10 +1807,10 @@ export default {
   left: 6px;
   top: 6px;
   padding: 1px 6px;
-  border-radius: 5px;
+  border-radius: var(--radius-btn);
   background: var(--overlay-brand-veil);
   color: var(--text-inverse);
-  font-size: 11px;
+  font-size: var(--font-caption);
   line-height: 18px;
 }
 
@@ -1851,24 +1851,24 @@ export default {
   justify-content: center;
   gap: 2px;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-caption);
   cursor: pointer;
 }
 
 .pic-add i {
-  font-size: 22px;
+  font-size: var(--font-h1);
   color: var(--text-muted);
 }
 
 .pic-add small {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--font-caption);
 }
 
 .pic-tip {
   margin: 10px 0 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-caption);
 }
 .pic-tip i {
   margin-right: 3px;
@@ -1877,7 +1877,7 @@ export default {
 
 <style>
 .house-dialog {
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   overflow: hidden;
   max-width: 94vw;
 }
@@ -1888,7 +1888,7 @@ export default {
 
 .house-dialog .el-dialog__title {
   color: var(--text-primary);
-  font-size: 20px;
+  font-size: var(--font-xl);
   font-weight: 700;
   letter-spacing: 0.5px;
 }
@@ -1913,7 +1913,7 @@ export default {
 
 .footer-hint {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-caption);
 }
 
 .footer-hint i {
@@ -1922,7 +1922,7 @@ export default {
 }
 
 .map-dialog {
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   overflow: hidden;
   max-width: 94vw;
 }
@@ -1933,7 +1933,7 @@ export default {
 
 .map-dialog .el-dialog__title {
   color: var(--text-primary);
-  font-size: 19px;
+  font-size: var(--font-xl);
   font-weight: 700;
 }
 
@@ -1959,7 +1959,7 @@ export default {
 
 .map-tip {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--font-caption);
   margin-bottom: 10px;
 }
 
@@ -1971,17 +1971,17 @@ export default {
   gap: 8px;
   margin-bottom: 10px;
   padding: 10px 12px;
-  border: 1px solid #fadbd8;
-  border-radius: 10px;
-  background: #fef0f0;
-  color: #c0392b;
-  font-size: 12px;
+  border: 1px solid var(--state-danger-border);
+  border-radius: var(--radius-card);
+  background: var(--state-danger-bg);
+  color: var(--state-danger-text);
+  font-size: var(--font-caption);
   line-height: 1.5;
 }
 
 .map-inline-error .el-button {
   flex-shrink: 0;
-  color: #c0392b;
+  color: var(--state-danger-text);
 }
 
 /* 地图选点的关键词联想 */
@@ -2038,7 +2038,7 @@ export default {
   z-index: 1;
   width: 100%;
   height: 410px;
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   overflow: hidden;
   background: var(--bg-hover);
 }
@@ -2052,14 +2052,14 @@ export default {
   margin-top: 10px;
   padding: 10px 12px;
   border: 1px solid var(--border-light);
-  border-radius: 10px;
+  border-radius: var(--radius-card);
   background: var(--bg-subtle);
 }
 
 .map-result-icon {
   width: 30px;
   height: 30px;
-  border-radius: 9px;
+  border-radius: var(--radius-card);
   background: var(--brand-primary-soft);
   color: var(--brand-primary);
   display: flex;
@@ -2077,7 +2077,7 @@ export default {
 
 .map-result-main strong {
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--font-table);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -2086,7 +2086,7 @@ export default {
 
 .map-result-main span {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-caption);
 }
 
 .map-empty-tip {
@@ -2094,6 +2094,6 @@ export default {
   z-index: 2;
   margin-top: 10px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-caption);
 }
 </style>

@@ -564,7 +564,7 @@ export default {
 .rentApply {
   min-height: calc(100vh - 100px);
   padding: 4px 0 24px;
-  background: #f7f8fa;
+  background: var(--bg-subtle);
 }
 
 /* 详情 tab 去掉卡片边框，让内容自己组成 1200px 栅格 */
@@ -574,28 +574,28 @@ export default {
 }
 .rentApply /deep/ .el-tabs--card > .el-tabs__header .el-tabs__nav {
   border: 0;
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+  border-radius: var(--radius-card);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
   overflow: hidden;
 }
 .rentApply /deep/ .el-tabs--card > .el-tabs__header .el-tabs__item {
   height: 42px;
   line-height: 42px;
   border-left: 0;
-  color: #5a6068;
-  font-size: 14px;
+  color: var(--text-secondary);
+  font-size: var(--font-sm);
 }
 .rentApply /deep/ .el-tabs--card > .el-tabs__header .el-tabs__item.is-active {
-  color: #0b6ef8;
-  background: #f2f7ff;
+  color: var(--brand-primary);
+  background: var(--brand-primary-soft);
 }
 
 /* [P2-05] 列表次要信息行（脱敏手机号） */
 .sub-text {
   display: inline-block;
   margin-left: 6px;
-  font-size: 12px;
+  font-size: var(--font-caption);
   color: var(--text-muted);
 }
 </style>

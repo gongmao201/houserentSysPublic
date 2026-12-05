@@ -329,12 +329,12 @@ export default {
 }
 .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-2); }
 .kpi { padding: var(--space-2); background: var(--bg-page); border-radius: var(--radius-sm); text-align: center; }
-.kpi-num { font-size: 20px; font-weight: 700; color: var(--brand-primary); font-variant-numeric: tabular-nums; }
+.kpi-num { font-size: var(--font-xl); font-weight: 700; color: var(--brand-primary); font-variant-numeric: tabular-nums; }
 .kpi-label { font-size: var(--font-caption); color: var(--text-muted); margin-top: 2px; }
 .status-row, .action-row, .order-actions { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); flex-wrap: wrap; }
 .sub-title { margin: var(--space-4) 0 var(--space-2); font-weight: 600; color: var(--text-primary); }
 .order-line { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-.amount { font-size: 20px; font-weight: 700; color: var(--color-danger); }
+.amount { font-size: var(--font-xl); font-weight: 700; color: var(--color-danger); }
 .muted { font-size: var(--font-caption); color: var(--text-muted); }
 .notice { margin-top: var(--space-2); font-size: var(--font-caption); color: var(--text-muted); }
 </style>

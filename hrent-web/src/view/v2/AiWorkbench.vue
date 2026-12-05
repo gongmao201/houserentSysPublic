@@ -470,7 +470,7 @@ export default {
 .tip-list { margin: var(--space-2) 0; padding-left: 20px; color: var(--text-secondary); line-height: 1.8; }
 .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-2); }
 .kpi { padding: var(--space-2); background: var(--bg-page); border-radius: var(--radius-sm); text-align: center; }
-.kpi-num { font-size: 22px; font-weight: 700; color: var(--brand-primary); font-variant-numeric: tabular-nums; }
+.kpi-num { font-size: var(--font-h1); font-weight: 700; color: var(--brand-primary); font-variant-numeric: tabular-nums; }
 .kpi-label { font-size: var(--font-caption); color: var(--text-muted); margin-top: 2px; }
 .insight-cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin-top: var(--space-3); }
 .col-title { font-weight: 600; color: var(--text-primary); margin-bottom: var(--space-2); }
@@ -478,7 +478,7 @@ export default {
 .insight-item .index {
   display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center;
   margin-right: 6px; border-radius: 50%; background: var(--brand-primary-soft);
-  color: var(--brand-primary); font-size: 12px;
+  color: var(--brand-primary); font-size: var(--font-caption);
 }
 .muted { font-size: var(--font-caption); color: var(--text-muted); margin-left: var(--space-2); }
 </style>

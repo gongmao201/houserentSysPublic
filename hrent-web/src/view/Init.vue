@@ -517,7 +517,7 @@ export default {
 }
 
 .messageTime{
-  font-size: 12px;
+  font-size: var(--font-caption);
   text-align: right;
 }
 
@@ -535,7 +535,7 @@ export default {
 }
 
 .time{
-  font-size: 12px;
+  font-size: var(--font-caption);
   text-align: right;
 }
 

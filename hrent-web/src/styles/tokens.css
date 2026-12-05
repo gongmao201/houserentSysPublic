@@ -1,6 +1,6 @@
 /**
  * 由 scripts/build-tokens.js 自动生成，请勿手改。
- * 来源：design/tokens.json（version 1.0.0）
+ * 来源：design/tokens.json（version 1.1.0）
  */
 :root {
   --brand-primary: #0B6EF8;
@@ -28,10 +28,38 @@
   --overlay-dark: rgba(0, 0, 0, 0.5);
   --overlay-dark-strong: rgba(0, 0, 0, 0.7);
   --overlay-brand-veil: rgba(47, 124, 246, 0.92);
+  --state-success-bg: #F0F9EB;
+  --state-success-text: #2F8F46;
+  --state-success-border: #D9F0D3;
+  --state-warning-bg: #FFF7E6;
+  --state-warning-text: #B26A00;
+  --state-warning-border: #FFE7BA;
+  --state-danger-bg: #FEF0F0;
+  --state-danger-text: #C0392B;
+  --state-danger-border: #FADBD8;
+  --state-info-bg: #ECF5FF;
+  --state-info-text: #1D6FD6;
+  --state-info-border: #D6E9FF;
+  --state-brand-bg: #E8F1FF;
+  --state-neutral-bg: #F2F3F5;
+  --state-neutral-text: #5A6068;
+  --state-ink-strong: #1A1A1A;
+  --state-body-ink: #40505F;
+  --state-disabled-bg: #E6E9EE;
+  --state-line-soft: #EEF0F3;
+  --state-surface-soft: #EEF2F6;
+  --state-line-strong: #DBE5EE;
+  --state-divider: #E2E6EB;
+  --state-muted-ink: #C9CED6;
+  --state-surface-muted: #F2F5F9;
   --font-kpi: 30px;
+  --font-display: 24px;
   --font-h1: 22px;
+  --font-xl: 20px;
   --font-h2: 18px;
   --font-body: 16px;
+  --font-sm: 14px;
+  --font-table: 13px;
   --font-caption: 12px;
   --font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
   --space-1: 4px;
@@ -46,6 +74,7 @@
   --radius-card: 8px;
   --radius-btn: 6px;
   --radius-tag: 4px;
+  --radius-xs: 2px;
   --radius-pill: 999px;
   --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06);
   --shadow-floating: 0 8px 24px rgba(15, 23, 42, 0.12);
@@ -64,9 +93,13 @@
 /* 适老模式：Header 的「适老/标准」切换写入 html[data-a11y="large"] */
 html[data-a11y="large"] {
   --font-kpi: 32px;
+  --font-display: 26px;
   --font-h1: 24px;
+  --font-xl: 22px;
   --font-h2: 20px;
   --font-body: 18px;
+  --font-sm: 16px;
+  --font-table: 14px;
   --font-caption: 14px;
   --touch-min: 52px;
 }
