@@ -6,6 +6,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 /**
  * v2 全局异常处理。
@@ -46,6 +47,19 @@ public class ApiExceptionHandler {
     public ApiResponse<Object> onIllegalArgument(IllegalArgumentException e) {
         log.warn("v2 参数非法 traceId=" + TraceIds.get(), e);
         return ApiResponse.fail(ApiCodes.BAD_REQUEST, "参数不合法：" + e.getMessage());
+    }
+
+    /**
+     * [P1-04 补充] Tomcat 在 multipart 解析阶段就拒绝超限文件（max-file-size=5MB），
+     * 抛的是 MaxUploadSizeExceededException，不是业务异常。
+     * 原来没有专门 handler，会掉进下面的兜底分支返回 500，
+     * 客户端拿到「服务异常」而不是「文件太大」，属于对外契约错误。
+     * 这里显式映射为 400。
+     */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ApiResponse<Object> onUploadTooLarge(MaxUploadSizeExceededException e) {
+        log.warn("v2 上传文件超限 traceId=" + TraceIds.get());
+        return ApiResponse.fail(ApiCodes.BAD_REQUEST, "文件不能超过 5MB");
     }
 
     @ExceptionHandler(Exception.class)

@@ -47,8 +47,12 @@ public class RentService extends BaseService<RentDao, Rent> {
      * @param rent
      */
 
-    public void delete(Rent rent) {
-        super.delete(rent);
+    public void delete(Rent Rent) {
+        // [P0-09] id 为空时 mapper 会退化成全表逻辑删除
+        if (Rent == null || Rent.getId() == null || Rent.getId().trim().isEmpty()) {
+            throw new IllegalArgumentException("删除租金记录必须指定 id");
+        }
+        super.delete(Rent);
     }
 
     /**

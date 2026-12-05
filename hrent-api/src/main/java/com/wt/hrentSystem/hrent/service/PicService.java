@@ -46,8 +46,12 @@ public class PicService extends BaseService<PicDao, Pic> {
      * @param pic
      */
 
-    public void delete(Pic pic) {
-        super.delete(pic);
+    public void delete(Pic Pic) {
+        // [P0-09] id 为空时 mapper 会退化成全表逻辑删除
+        if (Pic == null || Pic.getId() == null || Pic.getId().trim().isEmpty()) {
+            throw new IllegalArgumentException("删除图片必须指定 id");
+        }
+        super.delete(Pic);
     }
 
     /**

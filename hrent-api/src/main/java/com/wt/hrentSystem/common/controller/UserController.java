@@ -202,7 +202,7 @@ public class UserController {
             return new ResponseResult("403", null, "仅管理员可变更角色");
         }
         if (StringUtils.isBlank(id)) {
-            return new ResponseResult(ResponseCodeCanstants.FAILED, "用户 id 不能为空");
+            return new ResponseResult(ResponseCodeCanstants.BAD_REQUEST, "用户 id 不能为空");
         }
         if (role == null || (role != 0 && role != 1 && role != 2)) {
             return new ResponseResult(ResponseCodeCanstants.FAILED, "角色取值只能是 0/1/2");
@@ -257,7 +257,7 @@ public class UserController {
             return new ResponseResult("403", null, "仅管理员可删除用户");
         }
         if (user == null || StringUtils.isBlank(user.getId())) {
-            return new ResponseResult(ResponseCodeCanstants.FAILED, "用户 id 不能为空");
+            return new ResponseResult(ResponseCodeCanstants.BAD_REQUEST, "用户 id 不能为空");
         }
         if (user.getId().equals(current.getId())) {
             return new ResponseResult(ResponseCodeCanstants.FAILED, "不能删除当前登录账号");

@@ -31,8 +31,13 @@ spring:
   # v2 上传：契约要求 ≤5MB，Spring Boot 默认 1MB 会在进入 Controller 前拦截
   servlet:
     multipart:
-      max-file-size: 5MB
-      max-request-size: 6MB
+      # [P1-04] 容器上限放宽到 10MB，让 5MB~10MB 的文件能进入业务层，
+      # 由 FileService 的 MAX_SIZE 校验返回 400「文件不能超过 5MB」。
+      # 若这里就卡在 5MB，Tomcat 会在 multipart 解析阶段抛
+      # MaxUploadSizeExceededException，发生在 Controller 之前，
+      # @RestControllerAdvice 拦不到，客户端只会拿到 500。
+      max-file-size: 10MB
+      max-request-size: 12MB
 
   # Redis：JWT 吊销名单等增强能力。连不上不会阻塞启动，
   # RedisService 会熔断降级（30s 窗口），业务按无缓存逻辑继续跑。

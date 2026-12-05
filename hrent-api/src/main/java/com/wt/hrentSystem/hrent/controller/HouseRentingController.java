@@ -70,7 +70,7 @@ public class HouseRentingController {
             return new ResponseResult("403", null, "仅管理员可删除在租记录");
         }
         if (houseRenting == null || houseRenting.getId() == null || houseRenting.getId().trim().isEmpty()) {
-            return new ResponseResult(ResponseCodeCanstants.FAILED, "id 不能为空");
+            return new ResponseResult(ResponseCodeCanstants.BAD_REQUEST, "id 不能为空");
         }
         houseRenting.setCurrentUser(current);
         houseRentingService.delete(houseRenting);

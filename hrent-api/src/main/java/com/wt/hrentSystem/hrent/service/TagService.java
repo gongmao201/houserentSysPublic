@@ -47,8 +47,12 @@ public class TagService extends BaseService<TagDao, Tag> {
      * @param tag
      */
 
-    public void delete(Tag tag) {
-        super.delete(tag);
+    public void delete(Tag Tag) {
+        // [P0-09] id 为空时 mapper 会退化成全表逻辑删除
+        if (Tag == null || Tag.getId() == null || Tag.getId().trim().isEmpty()) {
+            throw new IllegalArgumentException("删除标签必须指定 id");
+        }
+        super.delete(Tag);
     }
 
     /**

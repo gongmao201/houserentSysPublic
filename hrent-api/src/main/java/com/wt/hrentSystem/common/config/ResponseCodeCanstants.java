@@ -13,6 +13,12 @@ public class ResponseCodeCanstants {
     /** 失败 */
     public static final String FAILED = "500";
 
+    /**
+     * [P2-02] 参数非法（缺 id、越界、格式错）统一用 400。
+     * 原来这类校验也返回 500「服务异常」，客户端会误以为是服务端故障而重试。
+     */
+    public static final String BAD_REQUEST = "400";
+
     /** 未登录 */
     public static final String LOGOUT = "600";
 
