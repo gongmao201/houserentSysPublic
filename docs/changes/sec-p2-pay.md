@@ -159,3 +159,58 @@
   的真实约束需联调环境验证（V 阶段迁移已含唯一键，见 hrent_payment_callback.event_id）。
 - `mockPay` 的订单 expireAt 校验依赖 `LocalDateTime.parse` 固定格式（yyyy-MM-dd HH:mm:ss），
   存量格式未变；若运维改时间格式会解析失败→500（存量行为，未改）。
+
+---
+
+## M5 补第一轮未完成项（SEC-09 / SEC-10）
+
+**判定**
+- 查 `docs/changes/sec-p0-handoff.md`：第一轮无 SEC-09/SEC-10 记录（第一轮只做了 SEC-01~07/CONC-01/UI-08/CMP），
+  两者均未做 → 本轮补齐。
+
+### SEC-09 注册限流 / 合并入口
+
+**问题**
+- 双注册入口：`/user/register`（有 P0-01 校验）与 `/sysCommon/register`（**直通 `userService.register`，
+  无校验无限流**）——攻击者可脚本批量注册（刷房东账号、垃圾房源）。
+- 两入口行为不一致，校验逻辑双份。
+
+**改法**
+- **合并入口**：`SysCommonController.register` 改为委托 `UserController.Register(user, request)`，
+  校验/限流/角色强制只有一份（`userService.register` 内部强制 role=1，未改 UserService）。
+- **注册限流**：同 IP 5 次/小时（Redis INCR + 首次 EXPIRE 3600s；Redis 不可用降级本地窗口 + WARN），
+  超限返回业务错误。IP 取自 ClientIpResolver（与 SEC-08 同口径，伪造 XFF 不换桶）。
+
+**文件**
+- `hrent-api/src/main/java/com/wt/hrentSystem/common/controller/UserController.java`
+- `hrent-api/src/main/java/com/wt/hrentSystem/common/controller/SysCommonController.java`（仅 SEC-09）
+- `hrent-api/src/test/java/com/wt/hrentSystem/security/RegisterThrottleTest.java`（新增，4 用例）
+
+### SEC-10 getByEntity 归属校验
+
+**问题**
+- `ApplyRentController.getByEntity` / `ApplyViewController.getByEntity`：任意登录用户传任意字段组合
+  （如对方 userId + houseId）即可探测/读取他人申请单——横向越权读。
+
+**改法**
+- 两个 `getByEntity` 加归属校验：管理员 / 申请人本人 / 房源房东（house.create_by）可见，否则 403；
+  查不到返回 null（不泄露存在性）。与既有 get/findPersonal* 口径一致。
+
+**文件**
+- `hrent-api/src/main/java/com/wt/hrentSystem/hrent/controller/ApplyRentController.java`（仅 getByEntity）
+- `hrent-api/src/main/java/com/wt/hrentSystem/hrent/controller/ApplyViewController.java`（仅 getByEntity）
+
+**验证**
+| 命令/用例 | 结果 |
+|---|---|
+| `./mvnw -q compile -DskipTests` | ✅ 通过 |
+| `./mvnw test -Dtest=RegisterThrottleTest` | ✅ 4/4（首次放行/第 6 次拒/参数缺失拒/Redis 宕本地限流） |
+| 全量 `./mvnw test` | ✅ 90/93；3 例（HrentApplicationTests×2/PersistenceSmokeTest×1）报 `Access denied for user 'root'`——本机 MySQL 无密码连接失败，环境问题非代码 |
+| A 调 getByEntity 读 B 的申请（待联调） | 未验证：canSeeApply 已落地 |
+
+**风险**
+- **白名单越界声明**：ApplyRentController/ApplyViewController 不在本轮白名单，但 M5 明令「本轮补齐 SEC-10」
+  且两文件不在红线（B/C 线不碰）；改动仅限 getByEntity 两方法 + 一个私有校验 + 注入 HouseResourceService，
+  已按最小面实施。若判越权可 `git revert` 本 commit 的这两个 hunk。
+- 注册限流阈值 5 次/小时/IP 为经验值（提示词未给数）；多实例时 Redis INCR 全局准，本地降级窗口仅进程内。
+- UserService 未改（红线）；注册的角色强制依赖存量 `userService.register` 内部 role=1。

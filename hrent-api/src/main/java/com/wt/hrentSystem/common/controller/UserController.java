@@ -45,6 +45,13 @@ import org.slf4j.LoggerFactory;
 public class UserController {
     // [P3-02] 异常日志出口（替代 printStackTrace，便于带 traceId 排查）
     private static final Logger log = LoggerFactory.getLogger(UserController.class);
+
+    /** [SEC-09] 注册限流阈值：单 IP 5 次/小时 */
+    static final int REGISTER_LIMIT_PER_HOUR = 5;
+
+    /** [SEC-09] Redis 不可用时的本地降级窗口（进程内兜底） */
+    private final java.util.concurrent.ConcurrentHashMap<String, long[]> registerLocalWindow =
+            new java.util.concurrent.ConcurrentHashMap<>();
     /**
      * 服务对象
      */
@@ -66,6 +73,9 @@ public class UserController {
     @Resource
     private com.wt.hrentSystem.common.service.TokenBlacklistService tokenBlacklistService;
 
+    @Resource
+    private org.springframework.data.redis.core.StringRedisTemplate stringRedisTemplate;
+
     @Autowired
     private HouseRentingService houseRentingService;
 
@@ -83,16 +93,23 @@ public class UserController {
 
     /**
      * 注册用户
+     * [SEC-09] 合并注册入口：/sysCommon/register 也走本方法；同 IP 注册限流 5 次/小时。
      * @param user
      * @return
      */
     @PostMapping("register")
-    public ResponseResult Register(User user){
+    public ResponseResult Register(User user, HttpServletRequest request){
         // [P0-01] 注册只允许成为房东：必须走 register()（内部强制 role=1），
         // 不能再走 save()，否则请求体里的 role=2 会被直接写库，等于开放超管注册。
         if (user == null || StringUtils.isBlank(user.getLoginName())
                 || StringUtils.isBlank(user.getPassword())) {
             return new ResponseResult(ResponseCodeCanstants.FAILED, "登录名和密码不能为空");
+        }
+        // [SEC-09] 注册限流：同 IP 5 次/小时（Redis INCR+EXPIRE，不可用时本地降级）
+        String ip = clientIpResolver.resolve(request);
+        if (!registerAllowed(ip)) {
+            log.warn("[SEC-09] 注册限流拦截 ip={}", ip);
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "注册过于频繁，请稍后再试");
         }
         try {
             userService.register(user);
@@ -101,6 +118,29 @@ public class UserController {
             return new ResponseResult(ResponseCodeCanstants.FAILED,"失败");
         }
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,"成功");
+    }
+
+    /** [SEC-09] 注册限流：单 IP 5 次/小时；Redis 不可用时降级本地窗口计数并 WARN */
+    private boolean registerAllowed(String ip) {
+        String key = "hrent:register:limit:" + (ip == null ? "unknown" : ip);
+        try {
+            Long count = stringRedisTemplate.opsForValue().increment(key);
+            if (count != null && count == 1L) {
+                stringRedisTemplate.expire(key, 3600, java.util.concurrent.TimeUnit.SECONDS);
+            }
+            return count == null || count <= REGISTER_LIMIT_PER_HOUR;
+        } catch (Exception e) {
+            log.warn("[SEC-09] Redis 注册限流不可用，降级本地计数 ip={} reason={}", ip, e.getMessage());
+            long now = System.currentTimeMillis();
+            long[] window = registerLocalWindow.compute(ip == null ? "unknown" : ip, (k, v) -> {
+                if (v == null || now - v[0] >= 3600_000L) {
+                    return new long[]{now, 1L};
+                }
+                v[1]++;
+                return v;
+            });
+            return window[1] <= REGISTER_LIMIT_PER_HOUR;
+        }
     }
 
     /**

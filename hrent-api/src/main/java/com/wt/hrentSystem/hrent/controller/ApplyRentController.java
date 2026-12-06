@@ -10,7 +10,9 @@ import com.wt.hrentSystem.common.util.UserUtils;
 import com.wt.hrentSystem.hrent.entity.ApplyRent;
 import com.wt.hrentSystem.hrent.entity.ApplyView;
 import com.wt.hrentSystem.hrent.entity.HouseRenting;
+import com.wt.hrentSystem.hrent.entity.HouseResource;
 import com.wt.hrentSystem.hrent.service.ApplyRentService;
+import com.wt.hrentSystem.hrent.service.HouseResourceService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -29,6 +31,9 @@ import java.util.List;
 public class ApplyRentController{
     @Resource
     private ApplyRentService applyRentService;
+
+    @Resource
+    private HouseResourceService houseResourceService;
 
     @Autowired
     private UserUtils userUtils;
@@ -211,10 +216,39 @@ public class ApplyRentController{
 
     /**
      * 根据房源Id和用户id查询是否有租房申请
+     * [SEC-10] 归属校验：非管理员只能看到本人申请或本人房源的申请
      */
     @RequestMapping(value = "getByEntity", method = {RequestMethod.GET, RequestMethod.POST})
-    public ResponseResult getByEntity(@RequestBody ApplyRent applyRent){
-        return new ResponseResult(ResponseCodeCanstants.SUCCESS,applyRentService.getByEntity(applyRent),"成功");
+    public ResponseResult getByEntity(@RequestBody ApplyRent applyRent, HttpServletRequest request){
+        User current = userUtils.getUser(request);
+        applyRent.setCurrentUser(current);
+        ApplyRent found = applyRentService.getByEntity(applyRent);
+        if (found == null) {
+            return new ResponseResult(ResponseCodeCanstants.SUCCESS, null, "成功");
+        }
+        if (!canSeeApply(found, current)) {
+            return new ResponseResult("403", null, "无权查看该申请");
+        }
+        return new ResponseResult(ResponseCodeCanstants.SUCCESS, found, "成功");
+    }
+
+    /** [SEC-10] 管理员 / 申请人本人 / 房源房东（house.create_by）可见 */
+    private boolean canSeeApply(ApplyRent apply, User current) {
+        if (current == null || current.getId() == null || current.getId().isEmpty()) {
+            return false;
+        }
+        if (current.getRole() != null && current.getRole() == 2) {
+            return true;
+        }
+        if (current.getId().equals(apply.getApplyUserId())) {
+            return true;
+        }
+        if (apply.getHouseId() == null || apply.getHouseId().isEmpty()) {
+            return false;
+        }
+        HouseResource house = houseResourceService.get(apply.getHouseId());
+        return house != null && house.getCreateBy() != null
+                && current.getId().equals(house.getCreateBy().getId());
     }
 
 }
