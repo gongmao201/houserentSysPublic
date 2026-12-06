@@ -3,6 +3,7 @@ package com.wt.hrentSystem.common.service;
 
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUtil;
+import com.wt.hrentSystem.api.dao.StatsMapper;
 import com.wt.hrentSystem.common.config.ResponseCodeCanstants;
 import com.wt.hrentSystem.common.dao.UserDao;
 import com.wt.hrentSystem.common.entity.Page;
@@ -31,6 +32,7 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -56,6 +58,9 @@ public class UserService extends BaseService<UserDao, User>{
 
     @Autowired
     private ApplyRentDao applyRentDao;
+
+    @Resource
+    private StatsMapper statsMapper;
 
 
     /**
@@ -207,102 +212,112 @@ public class UserService extends BaseService<UserDao, User>{
         super.save(user);
     }
 
+    /**
+     * [PERF-03] 首页统计：原来 12 区县 + 6 价格档 + 6 面积档 + 12 个月共 36 条 COUNT，
+     * 改为 3 条房源 GROUP BY + 1 条月度 GROUP BY，共 4 条 SQL。
+     * 输出 JSON 的字段名、层级、顺序与旧实现保持一致，旧实现只把非 0 档位放进列表。
+     */
     public ResponseResult getDataCount(User user) {
+        String createBy = (user != null && user.getRole() != null && user.getRole() == 1)
+                ? user.getId() : null;
+
         //地址数据
         String[] addList = new String[]{"武侯区","高新区","锦江区","金牛区","成华区","龙泉驿区","新都区","郫都区","温江区","双流区","青白江区","天府新区"};
+        Map<String, Integer> countyCount = toCountMap(statsMapper.countHouseByCounty(createBy));
         List addResultList = new ArrayList();
-        HouseResource houseResource = new HouseResource();
-        houseResource.setCurrentUser(user);
         for (String s : addList) {
-            houseResource.setCounty(s);
-            Map tempMap = new HashMap();
-            Integer scaleCount = houseResourceService.findScaleCount(houseResource);
-            if(scaleCount !=0){
-                tempMap.put("value",scaleCount);
-                tempMap.put("name",s);
+            Integer scaleCount = countyCount.get(s);
+            if (scaleCount != null && scaleCount != 0) {
+                Map tempMap = new HashMap();
+                tempMap.put("value", scaleCount);
+                tempMap.put("name", s);
                 addResultList.add(tempMap);
             }
         }
+
         //价格占比数据
-        houseResource.setCounty(null);
         Integer[] minPrice = new Integer[]{0,1001,2001,3001,4001,5001};
         Integer[] maxPrice = new Integer[]{1000,2000,3000,4000,5000,10000};
+        Map<String, Integer> priceCount = toCountMap(statsMapper.countHouseByPrice(createBy));
         List priceResultList = new ArrayList();
-
         for (int i = 0;i<minPrice.length;i++){
-            houseResource.setMinMoney(minPrice[i]);
-            houseResource.setMaxMoney(maxPrice[i]);
-            Map priceMap = new HashMap();
-            Integer scaleCount = houseResourceService.findScaleCount(houseResource);
-            if(scaleCount!=0){
-                priceMap.put("value",scaleCount);
-                priceMap.put("name",minPrice[i]+"-"+maxPrice[i]);
+            String name = minPrice[i] + "-" + maxPrice[i];
+            Integer scaleCount = priceCount.get(name);
+            if (scaleCount != null && scaleCount != 0) {
+                Map priceMap = new HashMap();
+                priceMap.put("value", scaleCount);
+                priceMap.put("name", name);
                 priceResultList.add(priceMap);
             }
         }
+
         //面积占比数据
-        houseResource.setMinMoney(null);
-        houseResource.setMaxMoney(null);
         Integer[] minArea = new Integer[]{0,31,51,71,91,101};
         Integer[] maxArea = new Integer[]{30,50,70,90,100,150};
+        Map<String, Integer> areaCount = toCountMap(statsMapper.countHouseByArea(createBy));
         List areaResultList = new ArrayList();
         for (int i = 0;i<minArea.length;i++){
-            houseResource.setMinArea(minArea[i]);
-            houseResource.setMaxArea(maxArea[i]);
-            Map areaMap = new HashMap();
-
-            Integer scaleCount = houseResourceService.findScaleCount(houseResource);
-            if(scaleCount!=0){
-                areaMap.put("value",scaleCount);
-                areaMap.put("name",minArea[i]+"-"+maxArea[i]);
+            String name = minArea[i] + "-" + maxArea[i];
+            Integer scaleCount = areaCount.get(name);
+            if (scaleCount != null && scaleCount != 0) {
+                Map areaMap = new HashMap();
+                areaMap.put("value", scaleCount);
+                areaMap.put("name", name);
                 areaResultList.add(areaMap);
             }
         }
-        //过去一年交易量
-        // 获取当前日期
+
+        //过去一年交易量：月份列表的生成逻辑与原实现完全一致（ oldest -> current ）
         Calendar calendar = Calendar.getInstance();
-        calendar.set(Calendar.DAY_OF_MONTH, 1); // 设置日期为1号
-        // 获取当前年份和月份
-        int currentYear = calendar.get(Calendar.YEAR);
-        int currentMonth = calendar.get(Calendar.MONTH) + 1;
+        calendar.set(Calendar.DAY_OF_MONTH, 1);
         List<String> list = new ArrayList<>();
         Calendar cal = Calendar.getInstance();
         int month = cal.get(Calendar.MONTH) + 1;
         int year = cal.get(Calendar.YEAR);
-
         for (int i = 12; i > 0; i--) {
             if (month < 1) {
                 year -= 1;
                 month = 12;
             }
-            String m = "";
-            if (month < 10) {
-                m = "0" + month;
-            } else {
-                m = month + "";
-            }
-            list.add(year+"-"+m);
+            String m = month < 10 ? "0" + month : String.valueOf(month);
+            list.add(year + "-" + m);
             month--;
         }
         Collections.reverse(list);
-        List<String> list1 = new ArrayList<>();
-        List<Integer> list2 = new ArrayList<>();
-        list.stream().forEach(month2 ->{
-            DateTime startTime = DateUtil.parse(month2 + "-01" + " 00:00:00");
-            DateTime dateTime = DateUtil.endOfMonth(startTime);
-            String format = DateUtil.format(dateTime, "yyyy-MM-dd");
-            DateTime endTime = DateUtil.parse(format + " 23:59:59");
-            int i = applyRentDao.countApply(startTime, endTime);
-            list1.add(month2);
-            list2.add(i);
-        });
 
-        Map resultMap = new HashMap();
+        List<String> list1 = new ArrayList<>(list);
+        List<Integer> list2 = new ArrayList<>();
+        DateTime from = DateUtil.parse(list.get(0) + "-01 00:00:00");
+        DateTime lastMonth = DateUtil.parse(list.get(list.size() - 1) + "-01 00:00:00");
+        DateTime to = DateUtil.endOfMonth(lastMonth);
+        Map<String, Integer> monthCount = toCountMap(statsMapper.countApplyRentByMonth(from, to));
+        for (String monthKey : list) {
+            Integer count = monthCount.get(monthKey);
+            list2.add(count == null ? 0 : count);
+        }
+
+        Map resultMap = new LinkedHashMap();
         resultMap.put("addResultList",addResultList);
         resultMap.put("priceResultList",priceResultList);
         resultMap.put("areaResultList",areaResultList);
         resultMap.put("houseRentMonthList",list1);
         resultMap.put("houseRentMonthCountList",list2);
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,resultMap,"成功");
+    }
+
+    /** GROUP BY 结果是 name/total 两列，统一转成 name -> int，兼容 MySQL 返回 Long/BigInteger */
+    private Map<String, Integer> toCountMap(List<Map<String, Object>> rows) {
+        Map<String, Integer> map = new HashMap<>();
+        if (rows == null) {
+            return map;
+        }
+        for (Map<String, Object> row : rows) {
+            Object name = row.get("name");
+            Object total = row.get("total");
+            if (name != null && total instanceof Number) {
+                map.put(String.valueOf(name), ((Number) total).intValue());
+            }
+        }
+        return map;
     }
 }
