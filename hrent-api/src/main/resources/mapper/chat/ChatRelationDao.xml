@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wt.hrentSystem.chat.dao.ChatRelationDao">
+
+    <!-- 一次查询数三张关系表：在租 / 租房申请 / 看房申请，仅取计数不水化实体 -->
+    <select id="countHouseRelations" resultType="int">
+        select
+            (select count(1) from hrent_house_renting
+              where del_flag = 0 and tenant_id = #{userId} and house_id = #{houseId})
+          + (select count(1) from hrent_apply_rent
+              where del_flag = 0 and apply_user_id = #{userId} and house_id = #{houseId})
+          + (select count(1) from hrent_apply_view
+              where del_flag = 0 and apply_user_id = #{userId} and house_id = #{houseId})
+    </select>
+
+</mapper>
