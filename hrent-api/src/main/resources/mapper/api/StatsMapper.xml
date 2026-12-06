@@ -158,4 +158,71 @@
           AND m.state = 0
     </select>
 
+    <!-- ==================== [PERF-03] getDataCount 聚合 ==================== -->
+
+    <!-- 区县：原实现按 12 个区县各 COUNT 一次，这里一次 GROUP BY 取回 -->
+    <select id="countHouseByCounty" resultType="map">
+        SELECT a.county AS name, COUNT(1) AS total
+        FROM hrent_house_resource a
+        WHERE a.del_flag = 0
+        <if test="createBy != null and createBy != ''">
+            AND a.create_by = #{createBy}
+        </if>
+          AND a.county IN ('武侯区','高新区','锦江区','金牛区','成华区','龙泉驿区',
+                           '新都区','郫都区','温江区','双流区','青白江区','天府新区')
+        GROUP BY a.county
+    </select>
+
+    <!-- 价格档：CASE 边界与原 minPrice/maxPrice 的 BETWEEN 一一对应 -->
+    <select id="countHouseByPrice" resultType="map">
+        SELECT CASE
+                   WHEN a.money BETWEEN 0 AND 1000 THEN '0-1000'
+                   WHEN a.money BETWEEN 1001 AND 2000 THEN '1001-2000'
+                   WHEN a.money BETWEEN 2001 AND 3000 THEN '2001-3000'
+                   WHEN a.money BETWEEN 3001 AND 4000 THEN '3001-4000'
+                   WHEN a.money BETWEEN 4001 AND 5000 THEN '4001-5000'
+                   WHEN a.money BETWEEN 5001 AND 10000 THEN '5001-10000'
+                   ELSE NULL
+               END AS name,
+               COUNT(1) AS total
+        FROM hrent_house_resource a
+        WHERE a.del_flag = 0
+        <if test="createBy != null and createBy != ''">
+            AND a.create_by = #{createBy}
+        </if>
+        GROUP BY name
+        HAVING name IS NOT NULL
+    </select>
+
+    <!-- 面积档：CASE 边界与原 minArea/maxArea 的 BETWEEN 一一对应 -->
+    <select id="countHouseByArea" resultType="map">
+        SELECT CASE
+                   WHEN a.area BETWEEN 0 AND 30 THEN '0-30'
+                   WHEN a.area BETWEEN 31 AND 50 THEN '31-50'
+                   WHEN a.area BETWEEN 51 AND 70 THEN '51-70'
+                   WHEN a.area BETWEEN 71 AND 90 THEN '71-90'
+                   WHEN a.area BETWEEN 91 AND 100 THEN '91-100'
+                   WHEN a.area BETWEEN 101 AND 150 THEN '101-150'
+                   ELSE NULL
+               END AS name,
+               COUNT(1) AS total
+        FROM hrent_house_resource a
+        WHERE a.del_flag = 0
+        <if test="createBy != null and createBy != ''">
+            AND a.create_by = #{createBy}
+        </if>
+        GROUP BY name
+        HAVING name IS NOT NULL
+    </select>
+
+    <!-- 月度成交：与原 countApply(startTime,endTime) 同表同条件，一次取回 12 个月 -->
+    <select id="countApplyRentByMonth" resultType="map">
+        SELECT DATE_FORMAT(a.create_time, '%Y-%m') AS name, COUNT(1) AS total
+        FROM hrent_apply_rent a
+        WHERE a.create_time &gt;= #{from}
+          AND a.create_time &lt;= #{to}
+        GROUP BY name
+        ORDER BY name
+    </select>
+
 </mapper>

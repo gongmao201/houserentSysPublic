@@ -102,10 +102,13 @@ public class WeChatController {
         return new ResponseResult(ResponseCodeCanstants.SUCCESS, page1, "成功");
     }
 
-    // 根据 id 查询房源
+    // 根据 id 查询房源（[SEC-11] 小程序公开入口：只返回已上架且未软删的房源）
     @RequestMapping("getHouseById")
     public ResponseResult getHouseById(@RequestBody HouseResource houseResource) {
-        HouseResource houseResource1 = houseResourceService.get(houseResource.getId());
+        HouseResource houseResource1 = houseResourceService.getPublic(houseResource.getId());
+        if (houseResource1 == null) {
+            return new ResponseResult(ResponseCodeCanstants.SUCCESS, null, "房源不存在或已下架");
+        }
         return new ResponseResult(ResponseCodeCanstants.SUCCESS, houseResource1, "查询成功");
     }
 

@@ -68,4 +68,19 @@ public interface StatsMapper {
 
     /**待处理计数：未读消息 */
     int countUnreadMessage(@Param("userId") String userId);
+
+    /* ==================== [PERF-03] getDataCount 聚合 ==================== */
+
+    /** 房源按区县聚合；createBy 非空时只统计该房东（role=1） */
+    List<Map<String, Object>> countHouseByCounty(@Param("createBy") String createBy);
+
+    /** 房源按价格档聚合；桶边界与原 6 条 COUNT 完全一致 */
+    List<Map<String, Object>> countHouseByPrice(@Param("createBy") String createBy);
+
+    /** 房源按面积档聚合；桶边界与原 6 条 COUNT 完全一致 */
+    List<Map<String, Object>> countHouseByArea(@Param("createBy") String createBy);
+
+    /** 成交（租房申请）按自然月聚合；口径与原 countApply 一致（不筛 del_flag） */
+    List<Map<String, Object>> countApplyRentByMonth(@Param("from") Date from,
+                                                    @Param("to") Date to);
 }

@@ -6,7 +6,8 @@ import java.util.Date;
 
 /**
  * [CMP-02] 图片内容安全审核记录（对应 pic_audit 表）。
- * 状态机：PENDING（待提交/待回调）-> PASS | REVIEW | REJECT；ERROR 仅表示提交失败且超过重试上限。
+ * 状态机：PENDING（待提交/待回调）-> PASS | REVIEW | REJECT；FAILED 表示回调处理失败待重试；
+ * ERROR 仅表示提交失败且超过重试上限。
  */
 @Data
 public class PicAudit {
@@ -15,6 +16,7 @@ public class PicAudit {
     public static final String STATUS_PASS = "PASS";
     public static final String STATUS_REVIEW = "REVIEW";
     public static final String STATUS_REJECT = "REJECT";
+    public static final String STATUS_FAILED = "FAILED";
     public static final String STATUS_ERROR = "ERROR";
 
     private String id;
@@ -42,7 +44,15 @@ public class PicAudit {
     /** mediaCheckAsync 返回的任务 id，回调按它反查 */
     private String traceId;
 
+    /** 最近一次成功处理的回调事件 id（幂等） */
+    private String eventId;
+
     private Integer retryCount;
+
+    /** 回调处理失败次数 */
+    private Integer failCount;
+
+    private String lastError;
 
     private Date createDate;
 

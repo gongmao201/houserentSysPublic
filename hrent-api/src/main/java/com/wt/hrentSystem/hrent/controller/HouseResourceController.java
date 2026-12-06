@@ -39,7 +39,11 @@ public class HouseResourceController {
      */
     @RequestMapping(value = "get", method = {RequestMethod.GET, RequestMethod.POST})
     public ResponseResult<HouseResource> get(String id){
-        HouseResource houseResource = houseResourceService.get(id);
+        // [SEC-11] 公开入口只返回已上架且未软删的房源，未上架/软删按空结果处理
+        HouseResource houseResource = houseResourceService.getPublic(id);
+        if (houseResource == null) {
+            return new ResponseResult(ResponseCodeCanstants.SUCCESS, null, "房源不存在或已下架");
+        }
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,houseResource,"成功");
     }
 

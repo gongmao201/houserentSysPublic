@@ -57,6 +57,22 @@ public class HouseResourceService extends BaseService<HouseResourceDao, HouseRes
     }
 
     /**
+     * [SEC-11] 公开详情：只查已上架且未软删的房源。
+     * 内部/管理端流程继续使用 {@link #get(String)}，避免把未上架房源一并挡掉。
+     */
+    public HouseResource getPublic(String id) {
+        if (StringUtils.isBlank(id)) {
+            return null;
+        }
+        HouseResource houseResource = dao.getPublic(id);
+        if (houseResource == null) {
+            return null;
+        }
+        fillPicsAndTags(Collections.singletonList(houseResource));
+        return houseResource;
+    }
+
+    /**
      * 查询多条数据
      * @param houseResource
      * @return

@@ -1,6 +1,8 @@
 package com.wt.hrentSystem.api.dao;
 
 import com.wt.hrentSystem.api.v2.PicAudit;
+import com.wt.hrentSystem.api.v2.PicAuditEvent;
+import com.wt.hrentSystem.api.v2.PicAuditLog;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -24,12 +26,47 @@ public interface PicAuditDao {
     /** 提交成功：只更新仍为 PENDING 且尚未拿到 traceId 的记录，避免回调先到被覆盖 */
     int updateSubmit(@Param("fileName") String fileName, @Param("traceId") String traceId);
 
-    /** 回调更新：按 traceId 落最终状态 */
-    int updateResultByTraceId(@Param("traceId") String traceId,
-                              @Param("status") String status,
+    PicAudit findByTraceId(@Param("traceId") String traceId);
+
+    /** 单向状态机：只允许 fromStatuses 中的状态迁移到 toStatus，重复/回退影响行数为 0 */
+    int updateResultIfAllowed(@Param("traceId") String traceId,
+                              @Param("fromStatuses") List<String> fromStatuses,
+                              @Param("toStatus") String toStatus,
                               @Param("suggest") String suggest,
                               @Param("label") Integer label,
-                              @Param("errcode") Integer errcode);
+                              @Param("errcode") Integer errcode,
+                              @Param("eventId") String eventId);
+
+    /** 回调处理失败：状态置 FAILED，fail_count+1，保留错误原因 */
+    int markCallbackFailed(@Param("traceId") String traceId,
+                           @Param("error") String error);
+
+    /* ==================== 回调事件（幂等/重试） ==================== */
+
+    void insertEvent(PicAuditEvent event);
+
+    PicAuditEvent findEventByEventId(@Param("eventId") String eventId);
+
+    int markEventApplied(@Param("eventId") String eventId,
+                         @Param("toStatus") String toStatus,
+                         @Param("fileName") String fileName);
+
+    int markEventFailed(@Param("eventId") String eventId,
+                        @Param("error") String error,
+                        @Param("retryCount") int retryCount);
+
+    int markEventIgnored(@Param("eventId") String eventId,
+                         @Param("error") String error);
+
+    List<PicAuditEvent> findRetryEvents(@Param("limit") int limit,
+                                        @Param("maxRetry") int maxRetry);
+
+    /* ==================== 审计日志 ==================== */
+
+    void insertLog(PicAuditLog log);
+
+    List<PicAuditLog> findLogsByTraceId(@Param("traceId") String traceId,
+                                        @Param("limit") int limit);
 
     /** 提交失败：累加重试次数并记录错误码 */
     int markRetry(@Param("fileName") String fileName,

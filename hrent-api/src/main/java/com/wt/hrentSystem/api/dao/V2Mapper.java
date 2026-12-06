@@ -29,7 +29,14 @@ public interface V2Mapper {
 
     List<Map<String, Object>> findMyLeases(@Param("userId") String userId,
                                           @Param("statusCode") Integer statusCode,
-                                          @Param("isAdmin") boolean isAdmin);
+                                          @Param("isAdmin") boolean isAdmin,
+                                          @Param("offset") int offset,
+                                          @Param("limit") int limit);
+
+    /** [PERF-04] 与 findMyLeases 同条件的总数，供真分页使用 */
+    int countMyLeases(@Param("userId") String userId,
+                      @Param("statusCode") Integer statusCode,
+                      @Param("isAdmin") boolean isAdmin);
 
     int terminateLease(@Param("id") String id,
                        @Param("actualEndDate") String actualEndDate,

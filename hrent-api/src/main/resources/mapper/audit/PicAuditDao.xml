@@ -13,15 +13,53 @@
         <result property="label" column="label" jdbcType="INTEGER"/>
         <result property="errcode" column="errcode" jdbcType="INTEGER"/>
         <result property="traceId" column="trace_id" jdbcType="VARCHAR"/>
+        <result property="eventId" column="event_id" jdbcType="VARCHAR"/>
         <result property="retryCount" column="retry_count" jdbcType="INTEGER"/>
+        <result property="failCount" column="fail_count" jdbcType="INTEGER"/>
+        <result property="lastError" column="last_error" jdbcType="VARCHAR"/>
         <result property="createDate" column="create_time" jdbcType="TIMESTAMP"/>
         <result property="updateDate" column="update_time" jdbcType="TIMESTAMP"/>
         <result property="delFlag" column="del_flag" jdbcType="INTEGER"/>
     </resultMap>
 
+    <resultMap id="PicAuditEventMap" type="com.wt.hrentSystem.api.v2.PicAuditEvent">
+        <result property="id" column="id" jdbcType="VARCHAR"/>
+        <result property="eventId" column="event_id" jdbcType="VARCHAR"/>
+        <result property="traceId" column="trace_id" jdbcType="VARCHAR"/>
+        <result property="fileName" column="file_name" jdbcType="VARCHAR"/>
+        <result property="toStatus" column="to_status" jdbcType="VARCHAR"/>
+        <result property="suggest" column="suggest" jdbcType="VARCHAR"/>
+        <result property="label" column="label" jdbcType="INTEGER"/>
+        <result property="errcode" column="errcode" jdbcType="INTEGER"/>
+        <result property="payload" column="payload" jdbcType="VARCHAR"/>
+        <result property="source" column="source" jdbcType="VARCHAR"/>
+        <result property="state" column="state" jdbcType="VARCHAR"/>
+        <result property="retryCount" column="retry_count" jdbcType="INTEGER"/>
+        <result property="lastError" column="last_error" jdbcType="VARCHAR"/>
+        <result property="createDate" column="create_time" jdbcType="TIMESTAMP"/>
+        <result property="updateDate" column="update_time" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <resultMap id="PicAuditLogMap" type="com.wt.hrentSystem.api.v2.PicAuditLog">
+        <result property="id" column="id" jdbcType="VARCHAR"/>
+        <result property="eventId" column="event_id" jdbcType="VARCHAR"/>
+        <result property="traceId" column="trace_id" jdbcType="VARCHAR"/>
+        <result property="fileName" column="file_name" jdbcType="VARCHAR"/>
+        <result property="fromStatus" column="from_status" jdbcType="VARCHAR"/>
+        <result property="toStatus" column="to_status" jdbcType="VARCHAR"/>
+        <result property="action" column="action" jdbcType="VARCHAR"/>
+        <result property="detail" column="detail" jdbcType="VARCHAR"/>
+        <result property="createDate" column="create_time" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
     <sql id="picAuditCols">
         id, file_name, pic_url, scene, ref_id, status, suggest, label, errcode,
-        trace_id, retry_count, create_time, update_time, del_flag
+        trace_id, event_id, retry_count, fail_count, last_error, create_time, update_time, del_flag
+    </sql>
+
+    <sql id="picAuditEventCols">
+        id, event_id, trace_id, file_name, to_status, suggest, label, errcode, payload,
+        source, state, retry_count, last_error, create_time, update_time
     </sql>
 
     <insert id="insert">
@@ -35,6 +73,14 @@
         select <include refid="picAuditCols"></include>
         from pic_audit
         where file_name = #{fileName}
+          and del_flag = 0
+        limit 1
+    </select>
+
+    <select id="findByTraceId" resultMap="PicAuditMap">
+        select <include refid="picAuditCols"></include>
+        from pic_audit
+        where trace_id = #{traceId}
           and del_flag = 0
         limit 1
     </select>
@@ -58,15 +104,34 @@
           and (trace_id is null or trace_id = '')
     </update>
 
-    <update id="updateResultByTraceId">
+    <!-- 单向状态机：只允许 fromStatuses 中的当前状态迁移到 toStatus -->
+    <update id="updateResultIfAllowed">
         update pic_audit
-        set status = #{status},
+        set status = #{toStatus},
             suggest = #{suggest},
             label = #{label},
             errcode = #{errcode},
+            event_id = #{eventId},
+            fail_count = 0,
+            last_error = null,
             update_time = now()
         where trace_id = #{traceId}
           and del_flag = 0
+          and status in
+        <foreach collection="fromStatuses" item="fromStatus" open="(" close=")" separator=",">
+            #{fromStatus}
+        </foreach>
+    </update>
+
+    <update id="markCallbackFailed">
+        update pic_audit
+        set status = 'FAILED',
+            fail_count = fail_count + 1,
+            last_error = #{error},
+            update_time = now()
+        where trace_id = #{traceId}
+          and del_flag = 0
+          and status in ('PENDING', 'REVIEW', 'FAILED')
     </update>
 
     <update id="markRetry">
@@ -89,6 +154,75 @@
           and retry_count &lt; #{maxRetry}
           and create_time &lt;= date_sub(now(), interval 1 minute)
         order by create_time
+        limit #{limit}
+    </select>
+
+    <!-- ==================== 回调事件（幂等/重试） ==================== -->
+
+    <insert id="insertEvent">
+        insert into pic_audit_event(id, event_id, trace_id, file_name, to_status, suggest, label, errcode,
+                                    payload, source, state, retry_count, last_error, create_time, update_time)
+        values (#{id}, #{eventId}, #{traceId}, #{fileName}, #{toStatus}, #{suggest}, #{label}, #{errcode},
+                #{payload}, #{source}, #{state}, #{retryCount}, #{lastError}, #{createDate}, #{updateDate})
+    </insert>
+
+    <select id="findEventByEventId" resultMap="PicAuditEventMap">
+        select <include refid="picAuditEventCols"></include>
+        from pic_audit_event
+        where event_id = #{eventId}
+        limit 1
+    </select>
+
+    <update id="markEventApplied">
+        update pic_audit_event
+        set state = 'APPLIED',
+            to_status = #{toStatus},
+            file_name = #{fileName},
+            last_error = null,
+            update_time = now()
+        where event_id = #{eventId}
+    </update>
+
+    <update id="markEventFailed">
+        update pic_audit_event
+        set state = 'FAILED',
+            retry_count = #{retryCount},
+            last_error = #{error},
+            update_time = now()
+        where event_id = #{eventId}
+    </update>
+
+    <update id="markEventIgnored">
+        update pic_audit_event
+        set state = 'IGNORED',
+            last_error = #{error},
+            update_time = now()
+        where event_id = #{eventId}
+    </update>
+
+    <select id="findRetryEvents" resultMap="PicAuditEventMap">
+        select <include refid="picAuditEventCols"></include>
+        from pic_audit_event
+        where state = 'FAILED'
+          and retry_count &lt; #{maxRetry}
+        order by update_time
+        limit #{limit}
+    </select>
+
+    <!-- ==================== 审计日志 ==================== -->
+
+    <insert id="insertLog">
+        insert into pic_audit_log(id, event_id, trace_id, file_name, from_status, to_status,
+                                  action, detail, create_time)
+        values (#{id}, #{eventId}, #{traceId}, #{fileName}, #{fromStatus}, #{toStatus},
+                #{action}, #{detail}, #{createDate})
+    </insert>
+
+    <select id="findLogsByTraceId" resultMap="PicAuditLogMap">
+        select id, event_id, trace_id, file_name, from_status, to_status, action, detail, create_time
+        from pic_audit_log
+        where trace_id = #{traceId}
+        order by create_time desc
         limit #{limit}
     </select>
 
