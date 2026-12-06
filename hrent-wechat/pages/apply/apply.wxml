@@ -21,6 +21,8 @@
         <text>状态</text>
         <text class="status {{item._gray ? 'gray' : ''}}">{{item._status}}</text>
       </view>
+      <!-- [UI-08] 拒绝原因：灰字跟在状态后，历史数据为 null 不显示 -->
+      <view class="reject-reason" wx:if="{{item.rejectReason}}">拒绝原因：{{item.rejectReason}}</view>
       <view class="actions" wx:if="{{item.state == 0 && !isLandlord}}">
         <button size="mini" type="warn" data-id="{{item.id}}" bindtap="cancel">取消申请</button>
       </view>

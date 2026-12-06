@@ -507,15 +507,24 @@ export default {
         });
         return;
       }
-      this.$confirm("确定不通过这条申请吗？", "提示", {
+      // [UI-08] 驳回从 $confirm 改 $prompt：原因必填、≤100 字，字段名走跨线契约 rejectReason
+      this.$prompt("请填写拒绝原因，租客可见", "拒绝申请", {
         confirmButtonText: "确定",
         cancelButtonText: "取消",
-        type: "warning"
+        inputType: "textarea",
+        inputPlaceholder: "例如：该房源已租出",
+        inputValidator: val => {
+          const text = (val || "").trim();
+          if (!text) { return "请填写拒绝原因"; }
+          if (text.length > 100) { return "拒绝原因不能超过 100 字"; }
+          return true;
+        }
       })
-        .then(() => {
+        .then(value => {
+          const reason = (value.value || "").trim();
           // [P0-07] 驳回改走独立端点；[P1-09] 防重
           this.submitting = true;
-          return submitOnce(this, "reject", () => this.$network.rejectRentApply(this.handleApply.id))
+          return submitOnce(this, "reject", () => this.$network.rejectRentApply(this.handleApply.id, reason))
             .then(response => {
               this.submitting = false;
               return response;

@@ -6,7 +6,12 @@ Page({
   data: {
     list: [],
     loading: false,
-    picLocal: app.globalData.picLocal
+    picLocal: app.globalData.picLocal,
+    // [UI-08] 拒绝原因弹窗：必填、≤100 字、带计数器
+    rejectVisible: false,
+    rejectId: '',
+    rejectText: '',
+    rejectSubmitting: false
   },
 
   onShow() {
@@ -38,23 +43,67 @@ Page({
   handle(e) {
     const id = e.currentTarget.dataset.id
     const state = Number(e.currentTarget.dataset.state)
-    const action = state === 1 ? '通过' : '拒绝'
+    // [UI-08] 拒绝必须填原因，走自定义弹窗；通过保留原逻辑
+    if (state === 3) {
+      this.setData({ rejectVisible: true, rejectId: id, rejectText: '' })
+      return
+    }
     wx.showModal({
       title: '处理看房申请',
-      content: '确定' + action + '这条看房申请吗？',
+      content: '确定通过的这条看房申请吗？',
       success: res => {
         if (!res.confirm) return
         api.post(path.path.saveViewApply, { id, state }).then(res => {
           if (!(res.code === '200' || res.code === 200)) {
             throw new Error((res && res.message) || '操作失败')
           }
-          wx.showToast({ title: '已' + action, icon: 'success' })
+          wx.showToast({ title: '已通过', icon: 'success' })
           this.loadList()
         }).catch(err => {
           console.log(err)
           wx.showToast({ title: (err && err.message) || '操作失败', icon: 'none' })
         })
       }
+    })
+  },
+
+  rejectInput(e) {
+    this.setData({ rejectText: e.detail.value })
+  },
+
+  rejectCancel() {
+    this.setData({ rejectVisible: false, rejectId: '', rejectText: '' })
+  },
+
+  rejectConfirm() {
+    if (this.data.rejectSubmitting) return
+    const reason = (this.data.rejectText || '').trim()
+    if (!reason) {
+      wx.showToast({ title: '请填写拒绝原因', icon: 'none' })
+      return
+    }
+    if (reason.length > 100) {
+      wx.showToast({ title: '拒绝原因不能超过 100 字', icon: 'none' })
+      return
+    }
+    this.setData({ rejectSubmitting: true })
+    // [UI-08] 跨线契约：拒绝走现有 save 路径（state=3 已拒绝），带 rejectReason
+    api.post(path.path.saveViewApply, {
+      id: this.data.rejectId,
+      state: 3,
+      rejectReason: reason
+    }).then(res => {
+      this.setData({ rejectSubmitting: false })
+      if (!(res.code === '200' || res.code === 200)) {
+        throw new Error((res && res.message) || '操作失败')
+      }
+      this.rejectCancel()
+      wx.showToast({ title: '已拒绝', icon: 'success' })
+      this.loadList()
+    }).catch(err => {
+      this.setData({ rejectSubmitting: false })
+      console.log(err)
+      wx.showToast({ title: (err && err.message) || '操作失败', icon: 'none' })
     })
   },
 
