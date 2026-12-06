@@ -115,3 +115,47 @@
 - 业务关联用「申请人↔房源 create_by（房东）」口径；若运营把 house.create_by 用作运营账号而非房东，会误判——与 findPersonal* 的 role 过滤口径一致。
 - 频控按发送人计数；Redis 降级窗口为进程内，多实例部署时各实例独立计数（提示词允许本地降级）。
 - MessageDao 的 receiver_type 为 INTEGER 而实体是 String，沿用存量写法未改。
+
+---
+
+## M4 模拟支付验收（不重写支付）
+
+**问题**
+- 支付编排（订单→渠道→回调→入账→退款）第一轮已按 P0-06 修过（dev 门禁 + 默认密钥启动拒绝 +
+  eventId 幂等 + 金额服务端 + WECHAT 422），但**零测试覆盖**，且无答辩材料证明「模拟支付」边界。
+
+**改法（只补缺口，未重写支付编排）**
+- 通读 fund/**（PaymentService/MockPaymentProvider/WechatPaymentProvider/PaymentProperties/FundController）
+  与 FundManage.vue（只读）：确认页面已带「演示环境·未接真实商户号/CA」「模拟支付（走签名回调）」标注。
+- 新增 `fund/PaymentMockTest.java`（Mockito 单测，13 用例，覆盖验收 8 项）：
+  1) 非 dev 开 Mock → 启动 IllegalStateException + mockPay 422；
+  2) PAYMENT_MOCK_SECRET 默认值 → 启动失败 + 422；
+  3) 同 eventId 重复回调 → duplicated=true 只入账一次（含 DuplicateKeyException 竞态幂等）；
+  4) 回调金额≠订单金额 → 422，markPaid 不被调用；
+  5) 过期订单 → 422 + markExpired；
+  6) 非付款人 → 403；
+  7) 部分退款 422 / 全额退款 SUCCESS + applyRefund 金额一致；
+  8) WECHAT 未配置 → 422（createOrder 与 callback 双入口），验签未实现恒 false。
+  附加：MOCK 错签名 422、mockPay 全链路 happy path（mock=true、duplicated=false、押金入账）。
+- 新增 `docs/payment-demo.md`：3 分钟答辩脚本（含「先用默认密钥启动失败」演示点）、配置项、
+  模拟/真实边界、无牌照说明、真实接入清单、可执行 curl 脚本。
+
+**文件**
+- `hrent-api/src/test/java/com/wt/hrentSystem/fund/PaymentMockTest.java`（新增）
+- `docs/payment-demo.md`（新增）
+- fund/** 主源码零改动（勘察后确认设计已满足，按「不推翻重写」约束未动）
+
+**验证**
+| 命令/用例 | 结果 |
+|---|---|
+| `./mvnw test -Dtest=PaymentMockTest` | ✅ 13/13 |
+| 8 项验收逐一对应 | ✅ 用例 1-8 全覆盖（见上） |
+| FundManage.vue 模拟支付标注 | ✅ 已有（只读确认：「演示环境·未接真实商户号/CA」+ mock notice） |
+| 页面与文档明确「模拟支付，无真实资金」 | ✅ 页面已有 + payment-demo.md 开篇口径 |
+| 按文档从零可复现（起服务走 HTTP 脚本） | 未验证：本机无联调环境；curl 脚本已写入 payment-demo.md §7 |
+
+**风险**
+- 单测用 Mockito 模拟 FundRepository/DepositService，SQL 层（event_id 唯一键、order 状态机 UPDATE）
+  的真实约束需联调环境验证（V 阶段迁移已含唯一键，见 hrent_payment_callback.event_id）。
+- `mockPay` 的订单 expireAt 校验依赖 `LocalDateTime.parse` 固定格式（yyyy-MM-dd HH:mm:ss），
+  存量格式未变；若运维改时间格式会解析失败→500（存量行为，未改）。
