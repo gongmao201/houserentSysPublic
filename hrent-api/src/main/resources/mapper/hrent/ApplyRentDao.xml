@@ -171,12 +171,22 @@
         ) total
     </select>
 
-    <!--查询个人的租房申请记录-->
+    <!--查询个人的租房申请记录 [SEC-05] 按角色限定归属，防租客横向泄漏-->
     <select id="findPersonalViewApplyPage" resultMap="ApplyRentMap">
         select
         <include refid="applyRentCols"></include>
         from hrent_apply_rent a
         where a.del_flag = 0
+        <!--归属过滤：租客只看自己的申请，房东只看自己房源的申请-->
+        <if test="currentUser != null and currentUser.id != null and currentUser.id != ''">
+            <if test="currentUser.role == 0">
+                and a.apply_user_id = #{currentUser.id}
+            </if>
+            <if test="currentUser.role == 1">
+                and a.house_id in (select id from hrent_house_resource
+                                   where del_flag = 0 and create_by = #{currentUser.id})
+            </if>
+        </if>
         <!--如果查询的是未处理的数据-->
         <if test="isHandle==0">
             <!--如果当前用户是租户，那么就查询房东已通过，房东未通过等状态-->
@@ -197,6 +207,10 @@
             <if test="currentUser.role==1">
                 and a.state in ('1','2','5')
             </if>
+        </if>
+        <!-- [SEC-05] 服务端分页 -->
+        <if test="page != null">
+            limit #{page.start}, #{page.pageSize}
         </if>
     </select>
 

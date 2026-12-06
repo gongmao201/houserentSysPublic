@@ -120,3 +120,32 @@
 
 **风险**
 - M4 原文要求「更新时剥离 state」与 M9「ApplyView 走 save 拒绝路径（state=2）」冲突；按「申请人剥离 state、房东/管理员可改 state」化解，M9 在此基础上接 rejectReason。
+
+---
+
+## M5 SEC-05 租客横向泄漏
+
+**问题**
+- `ApplyRentDao.xml` / `ApplyViewDao.xml` 的 `findPersonalViewApplyPage` 只按 `isHandle`/`state` 过滤，无归属条件：租客 A 可拉全站申请。
+- 无 LIMIT，全量回传。
+
+**改法**
+- 租客（role=0）：`and apply_user_id = #{currentUser.id}`。
+- 房东（role=1）：`and house_id in (select id from hrent_house_resource where del_flag=0 and create_by=#{currentUser.id})`（列名核对为 `create_by`）。
+- 管理员（role=2）不加归属限制。
+- 末尾补 `limit #{page.start}, #{page.pageSize}`。
+- Controller 已 `setCurrentUser`，Service 未覆盖，确认链路完整。
+
+**文件**
+- `hrent-api/src/main/resources/mapper/hrent/ApplyRentDao.xml`
+- `hrent-api/src/main/resources/mapper/hrent/ApplyViewDao.xml`
+
+**验证**
+| 命令/用例 | 结果 |
+|---|---|
+| XML 解析 | ✅ 两文件 well-formed |
+| 归属条件 + limit grep | ✅ 已落地 |
+| 租客 A 调 findPersonal* 只返回自己（待联调） | 未验证 |
+
+**风险**
+- 状态过滤仍依赖 `currentUser.role`；currentUser 为空时状态分支在 MyBatis OGNL 可能报错（存量行为，归属条件已 null-safe）。
