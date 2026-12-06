@@ -3,7 +3,7 @@
 - 集成分支：`integration/round1`
 - 集成基线：`63c5cf6`（《三模型并行改造提示词包.md》指定的 main 审查基线）
 - 完成时间：2026-12-06 11:50（Asia/Shanghai）
-- 收尾状态（2026-12-06 12:40）：`main` 已重置到 `545a4fa`，旧 main 备份为 `backup/main-before-round1`；P0/P1 收尾改动在 `main` 工作树完成，后端测试 57/57，Windows 一键启动闭环通过。
+- 收尾状态（2026-12-06 12:45）：`main` 已重置到 `545a4fa`，旧 main 备份为 `backup/main-before-round1`；P0/P1 收尾改动提交 `6243753`，tag `round1-p0p1`；后端测试 57/57，Windows 一键启动闭环通过。
 - 结论：A/B/C 三条线全部合入；编译、启动、各线冒烟通过；`round1-a`、`round1-ab`、`round1-done` 三个 tag 已打。
 - 集成期间 Git 冲突 0；发现并最小修复 2 个跨线契约缺陷（只改 A 线 2 个文件，未改 B/C 业务代码）。
 
@@ -196,11 +196,12 @@ java -jar hrent-api/target/hrent-0.0.1-SNAPSHOT.jar
 - **P1（环境限制）**：本机无 Docker、Docker Compose、Nginx、微信开发者工具 CLI；只有静态 YAML/配置校验与小程序 `node --check`，没有 `docker compose config`、`nginx -t`、DevTools 编译/真机。
 - **P1（部署）**：`main` 未 push，远端仍是旧历史；推送需 owner 确认是否 force-push/替换远端 main。
 - **P2（记录）**：测试库 `house_rent_round1` 为克隆库；上传验证残留已清理。容器部署由 `upload-data` 卷承接上传目录。
+- **P2（平台差异）**：本轮自动 Redis / dist 自动构建只落在 Windows `start.cmd` + `scripts/hrent.ps1`；Linux `start.sh` 未同步，仍按原逻辑启动。
 
 ## 八、交付物
 
-- 分支：`main`（`545a4fa`，本轮收尾后另有提交）、`integration/round1`、`backup/main-before-round1`
-- Tag：`round1-a`（`a5b9027`）、`round1-ab`（`090cc23`）、`round1-done`（`545a4fa`）
+- 分支：`main`（Round1 基线 `545a4fa`，P0/P1 代码提交 `6243753`，本报告更新另提交）、`integration/round1`、`backup/main-before-round1`
+- Tag：`round1-a`（`a5b9027`）、`round1-ab`（`090cc23`）、`round1-done`（`545a4fa`）、`round1-p0p1`（`6243753`）
 - 报告：`docs/changes/integration-round1.md`
 - 启动日志：`logs/round1-a.log`、`logs/round1-ab.log`、`logs/round1-done.log`、`logs/round1-startup-all.log`
 - 冒烟日志：`logs/round1-a-smoke.log`、`logs/round1-ab-smoke-a-regression.log`、`logs/round1-c-smoke.log`、`logs/round1-done-smoke-a.log`

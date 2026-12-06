@@ -179,7 +179,7 @@ start.cmd                     # Windows
 
 ### 7.5 Round1 收尾实测（2026-12-06）
 
-`main` 已重置到 `integration/round1` 的 `545a4fa`（旧 main 备份为 `backup/main-before-round1`），并完成 P0/P1 收尾。
+`main` 已重置到 `integration/round1` 的 `545a4fa`（旧 main 备份为 `backup/main-before-round1`），并叠加 P0/P1 收尾提交 `6243753`。
 
 | 项 | 结果 |
 |---|---|
