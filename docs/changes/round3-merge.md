@@ -12,7 +12,7 @@
 | --- | --- |
 | `main` 基线 | `e5d0f13`，tag `round2-done` 存在 |
 | `git pull --ff-only` | 失败：本地 `main` 与 `origin/main`（`ecd61ed Initial commit`）分叉，不可快进；未强拉/未改写远端 |
-| `github` fetch | 连接被重置；本轮不依赖远端继续 |
+| `github` fetch | 首次连接被重置；推送前重试成功 |
 | A `feat/chat-mvp` | `cf3beed`，worktree `..\hrent-chat-mvp` |
 | B `feat/layout-mvp` | `e30781b`，worktree `..\hrent-layout-mvp` |
 | C `feat/preview3d-mvp` | `aba33a7`，worktree `..\hrent-preview3d` |
@@ -126,12 +126,13 @@
 - `release/round3` 集成收口提交：`6cd86ca`。
 - 合并方式：`git checkout main && git merge --no-ff release/round3`。
 - tag：`round3-done`。
-- **仅本地**：未 push 到 `origin`/`github`；远端 `origin/main` 与本地历史分叉，push 需单独授权并确定远端策略。
+- **已推送 GitHub**：`github/main` = `d82cc29`，`github` tag `round3-done` 已创建；本地 `main` 原 `d82cc29`。
+- `origin`（GitCode）未推送：其 `origin/main` 仍与本地历史分叉，需单独确定远端策略。
 
 ## 6. 风险与遗留
 
 1. **已有 B-only 库的 Flyway 顺序风险（P1）**：`house_rent_layout` 已先应用 V70，再启动合并包时 Flyway 报 `Detected resolved migration not applied to database: 60/61`。从 `round2-done` 的 V50 基线升级时按 V60→V61→V70 正常；若任何环境曾单独应用过 B 的 V70，必须先做基线修复/重建，不能直接升级，也不建议用 `outOfOrder=true` 掩盖。
-2. **远端未同步（P1）**：`origin/main` 为 `ecd61ed Initial commit`，与本地 `main` 分叉；`github` fetch 连接重置。当前 `main`/`round3-done` 仅本地，未推送。
+2. **GitCode 远端未同步（P1）**：`origin/main` 为 `ecd61ed Initial commit`，与本地 `main` 分叉；本轮只按授权推送 GitHub，`origin`（GitCode）未推送，需单独处理远端策略。
 3. **3D 上线前置未完成（P1）**：真实 `web-view` 需要 https + ICP 备案域名、微信业务域名校验；`host.js` 的 trial/release 为空，`features.preview3dEnabled=false`。本轮只验证 Chrome 本地 H5 与静态路径，未做真机 web-view。
 4. **部署运行时未验（P2）**：机器未安装 Nginx/Docker；nginx 只做配置审阅与路径匹配，未做 `nginx -t`/容器启动验证。
 5. **页面命名偏差（P2）**：任务书的 `pages/chat/list/list`、`pages/chat/detail/detail` 与实际 A 线 `pages/chat/list`、`pages/chat/room` 不一致；已按实际注册，独立详情页未实现。
