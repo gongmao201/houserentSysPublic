@@ -1,3 +1,6 @@
 {
-  "navigationBarTitleText": "处理看房申请"
+  "navigationBarTitleText": "处理看房申请",
+  "usingComponents": {
+    "empty-state": "../../../components/empty-state/index"
+  }
 }

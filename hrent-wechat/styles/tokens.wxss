@@ -5,11 +5,14 @@ page {
   --brand-primary-soft: rgba(11, 110, 248, 0.08);
   --brand-accent: #FF9500;
   --brand-accent-soft: rgba(255, 149, 0, 0.10);
+  /* [UI-D2] 暖橙价格色 + 64rpx 间距档（design/tokens.json 同步项见 docs/changes/ui-handoff.md） */
+  --brand-warm: #FF7A45;
+  --brand-warm-soft: rgba(255, 122, 69, 0.10);
   --color-success: #22C55E;
   --color-warning: #F59E0B;
   --color-danger: #EF4444;
   --color-info: #64748B;
-  --bg-page: #F5F7FA;
+  --bg-page: #F7F8FA;
   --bg-card: #FFFFFF;
   --text-primary: #1F2937;
   --text-secondary: #4B5563;
@@ -51,6 +54,7 @@ page {
   --app-space-4: 32rpx;
   --app-space-5: 40rpx;
   --app-space-6: 48rpx;
+  --app-space-7: 64rpx;
   --app-radius-card: 16rpx;
   --app-radius-btn: 12rpx;
   --app-radius-tag: 8rpx;

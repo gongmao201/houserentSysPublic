@@ -11,7 +11,7 @@
     <view class="card head">
       <view class="head-row">
         <text class="head-period">{{bill.period}} 账单</text>
-        <van-tag type="{{bill.tagType}}">{{bill.statusText}}</van-tag>
+        <van-tag type="{{bill.tagType}}"><van-icon wx:if="{{bill.statusIcon}}" name="{{bill.statusIcon}}" size="20rpx" class="tag-icon" />{{bill.statusText}}</van-tag>
       </view>
       <view class="head-amount"><text class="cur">¥</text>{{bill.amountYuan}}</view>
       <view class="head-line">应付日期 {{bill.payableDateText}}</view>

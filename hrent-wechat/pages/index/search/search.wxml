@@ -92,7 +92,7 @@
   </view>
 
   <view class="houseList">
-    <view wx:if="{{!houseList.length}}" class="list-empty">还没有房源，换个条件试试</view>
+    <empty-state wx:if="{{!houseList.length}}" image="house" title="还没有房源" desc="换个条件试试" action-text="清空筛选，看看全部房源" bind:action="clearInfo" />
     <view
       class="card"
       wx:for="{{houseList}}"

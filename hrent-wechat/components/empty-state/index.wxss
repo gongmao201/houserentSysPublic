@@ -1,0 +1,49 @@
+/* components/empty-state · [UI-D8]
+   插画为 480×360 内联 SVG（源文件 images/svg/empty-*.svg），
+   以 base64 data URI 放 background-image，规避小程序 <image src="*.svg"> 兼容问题 */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 80rpx 48rpx;
+}
+.empty-img {
+  width: 320rpx;
+  height: 240rpx;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+.empty-img-house {
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0ODAgMzYwIj48cGF0aCBkPSJNMjQwIDcwbDExMCA5MHYxMjBhMjAgMjAgMCAwMS0yMCAyMEgxNTBhMjAgMjAgMCAwMS0yMC0yMFYxNjB6IiBmaWxsPSIjRjNGNEY2IiBzdHJva2U9IiNGRjdBNDUiIHN0cm9rZS13aWR0aD0iMTAiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJNMTIwIDE3MGwxMjAtMTAwIDEyMCAxMDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0ZGN0E0NSIgc3Ryb2tlLXdpZHRoPSIxMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHJlY3QgeD0iMjEwIiB5PSIyMDAiIHdpZHRoPSI2MCIgaGVpZ2h0PSIxMDAiIHJ4PSIxMiIgZmlsbD0iI0ZGN0E0NSIgb3BhY2l0eT0iLjg1Ii8+PGNpcmNsZSBjeD0iMzgwIiBjeT0iOTAiIHI9IjE2IiBmaWxsPSIjRjNGNEY2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iODAiIHI9IjEwIiBmaWxsPSIjRjNGNEY2Ii8+PC9zdmc+Cg==");
+}
+.empty-img-collection {
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0ODAgMzYwIj48Y2lyY2xlIGN4PSIyNDAiIGN5PSIxODAiIHI9IjEyMCIgZmlsbD0iI0YzRjRGNiIvPjxwYXRoIGQ9Ik0yNDAgMTA1bDIzIDQ3IDUyIDgtMzcgMzcgOCA1Mi00Ni0yNS00NiAyNSA4LTUyLTM3LTM3IDUyLTh6IiBmaWxsPSJub25lIiBzdHJva2U9IiNGRjdBNDUiIHN0cm9rZS13aWR0aD0iMTIiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4K");
+}
+.empty-img-message {
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0ODAgMzYwIj48cmVjdCB4PSIxMjAiIHk9IjkwIiB3aWR0aD0iMjQwIiBoZWlnaHQ9IjE1MCIgcng9IjMwIiBmaWxsPSIjRjNGNEY2Ii8+PHBhdGggZD0iTTE4MCAyNDBsLTEwIDQ1IDU1LTMwIiBmaWxsPSIjRjNGNEY2Ii8+PGNpcmNsZSBjeD0iMTkwIiBjeT0iMTY1IiByPSIxMiIgZmlsbD0iI0ZGN0E0NSIvPjxjaXJjbGUgY3g9IjI0MCIgY3k9IjE2NSIgcj0iMTIiIGZpbGw9IiNGRjdBNDUiLz48Y2lyY2xlIGN4PSIyOTAiIGN5PSIxNjUiIHI9IjEyIiBmaWxsPSIjRkY3QTQ1Ii8+PC9zdmc+Cg==");
+}
+.empty-img-bill {
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0ODAgMzYwIj48cmVjdCB4PSIxNjAiIHk9IjcwIiB3aWR0aD0iMTYwIiBoZWlnaHQ9IjIyMCIgcng9IjIwIiBmaWxsPSIjRjNGNEY2Ii8+PHJlY3QgeD0iMTkwIiB5PSIxMTAiIHdpZHRoPSIxMDAiIGhlaWdodD0iMTIiIHJ4PSI2IiBmaWxsPSIjRkY3QTQ1IiBvcGFjaXR5PSIuNSIvPjxyZWN0IHg9IjE5MCIgeT0iMTQwIiB3aWR0aD0iNzAiIGhlaWdodD0iMTIiIHJ4PSI2IiBmaWxsPSIjRkY3QTQ1IiBvcGFjaXR5PSIuMzUiLz48cmVjdCB4PSIxOTAiIHk9IjE3MCIgd2lkdGg9IjkwIiBoZWlnaHQ9IjEyIiByeD0iNiIgZmlsbD0iI0ZGN0E0NSIgb3BhY2l0eT0iLjM1Ii8+PGNpcmNsZSBjeD0iMzIwIiBjeT0iMjQwIiByPSI0MCIgZmlsbD0iI0ZGN0E0NSIvPjxwYXRoIGQ9Ik0zMDIgMjQwbDEyIDEyIDI0LTI2IiBmaWxsPSJub25lIiBzdHJva2U9IiNGRkZGRkYiIHN0cm9rZS13aWR0aD0iOCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+Cg==");
+}
+.empty-title {
+  margin-top: 24rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.empty-desc {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  color: var(--text-muted);
+  text-align: center;
+  line-height: 1.6;
+}
+.empty-btn {
+  margin-top: 32rpx;
+  padding: 16rpx 48rpx;
+  border-radius: var(--app-radius-btn);
+  background: var(--brand-primary);
+  color: #FFFFFF;
+  font-size: 28rpx;
+}

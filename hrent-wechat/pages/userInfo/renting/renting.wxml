@@ -9,5 +9,5 @@
       </view>
     </view>
   </view>
-  <view class="empty" wx:if="{{!list.length}}">暂无正在租的房源</view>
+  <empty-state wx:if="{{!list.length}}" image="house" title="暂无正在租的房源" desc="租房申请通过并付押金后显示在这里" />
 </view>

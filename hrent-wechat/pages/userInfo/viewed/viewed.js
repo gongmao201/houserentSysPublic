@@ -13,6 +13,11 @@ Page({
     this.loadList()
   },
 
+  // [UI-D8] 空态「去逛逛」回首页
+  toIndex() {
+    wx.switchTab({ url: '/pages/index/index' })
+  },
+
   loadList() {
     if (this.data.loading) return
     this.setData({ loading: true })

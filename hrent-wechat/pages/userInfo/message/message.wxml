@@ -79,11 +79,7 @@
       </view>
     </view>
 
-    <view class="empty" wx:if="{{!list.length}}">
-      <van-icon name="chat-o" size="64rpx" color="#9CA3AF" />
-      <view class="empty-text">还没有消息</view>
-      <view class="empty-sub">{{isLandlord ? '房客提交申请后会推到这里' : '账单逾期、报修进度、退租确认都会推到这里'}}</view>
-    </view>
+    <empty-state wx:if="{{!list.length}}" image="message" title="还没有消息" desc="{{isLandlord ? '房客提交申请后会推到这里' : '账单逾期、报修进度、退租确认都会推到这里'}}" />
 
     <view class="foot-tip" wx:if="{{list.length}}">点开可展开全文，长按可删除</view>
   </block>

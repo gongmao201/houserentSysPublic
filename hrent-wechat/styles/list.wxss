@@ -117,11 +117,13 @@ page {
 .btn-primary[disabled] {
   opacity: .6;
 }
+/* [UI-D5] 房源行统一描边 + 16rpx 圆角，标题 28rpx/600、副文 24rpx #6B7280 */
 .house-row {
   display: flex;
   gap: 20rpx;
   background: var(--bg-card);
-  border-radius: 14rpx;
+  border: 1rpx solid #EEF0F3;
+  border-radius: var(--app-radius-card);
   padding: 20rpx;
   margin-bottom: 18rpx;
 }
@@ -137,12 +139,12 @@ page {
   min-width: 0;
 }
 .house-title {
-  font-size: 29rpx;
+  font-size: 28rpx;
   font-weight: 600;
   margin-bottom: 10rpx;
 }
 .house-sub {
-  color: var(--text-secondary);
+  color: #6B7280;
   font-size: 24rpx;
   margin-bottom: 8rpx;
 }

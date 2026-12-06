@@ -16,6 +16,7 @@
     "i-load-more": "../../../dist/load-more/index",
     "i-action-sheet": "../../../dist/action-sheet/index",
     "i-toast": "../../../dist/toast/index",
-    "van-icon": "@vant/weapp/icon/index"
+    "van-icon": "@vant/weapp/icon/index",
+    "empty-state": "../../../components/empty-state/index"
   }
 }

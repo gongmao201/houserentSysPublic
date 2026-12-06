@@ -9,5 +9,5 @@
       </view>
     </view>
   </view>
-  <view class="empty" wx:if="{{!list.length}}">还没有看过房源</view>
+  <empty-state wx:if="{{!list.length}}" image="house" title="还没有看过房源" desc="逛一逛，看过的房源会留在这里" action-text="去逛逛" bind:action="toIndex" />
 </view>

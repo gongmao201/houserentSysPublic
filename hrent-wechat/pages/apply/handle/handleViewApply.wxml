@@ -17,7 +17,7 @@
       <button size="mini" type="warn" data-id="{{item.id}}" data-state="3" bindtap="handle">拒绝</button>
     </view>
   </view>
-  <view class="empty" wx:if="{{!list.length}}">暂无待处理的看房申请</view>
+  <empty-state wx:if="{{!list.length}}" image="message" title="暂无待处理的看房申请" desc="有新的申请时会实时提醒你" />
 
   <!-- [UI-08] 拒绝原因弹窗：必填、≤100 字、带计数器 -->
   <view wx:if="{{rejectVisible}}">

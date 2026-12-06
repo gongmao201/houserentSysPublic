@@ -14,17 +14,54 @@ page {
   gap: 16rpx;
   padding: 16rpx 32rpx;
   background: var(--bg-card);
+  position: sticky;
+  top: 0;
+  z-index: 10;
 }
 
+/* [UI-D3] 搜索区 88→64rpx 折叠，250ms 过渡 */
 .searchbar {
   flex: 1;
-  height: 76rpx;
-  border-radius: 38rpx;
+  height: 88rpx;
+  border-radius: 44rpx;
   background: var(--bg-page);
   display: flex;
   align-items: center;
   gap: 8rpx;
   padding: 0 24rpx;
+  transition: height 250ms ease;
+}
+.topbar-collapsed .searchbar {
+  height: 64rpx;
+}
+
+.ai-capsule {
+  height: 88rpx;
+  padding: 0 20rpx;
+  border-radius: 44rpx;
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary);
+  font-size: 26rpx;
+  display: flex;
+  align-items: center;
+  transition: height 250ms ease;
+}
+.topbar-collapsed .ai-capsule {
+  height: 64rpx;
+}
+
+/* [UI-D3] Banner 690×240rpx */
+.banner {
+  width: 690rpx;
+  height: 240rpx;
+  margin: 16rpx auto 0;
+  border-radius: var(--app-radius-card);
+  overflow: hidden;
+}
+.banner-img {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .search-icon {
@@ -34,17 +71,6 @@ page {
 .search-placeholder {
   font-size: 26rpx;
   color: var(--text-muted);
-}
-
-.ai-capsule {
-  height: 76rpx;
-  padding: 0 20rpx;
-  border-radius: 38rpx;
-  background: var(--brand-primary-soft);
-  color: var(--brand-primary);
-  font-size: 26rpx;
-  display: flex;
-  align-items: center;
 }
 
 .tagbar {
@@ -72,7 +98,9 @@ page {
   padding: 8rpx 0;
 }
 
+/* [UI-D3] 左右结构：封面 264×198rpx + 信息列 */
 .house-card {
+  display: flex;
   margin: 24rpx 32rpx;
   border-radius: var(--app-radius-card);
   background: var(--bg-card);
@@ -81,24 +109,32 @@ page {
 }
 
 .cover {
-  width: 100%;
-  height: 360rpx;
+  width: 264rpx;
+  height: 198rpx;
+  flex-shrink: 0;
   display: block;
   background: var(--bg-page);
 }
 
 .cover-placeholder {
-  height: 360rpx;
+  width: 264rpx;
+  height: 198rpx;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--text-muted);
-  font-size: 26rpx;
+  font-size: 22rpx;
   background: var(--bg-page);
 }
 
 .card-body {
-  padding: 24rpx;
+  flex: 1;
+  min-width: 0;
+  padding: 20rpx 24rpx;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
 
 .title-row {
@@ -140,11 +176,12 @@ page {
   flex-wrap: wrap;
 }
 
+/* [UI-D2] 首页价格：40rpx/700 暖橙，/月 24rpx 灰 */
 .price {
   margin-top: 16rpx;
   font-size: 40rpx;
-  font-weight: 500;
-  color: var(--brand-primary);
+  font-weight: 700;
+  color: var(--brand-warm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -154,8 +191,8 @@ page {
 }
 
 .unit {
-  font-size: 26rpx;
-  color: var(--text-secondary);
+  font-size: 24rpx;
+  color: #6B7280;
   margin-left: 8rpx;
 }
 

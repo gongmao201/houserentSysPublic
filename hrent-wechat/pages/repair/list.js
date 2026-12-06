@@ -3,12 +3,13 @@ const api = require('../../config/api')
 const path = require('../../config/path')
 
 const STATUS = {
-  CREATED: { text: '待处理', type: 'warning' },
-  ACCEPTED: { text: '已接单', type: 'primary' },
-  ON_SITE: { text: '维修中', type: 'primary' },
-  COMPLETED: { text: '已完工', type: 'success' },
-  ACCEPTED_BY_TENANT: { text: '已完成', type: 'success' },
-  CANCELLED: { text: '已取消', type: 'default' }
+  // [UI-D6] 状态 tag 面性小图标，颜色跟随 tag 文字色
+  CREATED: { text: '待处理', type: 'warning', icon: 'clock-o' },
+  ACCEPTED: { text: '已接单', type: 'primary', icon: 'checked' },
+  ON_SITE: { text: '维修中', type: 'primary', icon: 'tools' },
+  COMPLETED: { text: '已完工', type: 'success', icon: 'chat-o' },
+  ACCEPTED_BY_TENANT: { text: '已完成', type: 'success', icon: 'checked' },
+  CANCELLED: { text: '已取消', type: 'default', icon: 'cross' }
 }
 
 const TYPE = {
@@ -63,6 +64,7 @@ Page({
     return Object.assign({}, r, {
       typeText: TYPE[r.type] || r.type || '其他',
       statusText: st.text,
+      statusIcon: st.icon,
       tagType: st.type,
       createText: dt(r.createTime),
       expectText: dt(r.expectTime),

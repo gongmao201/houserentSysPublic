@@ -12,7 +12,7 @@
 
   <view class="body">
     <van-skeleton wx:if="{{loading && bills.length === 0}}" row="4" title />
-    <van-empty wx:elif="{{!loading && !error && bills.length === 0}}" description="暂无账单" />
+    <empty-state wx:elif="{{!loading && !error && bills.length === 0}}" image="bill" title="暂无账单" desc="入住后房东生成的账单会出现在这里" />
     <view wx:elif="{{error}}" class="error-state">
       <text class="error-text">账单加载失败</text>
       <van-button size="mini" type="primary" bind:click="retry">重试</van-button>
@@ -37,7 +37,7 @@
           </view>
           <view class="bill-right">
             <view class="bill-amount">¥{{bill.amountYuan}}</view>
-            <van-tag type="{{bill.tagType}}">{{bill.statusText}}</van-tag>
+            <van-tag type="{{bill.tagType}}"><van-icon wx:if="{{bill.statusIcon}}" name="{{bill.statusIcon}}" size="20rpx" class="tag-icon" />{{bill.statusText}}</van-tag>
           </view>
           <van-icon name="arrow" class="bill-arrow" />
         </view>

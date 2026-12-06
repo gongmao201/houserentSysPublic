@@ -126,8 +126,5 @@
     </view>
   </block>
 
-  <view class="empty" wx:elif="{{searched}}">
-    <van-icon name="search" size="60rpx" color="#9CA3AF" />
-    <view class="empty-text">这组条件暂时没捞到房源，放宽预算或去掉偏好试试</view>
-  </view>
+  <empty-state wx:elif="{{searched}}" image="house" title="这组条件没捞到房源" desc="放宽预算或去掉偏好再试一次" />
 </view>

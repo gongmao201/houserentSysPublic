@@ -122,3 +122,6 @@ page {
   font-size: 26rpx;
   color: var(--text-muted);
 }
+
+/* [UI-D6] 状态 tag 小图标 */
+.tag-icon { margin-right: 6rpx; vertical-align: middle; }

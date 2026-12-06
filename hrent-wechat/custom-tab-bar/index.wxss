@@ -1,5 +1,5 @@
 /* custom-tab-bar/index.wxss · 自定义 tabBar
-   组件样式隔离，这里直接写字面色值，与 app.json tabBar 配置保持一致 */
+   [UI-D7] 去硬编码色值：page{} 规则与页面共享样式层，可直接引用 tokens.wxss 的 CSS 变量 */
 .tabbar {
   position: fixed;
   left: 0;
@@ -10,8 +10,8 @@
   align-items: center;
   height: 100rpx;
   padding-bottom: env(safe-area-inset-bottom);
-  background: #FFFFFF;
-  border-top: 1rpx solid #E5E7EB;
+  background: var(--bg-card);
+  border-top: 1rpx solid var(--border-base);
 }
 
 .tab {
@@ -32,9 +32,9 @@
   margin-top: 4rpx;
   font-size: 20rpx;
   line-height: 28rpx;
-  color: #9CA3AF;
+  color: var(--text-muted);
 }
 
 .tab-text.on {
-  color: #0B6EF8;
+  color: var(--brand-primary);
 }

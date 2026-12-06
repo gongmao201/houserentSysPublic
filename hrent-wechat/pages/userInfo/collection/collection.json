@@ -1,7 +1,8 @@
 {
   "usingComponents": {
     "van-icon": "@vant/weapp/icon/index",
-    "i-toast": "../../../dist/toast/index"
+    "i-toast": "../../../dist/toast/index",
+    "empty-state": "../../../components/empty-state/index"
   },
   "navigationBarTitleText": "我收藏的",
   "enablePullDownRefresh": true,

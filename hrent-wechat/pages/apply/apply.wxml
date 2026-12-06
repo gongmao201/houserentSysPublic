@@ -27,6 +27,6 @@
         <button size="mini" type="warn" data-id="{{item.id}}" bindtap="cancel">取消申请</button>
       </view>
     </view>
-    <view class="empty" wx:if="{{!list.length}}">暂无{{tab === 'view' ? '看房' : '租房'}}申请</view>
+    <empty-state wx:if="{{!list.length}}" image="message" title="暂无{{tab === 'view' ? '看房' : '租房'}}申请" desc="在房源详情页提交申请，会出现在这里" />
   </view>
 </view>

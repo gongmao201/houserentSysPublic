@@ -20,6 +20,7 @@ page {
 }
 
 /* 房源卡 */
+/* [UI-D5] 补统一卡片投影 */
 .card {
   display: flex;
   gap: var(--app-space-2);
@@ -27,6 +28,7 @@ page {
   margin-bottom: var(--app-space-3);
   background: var(--bg-card);
   border-radius: var(--app-radius-card);
+  box-shadow: var(--app-shadow-card);
 }
 
 .card-hover {

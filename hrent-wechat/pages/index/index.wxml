@@ -1,12 +1,19 @@
 <!--index.wxml · 首页样板页-->
 <view class="page">
-  <view class="topbar">
+  <view class="topbar {{collapsed ? 'topbar-collapsed' : ''}}">
     <view class="searchbar" bindtap="toSearch">
       <van-icon name="search" size="18px" class="search-icon" />
       <text class="search-placeholder">搜索小区、地铁、商圈</text>
     </view>
     <view class="ai-capsule" wx:if="{{isTenant}}" bindtap="toAI">AI 选房</view>
   </view>
+
+  <!-- [UI-D3] 运营 Banner：690×240rpx，无数据隐藏 -->
+  <swiper wx:if="{{banners.length}}" class="banner" indicator-dots autoplay circular interval="4000">
+    <swiper-item wx:for="{{banners}}" wx:key="*this">
+      <image class="banner-img" src="{{item}}" mode="aspectFill" />
+    </swiper-item>
+  </swiper>
 
   <scroll-view class="tagbar" scroll-x enable-flex>
     <view
@@ -20,7 +27,7 @@
 
   <view class="list">
     <van-skeleton wx:if="{{loading && houseList.length === 0}}" row="4" title />
-    <van-empty wx:elif="{{!loading && !error && houseList.length === 0}}" description="暂无房源" />
+    <empty-state wx:elif="{{!loading && !error && houseList.length === 0}}" image="house" title="暂无房源" desc="换个标签看看，或下拉刷新" action-text="AI 帮你挑" bind:action="toAI" />
     <view wx:elif="{{error}}" class="error-state">
       <text>房源加载失败</text>
       <van-button size="mini" type="primary" bind:click="retry">重试</van-button>
