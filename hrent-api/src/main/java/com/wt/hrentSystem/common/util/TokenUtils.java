@@ -153,6 +153,27 @@ public class TokenUtils {
         return payload != null && payload.get(CLAIM_VERSION) == null;
     }
 
+    /**
+     * [SEC-12] token 签发时间（epoch 秒），用于用户级吊销比对。
+     * 优先取 iat；老 token 无 iat 时按 exp - expire-days 估算（sign 的 exp = iat + expireMillis，可精确还原）。
+     * 无法解析返回 -1（调用方按「最早可能签发」处理，安全方向拒绝）。
+     */
+    public static long issuedAtSeconds(String token) {
+        Claims claims = parse(token);
+        if (claims == null) {
+            return -1L;
+        }
+        Date iat = claims.getIssuedAt();
+        if (iat != null) {
+            return iat.getTime() / 1000L;
+        }
+        Date exp = claims.getExpiration();
+        if (exp != null) {
+            return exp.getTime() / 1000L - expireDays * 24L * 60L * 60L;
+        }
+        return -1L;
+    }
+
     private static Claims parse(String token) {
         if (token == null || token.trim().isEmpty()) {
             return null;

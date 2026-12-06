@@ -31,6 +31,9 @@ public class SysCommonController {
     UserService userService;
     @Autowired
     UserUtils userUtils;
+    /** [SEC-09] 注册合并入口：委托 UserController.register，保证校验/限流只有一份 */
+    @Autowired
+    UserController userController;
 
     //获取当前项目的后端基本地址
     @RequestMapping(value = "getBaseUrl", method = {RequestMethod.GET, RequestMethod.POST})
@@ -73,11 +76,10 @@ public class SysCommonController {
         return new ResponseResult(ResponseCodeCanstants.FAILED,true,"登录名已存在");
     }
 
-    //注册用户
+    //注册用户 [SEC-09] 合并入口：统一委托 UserController.register（校验 + IP 限流 + 强制 role=1），不再直通 service
     @RequestMapping(value = "register", method = RequestMethod.POST)
-    public ResponseResult register(User user){
-        userService.register(user);
-        return new ResponseResult(ResponseCodeCanstants.SUCCESS,"注册成功");
+    public ResponseResult register(User user, HttpServletRequest request){
+        return userController.Register(user, request);
     }
 
     //获取echarts图标数据

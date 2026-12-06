@@ -157,14 +157,43 @@ public class ApplyViewController {
 
     /**
      * 根据实体类查询申请信息
+     * [SEC-10] 归属校验：非管理员只能看到本人申请或本人房源的申请
      */
     @RequestMapping(value = "getByEntity", method = {RequestMethod.GET, RequestMethod.POST})
-    public ResponseResult getByEntity(@RequestBody ApplyView applyView){
+    public ResponseResult getByEntity(@RequestBody ApplyView applyView, HttpServletRequest request){
         try {
-            return new ResponseResult(ResponseCodeCanstants.SUCCESS,applyViewService.getByEntity(applyView),"查询成功");
+            User current = userUtils.getUser(request);
+            applyView.setCurrentUser(current);
+            ApplyView found = applyViewService.getByEntity(applyView);
+            if (found == null) {
+                return new ResponseResult(ResponseCodeCanstants.SUCCESS, null, "查询成功");
+            }
+            if (!canSeeApply(found, current)) {
+                return new ResponseResult("403", null, "无权查看该申请");
+            }
+            return new ResponseResult(ResponseCodeCanstants.SUCCESS, found, "查询成功");
         }catch (Exception e){
             log.error("[P3-02] 操作异常", e);
         }
         return new ResponseResult(ResponseCodeCanstants.FAILED,"查询失败");
+    }
+
+    /** [SEC-10] 管理员 / 申请人本人 / 房源房东（house.create_by）可见 */
+    private boolean canSeeApply(ApplyView apply, User current) {
+        if (current == null || current.getId() == null || current.getId().isEmpty()) {
+            return false;
+        }
+        if (current.getRole() != null && current.getRole() == 2) {
+            return true;
+        }
+        if (current.getId().equals(apply.getApplyUserId())) {
+            return true;
+        }
+        if (apply.getHouseId() == null || apply.getHouseId().isEmpty()) {
+            return false;
+        }
+        HouseResource house = houseResourceService.get(apply.getHouseId());
+        return house != null && house.getCreateBy() != null
+                && current.getId().equals(house.getCreateBy().getId());
     }
 }

@@ -127,6 +127,7 @@ token:
 
 #CORS：逗号分隔的完整来源（协议+域名+端口），禁止用 * 同时开 credentials
 hrent:
+  trusted-proxies: ${HRENT_TRUSTED_PROXIES:}
   cors:
     allowed-origins: ${HRENT_CORS_ORIGINS:http://localhost:8080,http://127.0.0.1:8080}
 
