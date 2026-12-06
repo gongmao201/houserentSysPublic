@@ -93,6 +93,8 @@ public class FileService {
         } catch (IOException e) {
             throw new ApiException(ApiCodes.SERVER_ERROR, "读取上传文件失败");
         }
+        // [SEC-14] 显式魔数校验：Content-Type 与扩展名都可伪造，落盘/解码前先验真实字节
+        validateMagic(raw, ext);
 
         BufferedImage source = null;
         try {
@@ -281,6 +283,35 @@ public class FileService {
             picAuditService.enqueue(fileName, url == null ? null : String.valueOf(url), scene, refId);
         } catch (Exception e) {
             log.warn("[CMP-02] 图片审核登记失败（fail-open）fileName=" + fileName + " : " + e.getMessage());
+        }
+    }
+
+    /**
+     * [SEC-14] 显式魔数校验，替代「解码失败即拒绝」：
+     *   jpg  FF D8 FF
+     *   png  89 50 4E 47 0D 0A 1A 0A
+     *   webp RIFF....WEBP（偏移 0 与 8）
+     */
+    private void validateMagic(byte[] raw, String ext) {
+        if (raw == null || raw.length < 12) {
+            throw ApiException.bad("图片文件过小或已损坏，无法识别真实格式");
+        }
+        boolean ok;
+        if ("jpg".equals(ext) || "jpeg".equals(ext)) {
+            ok = (raw[0] & 0xFF) == 0xFF && (raw[1] & 0xFF) == 0xD8 && (raw[2] & 0xFF) == 0xFF;
+        } else if ("png".equals(ext)) {
+            ok = (raw[0] & 0xFF) == 0x89 && (raw[1] & 0xFF) == 0x50 && (raw[2] & 0xFF) == 0x4E
+                    && (raw[3] & 0xFF) == 0x47 && (raw[4] & 0xFF) == 0x0D && (raw[5] & 0xFF) == 0x0A
+                    && (raw[6] & 0xFF) == 0x1A && (raw[7] & 0xFF) == 0x0A;
+        } else if ("webp".equals(ext)) {
+            ok = (raw[0] & 0xFF) == 0x52 && (raw[1] & 0xFF) == 0x49 && (raw[2] & 0xFF) == 0x46
+                    && (raw[3] & 0xFF) == 0x46 && (raw[8] & 0xFF) == 0x57 && (raw[9] & 0xFF) == 0x45
+                    && (raw[10] & 0xFF) == 0x42 && (raw[11] & 0xFF) == 0x50;
+        } else {
+            ok = false;
+        }
+        if (!ok) {
+            throw ApiException.bad("文件内容与扩展名不符，仅支持真实的 jpg / png / webp 图片");
         }
     }
 

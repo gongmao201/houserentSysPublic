@@ -5,7 +5,6 @@ import com.wt.hrentSystem.common.entity.Page;
 import com.wt.hrentSystem.common.entity.ResponseResult;
 import com.wt.hrentSystem.common.entity.User;
 import com.wt.hrentSystem.api.v2.FileService;
-import com.wt.hrentSystem.common.util.FileUpLoadUtils;
 import com.wt.hrentSystem.common.util.UserUtils;
 import com.wt.hrentSystem.hrent.entity.HouseRenting;
 import com.wt.hrentSystem.hrent.entity.HouseResource;
