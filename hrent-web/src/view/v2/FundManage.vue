@@ -116,8 +116,8 @@
             <span class="amount">¥{{ fen2yuan(currentOrder.amountFen) }}</span>
           </div>
           <div class="order-actions">
-            <el-button size="small" type="success" :disabled="currentOrder.status !== 'CREATED' || !currentOrder.mockToken" @click="payCurrent">模拟支付（走签名回调）</el-button>
-            <el-button size="small" type="danger" plain :disabled="currentOrder.status !== 'PAID'" @click="refundCurrent">退款</el-button>
+            <el-button size="small" type="success" :loading="loading.pay" :disabled="currentOrder.status !== 'CREATED' || !currentOrder.mockToken" @click="payCurrent">模拟支付（走签名回调）</el-button>
+            <el-button size="small" type="danger" plain :loading="loading.refund" :disabled="currentOrder.status !== 'PAID'" @click="refundCurrent">退款</el-button>
             <span class="muted">Mock token 仅演示用，过期时间 {{ currentOrder.expireAt }}</span>
           </div>
           <div v-if="currentOrder.notice" class="notice">{{ currentOrder.notice }}</div>
@@ -155,7 +155,7 @@
             <el-tag size="mini">{{ esignTask.status }}</el-tag>
           </div>
           <div class="order-actions">
-            <el-button size="small" type="success" :disabled="esignTask.status === 'SIGNED'" @click="signEsign">模拟签署</el-button>
+            <el-button size="small" type="success" :loading="loading.sign" :disabled="esignTask.status === 'SIGNED'" @click="signEsign">模拟签署</el-button>
             <el-button size="small" @click="queryEsign">刷新状态</el-button>
             <span class="muted">任务 ID：{{ esignTask.id }}</span>
           </div>
@@ -178,7 +178,7 @@ export default {
       activeTab: 'ledger',
       leaseId: 'SEEDG026',
       ledger: null,
-      loading: { ledger: false, deduction: false, order: false, esign: false },
+      loading: { ledger: false, deduction: false, order: false, esign: false, pay: false, refund: false, sign: false },
       deductionDialog: false,
       deduction: { amountYuan: '200.00', reasonType: 'DAMAGE', reason: '主卧墙面人为破损修补' },
       // [UI-18] 扣款表单校验
@@ -279,7 +279,9 @@ export default {
     },
     selectOrder(row) { this.currentOrder = row; },
     payCurrent() {
-      if (!this.currentOrder) { return; }
+      if (!this.currentOrder || this.loading.pay) { return; }
+      // [UI-18] 提交类动作防连点：请求在途时按钮置灰
+      this.loading.pay = true;
       v2.mockPay({ outTradeNo: this.currentOrder.outTradeNo, token: this.currentOrder.mockToken })
         .then(function (res) {
           this.$message.success(res.duplicated ? '重复回调已幂等处理' : '模拟支付成功，回调已入账');
@@ -287,9 +289,12 @@ export default {
           this.loadOrders();
           if (this.ledger) { this.loadLedger(); }
         }.bind(this))
-        .catch(function (err) { onErr(this, err, 'fund-pay'); }.bind(this));
+        .catch(function (err) { onErr(this, err, 'fund-pay'); }.bind(this))
+        .then(function () { this.loading.pay = false; }.bind(this));
     },
     refundCurrent() {
+      if (this.loading.refund) { return; }
+      this.loading.refund = true;
       this.$confirm('仅押金订单支持在线全额退款，确认？', '退款', { type: 'warning' })
         .then(function () { return v2.refundPayment(this.currentOrder.id, { reason: '演示退款' }); }.bind(this))
         .then(function (res) {
@@ -298,7 +303,8 @@ export default {
           this.loadOrders();
           if (this.ledger) { this.loadLedger(); }
         }.bind(this))
-        .catch(function (err) { if (err !== 'cancel') { onErr(this, err, 'fund-refund'); } }.bind(this));
+        .catch(function (err) { if (err !== 'cancel') { onErr(this, err, 'fund-refund'); } }.bind(this))
+        .then(function () { this.loading.refund = false; }.bind(this));
     },
     createEsign() {
       if (!this.esign.leaseId) { this.$message.warning('请填写租约 ID'); return; }
@@ -309,10 +315,12 @@ export default {
         .then(function () { this.loading.esign = false; }.bind(this));
     },
     signEsign() {
-      if (!this.esignTask) { return; }
+      if (!this.esignTask || this.loading.sign) { return; }
+      this.loading.sign = true;
       v2.mockSignESign({ taskId: this.esignTask.id })
         .then(function (res) { this.esignTask = res; this.$message.success('模拟签署完成（不具备法律效力）'); }.bind(this))
-        .catch(function (err) { onErr(this, err, 'fund-sign'); }.bind(this));
+        .catch(function (err) { onErr(this, err, 'fund-sign'); }.bind(this))
+        .then(function () { this.loading.sign = false; }.bind(this));
     },
     queryEsign() {
       if (!this.esignTask) { return; }

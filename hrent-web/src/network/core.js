@@ -175,8 +175,12 @@ function postJson(url, params) {
 }
 
 // JSON 实例：添加请求拦截器
+// [UI-17] 与表单实例同规则：GET 不全屏遮罩，写操作保留（第一轮只改了 form 实例，此处补齐）
 instanceJson.interceptors.request.use(function (config) {
-  openLoading('json');
+  if (shouldShowLoading(config)) {
+    openLoading('json');
+    config.__uiLoading = true;
+  }
   if (localStorage.getItem('token')) {
     config.headers.token = localStorage.getItem('token');
   }
@@ -190,11 +194,15 @@ instanceJson.interceptors.request.use(function (config) {
 
 // JSON 实例：添加响应拦截器
 instanceJson.interceptors.response.use(function (response) {
-  closeLoading('json');
+  if (response.config && response.config.__uiLoading) {
+    closeLoading('json');
+  }
   handleAuthCode(response.data);
   return response;
 }, function (error) {
-  closeLoading('json');
+  if (error.config && error.config.__uiLoading) {
+    closeLoading('json');
+  }
   Message.error(error && error.message ? error.message : '请求失败');
   console.log("========>", error);
   return Promise.reject(error);
