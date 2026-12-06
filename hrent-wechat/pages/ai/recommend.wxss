@@ -244,6 +244,14 @@ page {
   color: var(--brand-primary);
 }
 
+/* [CMP-01] AI 合规角标：小号灰字，不遮挡内容 */
+.ai-badge {
+  margin-left: 8rpx;
+  font-size: 24rpx;
+  color: #9CA3AF;
+  white-space: nowrap;
+}
+
 /* ---------- 空态 ---------- */
 .empty {
   padding: 120rpx 0;

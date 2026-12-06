@@ -99,6 +99,8 @@
             <div class="reason">
               <span class="reason-label">AI 理由</span>
               <TypewriterText :text="item.reason"></TypewriterText>
+              <!-- [CMP-01] AI 合规角标：字段缺失也渲染（合规优先） -->
+              <el-tag v-if="aiGenerated" size="mini" type="info" effect="plain" class="ai-badge">〖AI生成内容〗</el-tag>
             </div>
 
             <div class="card-foot">
@@ -151,6 +153,10 @@ export default {
   computed: {
     hasResult() {
       return !!(this.result && this.result.list && this.result.list.length);
+    },
+    // [CMP-01] 跨线契约：后端返回 aiGenerated=true；缺失时默认按 AI 内容渲染角标
+    aiGenerated() {
+      return !this.result || this.result.aiGenerated !== false;
     },
     /**后端解析出的意图 → 芯片文案（区域 / 预算 / 户型 / 标签） */
     intentChips() {
@@ -409,6 +415,10 @@ export default {
   margin-right: var(--space-2);
   font-size: var(--font-caption);
   color: var(--text-muted);
+}
+.ai-badge {
+  margin-left: var(--space-2);
+  vertical-align: middle;
 }
 .card-foot {
   margin-top: var(--space-3);

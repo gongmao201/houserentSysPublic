@@ -50,6 +50,7 @@ Page({
     total: 0,
     hint: '',
     intentText: '',
+    aiGenerated: true,
     skeletons: [1, 2, 3]
   },
 
@@ -136,6 +137,9 @@ Page({
         }
         const data = res.data || {}
         const list = data.list || []
+        // [CMP-01] 跨线契约：后端返回 aiGenerated=true；
+        // 字段缺失时前端默认按 AI 内容渲染角标（合规优先）
+        const aiGenerated = data.aiGenerated !== false
         const cards = list.map((it) => ({
           id: it.houseId,
           title: it.title || '房源',
@@ -148,6 +152,7 @@ Page({
         }))
         this.setData({
           cards,
+          aiGenerated,
           total: data.total || 0,
           hint: res.message && res.message !== 'ok' ? res.message : '',
           intentText: this.describeIntent(data.intent)

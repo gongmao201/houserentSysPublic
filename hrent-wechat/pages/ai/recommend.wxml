@@ -82,7 +82,7 @@
     >立即智能选房</van-button>
   </view>
 
-  <view class="hint" wx:if="{{hint}}">{{hint}}</view>
+  <view class="hint" wx:if="{{hint}}">{{hint}}<text class="ai-badge">〖AI生成内容〗</text></view>
 
   <view class="intent" wx:if="{{intentText}}">已识别：{{intentText}}</view>
 
@@ -119,6 +119,8 @@
         </view>
         <view class="reason">
           <text class="reason-label">AI 理由：</text>{{item.text}}<text class="cursor" wx:if="{{!item.done}}">|</text>
+          <!-- [CMP-01] AI 合规角标，字段缺失也渲染 -->
+          <text class="ai-badge" wx:if="{{aiGenerated}}">〖AI生成内容〗</text>
         </view>
       </view>
     </view>
