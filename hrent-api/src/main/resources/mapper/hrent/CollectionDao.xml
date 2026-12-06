@@ -164,23 +164,17 @@
         where id = #{id}
     </update>
 
-    <!--通过主键删除,因为是收藏信息，所以使用真实删除-->
-<!--    <update id="delete">-->
-<!--        update hrent_collection-->
-<!--        <set>-->
-<!--            del_flag = 1-->
-<!--        </set>-->
-<!--        <where>-->
-<!--            1 = 1-->
-<!--            <if test="id !=null and id != ''">-->
-<!--                and id = #{id}-->
-<!--            </if>-->
-<!--        </where>-->
-<!--    </update>-->
-    <delete id="delete">
-        delete from hrent_collection a
-        where a.id = #{id}
-    </delete>
+    <!-- [SEC-02] 改逻辑删除；user_id 兜底防横向越权（Controller 已做归属校验） -->
+    <update id="delete">
+        update hrent_collection
+        <set>
+            del_flag = 1
+        </set>
+        where id = #{id}
+        <if test="userId != null and userId != ''">
+            and user_id = #{userId}
+        </if>
+    </update>
 
 
 </mapper>

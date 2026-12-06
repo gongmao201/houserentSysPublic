@@ -29,11 +29,22 @@ public class CollectionController {
     private UserUtils userUtils;
 
     /**
-     * 根据id查询单条数据
+     * 根据id查询单条数据 [SEC-02] 仅本人或管理员可见
      */
     @RequestMapping(value = "get", method = {RequestMethod.GET, RequestMethod.POST})
-    public ResponseResult<Collection> get(String id){
+    public ResponseResult<Collection> get(String id, HttpServletRequest request){
+        if (id == null || id.isEmpty()) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "id 不能为空");
+        }
         Collection collection = collectionService.get(id);
+        if (collection == null) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "收藏不存在");
+        }
+        com.wt.hrentSystem.common.entity.User current = userUtils.getUser(request);
+        if (!userUtils.isAdmin(current) && (current == null || current.getId() == null
+                || !current.getId().equals(collection.getUserId()))) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "无权查看该收藏");
+        }
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,collection,"成功");
     }
 
@@ -53,30 +64,73 @@ public class CollectionController {
     }
 
     /**
-     * 查询所有
+     * 查询所有 [SEC-02] 非管理员强制 userId=当前登录人
      */
     @RequestMapping(value = "findAll", method = {RequestMethod.GET, RequestMethod.POST})
-    public ResponseResult<List<Collection>> findAll(@RequestBody Collection collection){
+    public ResponseResult<List<Collection>> findAll(@RequestBody Collection collection, HttpServletRequest request){
+        com.wt.hrentSystem.common.entity.User current = userUtils.getUser(request);
+        if (current != null && !userUtils.isAdmin(current) && current.getId() != null) {
+            collection.setUserId(current.getId());
+        }
         List<Collection> list = collectionService.findList(collection);
         return new ResponseResult<>(ResponseCodeCanstants.SUCCESS,list,"成功");
     }
 
     /**
-     * 增加或修改
+     * 增加或修改 [SEC-02] 强制 userId=当前人；更新时校验旧记录归属
      */
     @RequestMapping(value = "save", method = RequestMethod.POST)
     public ResponseResult save(@RequestBody Collection collection, HttpServletRequest request){
-        collection.setCurrentUser(userUtils.getUser(request));
-        collectionService.save(collection);
+        com.wt.hrentSystem.common.entity.User current = userUtils.getUser(request);
+        if (current == null || current.getId() == null || current.getId().isEmpty()) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "未登录");
+        }
+        boolean admin = userUtils.isAdmin(current);
+        if (collection.getId() != null && !collection.getId().isEmpty()) {
+            Collection old = collectionService.get(collection.getId());
+            if (old == null) {
+                return new ResponseResult(ResponseCodeCanstants.FAILED, "收藏不存在");
+            }
+            if (!admin && !current.getId().equals(old.getUserId())) {
+                return new ResponseResult(ResponseCodeCanstants.FAILED, "无权修改该收藏");
+            }
+        }
+        if (!admin) {
+            collection.setUserId(current.getId());
+        } else if (collection.getUserId() == null || collection.getUserId().isEmpty()) {
+            collection.setUserId(current.getId());
+        }
+        collection.setCurrentUser(current);
+        try {
+            collectionService.save(collection);
+        } catch (org.springframework.dao.DuplicateKeyException e) {
+            // [SEC-02] V21 uk_collection_active：重复收藏幂等成功，不 500
+            return new ResponseResult(ResponseCodeCanstants.SUCCESS, "已收藏");
+        }
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,"成功");
     }
 
     /**
-     * 删除
+     * 删除 [SEC-02] 校验归属
      */
     @RequestMapping(value = "delete", method = RequestMethod.POST)
     public ResponseResult delete(@RequestBody Collection collection,HttpServletRequest request){
-        collection.setCurrentUser(userUtils.getUser(request));
+        if (collection == null || collection.getId() == null || collection.getId().isEmpty()) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "id 不能为空");
+        }
+        com.wt.hrentSystem.common.entity.User current = userUtils.getUser(request);
+        Collection old = collectionService.get(collection.getId());
+        if (old == null) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "收藏不存在");
+        }
+        boolean admin = current != null && userUtils.isAdmin(current);
+        if (!admin && (current == null || current.getId() == null
+                || !current.getId().equals(old.getUserId()))) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "无权删除该收藏");
+        }
+        collection.setCurrentUser(current);
+        // DAO 层逻辑删除带 user_id 兜底，注入旧记录归属
+        collection.setUserId(old.getUserId());
         collectionService.delete(collection);
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,"成功");
     }

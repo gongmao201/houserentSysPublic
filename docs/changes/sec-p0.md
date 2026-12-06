@@ -36,3 +36,36 @@
 **风险**
 - `UserDao.xml` / `HouseRentingDao.xml` / `HouseResourceDao.xml` / `TagDao.xml` 的 delete 已在前轮按 P0-09 修过（`1=0` 守卫），不在本线白名单，未改动。
 - `CollectionDao.xml` 仍为物理 delete，属 M2 范围。
+
+---
+
+## M2 SEC-02 收藏越权
+
+**问题**
+- `CollectionController` get/findAll/save/delete 均无归属校验，A 可读/改/删 B 的收藏。
+- `CollectionDao.xml` delete 为物理 `delete from`，V21 逻辑删除字段被旁路。
+- `CollectionService.save` 遇 V21 `uk_collection_active` 冲突直接 500。
+
+**改法**
+- get：id 校验 + 仅本人或管理员可见。
+- findAll：非管理员强制 `userId=当前登录人`（与 findPage 口径一致）。
+- save：强制 `userId=当前人`；带 id 更新时校验旧记录归属；插入前按 (userId,houseId) 查重短路 + 捕获 `DuplicateKeyException` 幂等返回「已收藏」。
+- delete：id 校验 + 归属校验；SQL 改逻辑删除 `update ... set del_flag=1`，并按 DAO 签名追加 `user_id` 兜底条件。
+- 错误返回沿用 `ResponseResult(FAILED, msg)`。
+
+**文件**
+- `hrent-api/src/main/java/com/wt/hrentSystem/hrent/controller/CollectionController.java`
+- `hrent-api/src/main/java/com/wt/hrentSystem/hrent/service/CollectionService.java`
+- `hrent-api/src/main/resources/mapper/hrent/CollectionDao.xml`
+
+**验证**
+| 命令/用例 | 结果 |
+|---|---|
+| `./mvnw -q compile -DskipTests` | ✅ 通过 |
+| XML delete 改为 update+del_flag=1 | ✅ grep 确认 |
+| A 读/改/删 B 收藏（待联调） | 未验证：Controller 归属校验 + SQL user_id 兜底已落地 |
+| 重复收藏不 500（待联调） | 未验证：先查后插 + DuplicateKeyException 捕获已落地 |
+
+**风险**
+- `getByEntity` 在 CollectionDao.xml 无对应 statement，查重改用 `findList`（del_flag=0 语义与 V21 活跃收藏一致）。
+- 超管可代管任意 userId；非超管 userId 一律覆盖为当前人。

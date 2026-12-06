@@ -53,10 +53,26 @@ public class CollectionService extends BaseService<CollectionDao, Collection> {
     }
 
     /**
-     * 更新或插入数据
+     * 更新或插入数据 [SEC-02] 重复收藏幂等：先查后插 + 捕获 V21 唯一索引冲突
      */
     public void save(Collection collection){
-        super.save(collection);
+        // 新插入且已知 user/house 时先查重，命中直接跳过（幂等）
+        if ((collection.getId() == null || collection.getId().isEmpty())
+                && collection.getUserId() != null && !collection.getUserId().isEmpty()
+                && collection.getHouseId() != null && !collection.getHouseId().isEmpty()) {
+            Collection probe = new Collection();
+            probe.setUserId(collection.getUserId());
+            probe.setHouseId(collection.getHouseId());
+            java.util.List<Collection> exists = super.findList(probe);
+            if (exists != null && !exists.isEmpty()) {
+                return;
+            }
+        }
+        try {
+            super.save(collection);
+        } catch (org.springframework.dao.DuplicateKeyException e) {
+            // 并发竞态下 V21 uk_collection_active 冲突：幂等成功，不向上传 500
+        }
     }
 
     /**
