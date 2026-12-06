@@ -109,6 +109,9 @@ public class LegacyAuthInterceptor implements HandlerInterceptor {
     private TokenBlacklistService tokenBlacklistService;
 
     @Resource
+    private ClientIpResolver clientIpResolver;
+
+    @Resource
     private UserDao userDao;
 
     @Override
@@ -215,11 +218,8 @@ public class LegacyAuthInterceptor implements HandlerInterceptor {
         response.getWriter().write("{\"code\":\"600\",\"data\":null,\"message\":\"未登录或登录已过期\"}");
     }
 
+    /** [SEC-08] 与登录限流同一口径：仅可信代理后才解析 XFF，直连伪造不生效 */
     private String clientIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.trim().isEmpty()) {
-            return forwarded.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
+        return clientIpResolver.resolve(request);
     }
 }

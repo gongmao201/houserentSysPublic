@@ -60,6 +60,9 @@ public class UserController {
     @Resource
     private com.wt.hrentSystem.common.security.LoginThrottle loginThrottle;
 
+    @Resource
+    private com.wt.hrentSystem.common.security.ClientIpResolver clientIpResolver;
+
     @Autowired
     private HouseRentingService houseRentingService;
 
@@ -379,16 +382,12 @@ public class UserController {
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,resultMap,"查询成功");
     }
 
-    /** [P1-08] 取真实客户端 IP：优先 X-Forwarded-For 第一段（NATAPP/nginx 场景） */
+    /**
+     * [P1-08][SEC-08] 取真实客户端 IP。
+     * 统一走 ClientIpResolver：仅可信代理后才解析 X-Forwarded-For，直连伪造 XFF 不改变限流桶。
+     */
     private String clientIp(HttpServletRequest request) {
-        if (request == null) {
-            return null;
-        }
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.trim().isEmpty()) {
-            return forwarded.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
+        return clientIpResolver.resolve(request);
     }
 
     /**
