@@ -1,3 +1,6 @@
 {
-  "navigationBarTitleText": "我正在租"
+  "navigationBarTitleText": "我正在租",
+  "usingComponents": {
+    "empty-state": "../../../components/empty-state/index"
+  }
 }

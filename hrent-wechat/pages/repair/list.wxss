@@ -109,24 +109,19 @@ page {
   border-top: 1rpx solid var(--border-base);
 }
 
+/* [UI-D7] 圆形 FAB，仅图标 */
 .fab {
   position: fixed;
   right: 32rpx;
   bottom: calc(48rpx + env(safe-area-inset-bottom));
+  width: 96rpx;
+  height: 96rpx;
   display: flex;
   align-items: center;
-  gap: 8rpx;
-  height: 96rpx;
-  padding: 0 36rpx;
-  border-radius: 999rpx;
+  justify-content: center;
+  border-radius: 50%;
   background: var(--brand-primary);
-  color: var(--bg-card);
-  font-size: 30rpx;
   box-shadow: var(--app-shadow-floating);
-}
-
-.fab-text {
-  color: var(--bg-card);
 }
 
 .error-state {
@@ -148,3 +143,6 @@ page {
   font-size: 26rpx;
   color: var(--text-muted);
 }
+
+/* [UI-D6] 状态 tag 小图标 */
+.tag-icon { margin-right: 6rpx; vertical-align: middle; }

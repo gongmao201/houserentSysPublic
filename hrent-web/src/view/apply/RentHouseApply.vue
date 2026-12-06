@@ -110,16 +110,20 @@
           ></el-table-column>
           <el-table-column label="操作" width="130px">
             <template v-slot="scope">
+              <!-- [UI-16] icon-only 按钮补 title + 行级 loading -->
               <el-button
                 size="mini"
                 type="primary"
                 icon="el-icon-edit"
+                title="处理/查看"
                 @click="edit(scope.row)"
               ></el-button>
               <el-button
                 size="mini"
                 type="warning"
                 icon="el-icon-delete"
+                title="删除"
+                :loading="deletingId === scope.row.id"
                 @click="deleteApply(scope.row.id)"
               ></el-button>
             </template>
@@ -178,6 +182,8 @@ export default {
       picLocal: base.picLocal,
       // [P1-09] 审批请求在途标记（按钮 loading + 防重）
       submitting: false,
+      // [UI-16] 行级删除 loading
+      deletingId: "",
       loading: false,
       loadErr: null,
       tableTabsValue: "rentApplyList",
@@ -393,9 +399,11 @@ export default {
           let params = {
             id: id
           };
+          this.deletingId = id;
           this.$network
             .deleteRentApply(params)
             .then(response => {
+              this.deletingId = "";
               if (response.data && response.data.code == "200") {
                 this.$message({
                   message: "删除成功",
@@ -410,6 +418,7 @@ export default {
               }
             })
             .catch(err => {
+              this.deletingId = "";
               console.log(err);
             });
         })
@@ -507,15 +516,24 @@ export default {
         });
         return;
       }
-      this.$confirm("确定不通过这条申请吗？", "提示", {
+      // [UI-08] 驳回从 $confirm 改 $prompt：原因必填、≤100 字，字段名走跨线契约 rejectReason
+      this.$prompt("请填写拒绝原因，租客可见", "拒绝申请", {
         confirmButtonText: "确定",
         cancelButtonText: "取消",
-        type: "warning"
+        inputType: "textarea",
+        inputPlaceholder: "例如：该房源已租出",
+        inputValidator: val => {
+          const text = (val || "").trim();
+          if (!text) { return "请填写拒绝原因"; }
+          if (text.length > 100) { return "拒绝原因不能超过 100 字"; }
+          return true;
+        }
       })
-        .then(() => {
+        .then(value => {
+          const reason = (value.value || "").trim();
           // [P0-07] 驳回改走独立端点；[P1-09] 防重
           this.submitting = true;
-          return submitOnce(this, "reject", () => this.$network.rejectRentApply(this.handleApply.id))
+          return submitOnce(this, "reject", () => this.$network.rejectRentApply(this.handleApply.id, reason))
             .then(response => {
               this.submitting = false;
               return response;

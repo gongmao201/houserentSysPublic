@@ -50,6 +50,7 @@ Page({
     total: 0,
     hint: '',
     intentText: '',
+    aiGenerated: true,
     skeletons: [1, 2, 3]
   },
 
@@ -136,18 +137,29 @@ Page({
         }
         const data = res.data || {}
         const list = data.list || []
-        const cards = list.map((it) => ({
-          id: it.houseId,
-          title: it.title || '房源',
-          price: Math.round(Number(it.priceFen || 0) / 100),
-          score: Math.round(Number(it.score || 0) * 100),
-          tags: it.hitTags || [],
-          reason: it.reason || '',
-          text: '',
-          done: false
-        }))
+        // [CMP-01] 跨线契约：后端返回 aiGenerated=true；
+        // 字段缺失时前端默认按 AI 内容渲染角标（合规优先）
+        const aiGenerated = data.aiGenerated !== false
+        const cards = list.map((it) => {
+          // [UI-10] 真实封面：接口给的 coverUrl / 图片列表首图；无图走统一占位
+          const pics = it.picList || it.pics || []
+          const raw = it.coverUrl || (pics[0] && (pics[0].url || pics[0])) || ''
+          const cover = raw ? (/^https?:/.test(raw) ? raw : app.globalData.picLocal + raw) : ''
+          return {
+            id: it.houseId,
+            title: it.title || '房源',
+            price: Math.round(Number(it.priceFen || 0) / 100),
+            score: Math.round(Number(it.score || 0) * 100),
+            tags: it.hitTags || [],
+            reason: it.reason || '',
+            cover,
+            text: '',
+            done: false
+          }
+        })
         this.setData({
           cards,
+          aiGenerated,
           total: data.total || 0,
           hint: res.message && res.message !== 'ok' ? res.message : '',
           intentText: this.describeIntent(data.intent)

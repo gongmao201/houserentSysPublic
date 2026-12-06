@@ -86,13 +86,22 @@
     </scroll-view>
 
     <view class="panel-foot">
-      <view class="btn btn-ghost" bindtap="clearInfo">清空</view>
+      <view class="btn btn-ghost" bindtap="clearAndSearch">清空</view>
       <view class="btn btn-primary" bindtap="searchHouse">确定</view>
     </view>
   </view>
 
+  <!-- [UI-07] 已选条件 chips：点 × 单独清除并刷新 -->
+  <view class="chips-row" wx:if="{{chips.length}}">
+    <view class="chip chip-on" wx:for="{{chips}}" wx:key="key">
+      {{item.label}}
+      <text class="chip-x" data-key="{{item.key}}" catchtap="removeChip">×</text>
+    </view>
+    <view class="chips-clear" bindtap="clearAndSearch">清空</view>
+  </view>
+
   <view class="houseList">
-    <view wx:if="{{!houseList.length}}" class="list-empty">还没有房源，换个条件试试</view>
+    <empty-state wx:if="{{!houseList.length}}" image="house" title="还没有房源" desc="换个条件试试" action-text="清空筛选，看看全部房源" bind:action="clearAndSearch" />
     <view
       class="card"
       wx:for="{{houseList}}"

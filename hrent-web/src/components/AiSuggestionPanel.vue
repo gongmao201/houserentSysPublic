@@ -25,6 +25,10 @@
       <!-- 已有结果 -->
       <div v-else-if="result" class="ai-panel__result">
         <slot name="result" :result="result"></slot>
+        <!-- [CMP-01] AI 合规角标：字段缺失也渲染（合规优先） -->
+        <div v-if="result.aiGenerated !== false" class="ai-panel__badge">
+          <el-tag size="mini" type="info" effect="plain">〖AI生成内容〗</el-tag>
+        </div>
         <div class="ai-panel__confirm">
           <el-button size="mini" type="primary" plain @click="$emit('adopt', result)">采纳</el-button>
           <el-button size="mini" @click="$emit('ignore')">忽略</el-button>
@@ -137,6 +141,10 @@ export default {
   flex-wrap: wrap;
   gap: var(--space-2);
   margin-top: var(--space-3);
+}
+
+.ai-panel__badge {
+  margin-top: var(--space-2);
 }
 
 .ai-panel__adopted {

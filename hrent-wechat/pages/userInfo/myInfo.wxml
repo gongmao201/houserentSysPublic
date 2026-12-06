@@ -48,22 +48,33 @@
     <view class="section-title">常用服务</view>
     <view class="grid">
       <view class="grid-item" bindtap="toMyRent">
-        <van-icon name="idcard" size="28px" class="grid-icon" />
+        <van-icon name="idcard" size="48rpx" class="grid-icon" />
         <text class="grid-text">我的租约</text>
       </view>
       <view class="grid-item" bindtap="toBill">
-        <van-icon name="bill-o" size="28px" class="grid-icon" />
+        <van-icon name="bill" size="48rpx" class="grid-icon" />
         <text class="grid-text">我的账单</text>
       </view>
       <view class="grid-item" bindtap="toRepair">
-        <van-icon name="after-sale" size="28px" class="grid-icon" />
+        <van-icon name="tools" size="48rpx" class="grid-icon" />
         <text class="grid-text">我的报修</text>
       </view>
       <view class="grid-item" bindtap="toCollection">
-        <van-icon name="star-o" size="28px" class="grid-icon" />
+        <van-icon name="star" size="48rpx" class="grid-icon" />
         <text class="grid-text">我的收藏</text>
       </view>
     </view>
+  </view>
+
+  <!-- [UI-D4] 安心租承诺卡：盾牌 48rpx + 3 条承诺，高 160rpx -->
+  <view class="safe-card">
+    <van-icon name="shield-o" size="48rpx" class="safe-shield" />
+    <view class="safe-lines">
+      <text class="safe-line">真实房源，房东直租</text>
+      <text class="safe-line">租约线上留痕，纠纷可查</text>
+      <text class="safe-line">押金登记透明，进度可见</text>
+    </view>
+    <text class="safe-title">安心租</text>
   </view>
 
   <view class="cell-group">
@@ -86,10 +97,17 @@
         <van-icon name="arrow" size="12px" class="chevron" />
       </view>
     </view>
+    <!-- [UI-05] 拆分：房东/管理员账号登录 与 退出登录 -->
     <view class="cell" bindtap="changeLogin">
-      <text class="cell-label">切换账号 / 退出登录</text>
+      <text class="cell-label">房东 / 管理员登录</text>
       <view class="cell-right">
         <van-icon name="arrow" size="12px" class="chevron" />
+      </view>
+    </view>
+    <view class="cell" wx:if="{{user.name}}" bindtap="logout">
+      <text class="cell-label cell-danger">退出登录</text>
+      <view class="cell-right">
+        <van-icon name="cross" size="12px" class="chevron" />
       </view>
     </view>
   </view>

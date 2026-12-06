@@ -23,7 +23,7 @@
     "pages/userInfo/agreement"
   ],
   "window": {
-    "backgroundColor": "#F5F7FA",
+    "backgroundColor": "#F7F8FA",
     "backgroundTextStyle": "dark",
     "navigationBarBackgroundColor": "#FFFFFF",
     "navigationBarTitleText": "HouseRent 租房",

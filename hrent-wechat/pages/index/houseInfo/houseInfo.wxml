@@ -113,29 +113,27 @@
     <button class="btn btn-primary" open-type="getPhoneNumber" bindgetphonenumber="toApplyRent">我要租房</button>
   </view>
 
-  <i-modal title="提示" visible="{{ rentVisiable }}" bind:ok="sureRent" bind:cancel="cancelRent">
-    <view style="color: var(--text-secondary);">确定要申请租这个房源吗？</view>
-  </i-modal>
-
   <view wx:if="{{showModal}}">
     <view class='mask_layer' bindtap='modal_click_Hidden' />
     <view class='modal_box'>
       <view class="modal-title">预约看房</view>
       <view class='section'>
         <view class='section__title'>看房日期</view>
-        <picker mode="date" value="{{viewDate}}" start="2022-03-01" end="2023-01-01" bindchange="bindDateChange">
+        <!-- [UI-03] 边界由 JS 注入：今天 ~ +90 天 -->
+        <picker mode="date" value="{{viewDate}}" start="{{viewDateStart}}" end="{{viewDateEnd}}" bindchange="bindDateChange">
           <view class='picker-box'>{{viewDate}}</view>
         </picker>
       </view>
       <view class='section'>
         <view class='section__title'>看房时间</view>
-        <picker mode="time" value="{{viewTime}}" start="09:01" end="21:01" bindchange="bindTimeChange">
+        <picker mode="time" value="{{viewTime}}" start="09:00" end="21:00" bindchange="bindTimeChange">
           <view class='picker-box'>{{viewTime}}</view>
         </picker>
       </view>
       <view class='modal-foot'>
         <view class='btn btn-ghost' bindtap='modal_click_Hidden'>取消</view>
-        <view class='btn btn-primary' bindtap='Sure'>确定</view>
+        <!-- [UI-14] 提交中置灰防连点 -->
+        <view class='btn btn-primary {{viewSubmitting ? "btn-disabled" : ""}}' bindtap='Sure'>{{viewSubmitting ? '提交中…' : '确定'}}</view>
       </view>
     </view>
   </view>
@@ -146,13 +144,15 @@
       <view class="modal-title">租房申请</view>
       <view class='section'>
         <view class='section__title'>租房结束日期</view>
-        <picker mode="date" value="{{endDate}}" start="2022-03-01" end="2030-01-01" bindchange="bindDateChange2">
+        <!-- [UI-03] 边界由 JS 注入：今天 ~ +5 年 -->
+        <picker mode="date" value="{{endDate}}" start="{{rentDateStart}}" end="{{rentDateEnd}}" bindchange="bindDateChange2">
           <view class='picker-box'>{{endDate}}</view>
         </picker>
       </view>
       <view class='modal-foot'>
         <view class='btn btn-ghost' bindtap='modal_click_Hidden2'>取消</view>
-        <view class='btn btn-primary' bindtap='Sure2'>确定</view>
+        <!-- [UI-14] 提交中置灰防连点 -->
+        <view class='btn btn-primary {{rentSubmitting ? "btn-disabled" : ""}}' bindtap='Sure2'>{{rentSubmitting ? '提交中…' : '确定'}}</view>
       </view>
     </view>
   </view>

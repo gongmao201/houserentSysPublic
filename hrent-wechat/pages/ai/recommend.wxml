@@ -82,7 +82,7 @@
     >立即智能选房</van-button>
   </view>
 
-  <view class="hint" wx:if="{{hint}}">{{hint}}</view>
+  <view class="hint" wx:if="{{hint}}">{{hint}}<text class="ai-badge">〖AI生成内容〗</text></view>
 
   <view class="intent" wx:if="{{intentText}}">已识别：{{intentText}}</view>
 
@@ -105,9 +105,9 @@
       data-index="{{index}}"
       bindtap="toHouse"
     >
-      <view class="cover">
-        <van-icon name="wap-home-o" size="44rpx" color="#B9C6D4" />
-      </view>
+      <!-- [UI-10] 真实封面，无图用统一空态插画占位 -->
+      <image wx:if="{{item.cover}}" class="cover cover-img" src="{{item.cover}}" mode="aspectFill" />
+      <view wx:else class="cover cover-empty"></view>
       <view class="card-body">
         <view class="card-title">{{item.title}}</view>
         <view class="card-row">
@@ -119,13 +119,12 @@
         </view>
         <view class="reason">
           <text class="reason-label">AI 理由：</text>{{item.text}}<text class="cursor" wx:if="{{!item.done}}">|</text>
+          <!-- [CMP-01] AI 合规角标，字段缺失也渲染 -->
+          <text class="ai-badge" wx:if="{{aiGenerated}}">〖AI生成内容〗</text>
         </view>
       </view>
     </view>
   </block>
 
-  <view class="empty" wx:elif="{{searched}}">
-    <van-icon name="search" size="60rpx" color="#9CA3AF" />
-    <view class="empty-text">这组条件暂时没捞到房源，放宽预算或去掉偏好试试</view>
-  </view>
+  <empty-state wx:elif="{{searched}}" image="house" title="这组条件没捞到房源" desc="放宽预算或去掉偏好再试一次" />
 </view>

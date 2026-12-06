@@ -155,9 +155,10 @@
     </el-dialog>
 
     <el-dialog title="生成账单" :visible.sync="generateVisible" width="440px">
-      <el-form :model="genForm" label-width="100px" size="small">
-        <el-form-item label="租约 ID"><el-input v-model="genForm.rentingId"></el-input></el-form-item>
-        <el-form-item label="账期"><el-input v-model="genForm.period" placeholder="2026-11"></el-input></el-form-item>
+      <!-- [UI-18] rules 校验，错误定位到字段 -->
+      <el-form ref="genForm" :model="genForm" :rules="genRules" label-width="100px" size="small">
+        <el-form-item label="租约 ID" prop="rentingId"><el-input v-model="genForm.rentingId"></el-input></el-form-item>
+        <el-form-item label="账期" prop="period"><el-input v-model="genForm.period" placeholder="2026-11"></el-input></el-form-item>
       </el-form>
       <div slot="footer"><el-button @click="generateVisible = false">取消</el-button><el-button type="primary" :loading="generating" @click="generate">生成</el-button></div>
     </el-dialog>
@@ -170,14 +171,14 @@
         title="仅「待缴 / 逾期」的账单可追加，追加后应收金额同步增加"
         style="margin-bottom: 12px"
       ></el-alert>
-      <el-form :model="itemForm" label-width="110px" size="small">
+      <el-form ref="itemForm" :model="itemForm" :rules="itemRules" label-width="110px" size="small">
         <el-form-item label="账单 ID"><span>{{ itemForm.id }}</span></el-form-item>
         <el-form-item label="费用类型">
           <el-select v-model="itemForm.itemType">
             <el-option v-for="t in itemTypes" :key="t.value" :label="t.label" :value="t.value"></el-option>
           </el-select>
         </el-form-item>
-        <el-form-item label="金额(元)"><el-input v-model="itemForm.yuan" placeholder="例如 120.50"></el-input></el-form-item>
+        <el-form-item label="金额(元)" prop="yuan"><el-input v-model="itemForm.yuan" placeholder="例如 120.50"></el-input></el-form-item>
         <el-form-item label="备注"><el-input v-model="itemForm.remark" :maxlength="200"></el-input></el-form-item>
       </el-form>
       <div slot="footer">
@@ -303,7 +304,18 @@ export default {
       channels: BILL_CHANNELS,
       detailVisible: false, detail: null,
       generateVisible: false, genForm: { rentingId: '', period: '' },
+      // [UI-18] 表单校验规则：错误定位到字段
+      genRules: {
+        rentingId: [{ required: true, message: '请输入租约 ID', trigger: 'blur' }],
+        period: [{ required: true, message: '请输入账期，如 2026-11', trigger: 'blur' }]
+      },
       itemVisible: false, itemForm: { id: '', itemType: 'WATER', yuan: '', remark: '' },
+      itemRules: {
+        yuan: [
+          { required: true, message: '请输入金额', trigger: 'blur' },
+          { pattern: /^\d+(\.\d{1,2})?$/, message: '金额格式：数字，最多两位小数', trigger: 'blur' }
+        ]
+      },
       schedulerVisible: false, schedulerResult: null,
       schedulerForm: { period: '', overdueLimit: 200 },
       markVisible: false, markForm: { id: '', yuan: '', channel: 'offline_wechat', voucherPic: '' },
@@ -488,7 +500,13 @@ export default {
       this.itemVisible = true;
     },
     generate() {
-      if (!this.genForm.rentingId || !this.genForm.period) { this.$message.warning('租约 ID 与账期必填'); return; }
+      // [UI-18] rules 校验替代 toast 提示
+      this.$refs.genForm.validate(valid => {
+        if (!valid) return;
+        this.doGenerate();
+      });
+    },
+    doGenerate() {
       this.generating = true;
       v2.generateBill(this.genForm).then(function (res) {
         this.$message.success('账单已生成，应收 ¥ ' + fen2yuan(res.amountFen));
@@ -497,6 +515,12 @@ export default {
       }.bind(this)).catch(this.onError).then(function () { this.generating = false; }.bind(this));
     },
     submitItem() {
+      // [UI-18] 先走 rules（必填+金额格式），再做金额换算校验
+      this.$refs.itemForm.validate(valid => {
+        if (valid) this.doSubmitItem();
+      });
+    },
+    doSubmitItem() {
       let amountFen;
       try { amountFen = yuan2fen(this.itemForm.yuan); } catch (e) { this.$message.error(e.message); return; }
       if (amountFen <= 0) { this.$message.warning('明细金额必须大于 0'); return; }

@@ -139,6 +139,40 @@ page {
   color: var(--text-secondary);
 }
 
+/* [UI-D4] 安心租承诺卡 */
+.safe-card {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-3);
+  height: 160rpx;
+  margin-top: var(--app-space-3);
+  padding: 0 var(--app-space-4);
+  box-sizing: border-box;
+  background: var(--brand-primary-soft);
+  border-radius: var(--app-radius-card);
+}
+.safe-shield {
+  color: var(--brand-primary);
+  flex-shrink: 0;
+}
+.safe-lines {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+.safe-line {
+  font-size: 24rpx;
+  color: var(--text-secondary);
+}
+.safe-title {
+  flex-shrink: 0;
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--brand-primary);
+}
+
 /* 功能列表：Cell 行高 104rpx */
 .cell-group {
   margin-top: var(--app-space-3);
@@ -165,6 +199,11 @@ page {
   color: var(--text-primary);
 }
 
+/* [UI-05] 退出登录 */
+.cell-danger {
+  color: var(--brand-danger);
+}
+
 .cell-right {
   display: flex;
   align-items: center;
@@ -183,8 +222,8 @@ page {
   margin: 0 auto 20rpx;
   padding: 0;
   border-radius: 50%;
-  border: 2rpx dashed var(--brand-primary, #3b82f6);
-  background: #fff;
+  border: 2rpx dashed var(--brand-primary);
+  background: var(--bg-card);
   line-height: 1;
   overflow: hidden;
 }
@@ -198,14 +237,14 @@ page {
 .avatar-preview-text {
   display: block;
   font-size: 22rpx;
-  color: var(--brand-primary, #3b82f6);
+  color: var(--brand-primary);
 }
 
 .nickname-input {
   margin-bottom: 20rpx;
   padding: 0 24rpx;
   height: 88rpx;
-  background: #fff;
+  background: var(--bg-card);
   border-radius: 12rpx;
   font-size: 28rpx;
 }

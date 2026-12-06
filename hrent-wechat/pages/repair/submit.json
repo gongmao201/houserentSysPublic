@@ -1,6 +1,6 @@
 {
   "navigationBarTitleText": "我要报修",
-  "backgroundColor": "#F5F7FA",
+  "backgroundColor": "#F7F8FA",
   "usingComponents": {
     "van-icon": "@vant/weapp/icon/index",
     "van-button": "@vant/weapp/button/index"

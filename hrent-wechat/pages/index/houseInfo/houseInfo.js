@@ -44,7 +44,14 @@ Page({
     viewDate: '',
     startDate: '',
     endDate: '',
-    rentVisiable: false
+    // [UI-03] 日期选择器边界由 JS 动态注入：看房=今天~+90天，租期=今天~+5年
+    viewDateStart: '',
+    viewDateEnd: '',
+    rentDateStart: '',
+    rentDateEnd: '',
+    // [UI-14] 提交守卫，防连点重复提交
+    viewSubmitting: false,
+    rentSubmitting: false
   },
 
   /**
@@ -109,16 +116,27 @@ Page({
     }).catch(err => {
       console.log(err)
     });
-    //获取当前日期，将开始日期设置为当前日期的后一天
-    var myDate = new Date()
-    // console.log(myDate.getMonth())
+    // [UI-04] getMonth() 是 0 基，必须 +1；月/日补零，避免拼出 2026-12-6 这类非法日期
+    var today = this.formatDate(new Date())
+    // [UI-03] 看房日期：今天 ~ +90 天；租房结束日期：今天 ~ +5 年
+    var plus90 = new Date()
+    plus90.setDate(plus90.getDate() + 90)
+    var plus5y = new Date()
+    plus5y.setFullYear(plus5y.getFullYear() + 5)
     this.setData({
-      startDate: myDate.getFullYear() + "-" + myDate.getMonth() + "-" + myDate.getDate(),
-      // endDate: myDate.getFullYear() + 1 + "-" + myDate.getMonth() + 1 + "-" + myDate.getDate(),
+      startDate: today,
+      viewDateStart: today,
+      viewDateEnd: this.formatDate(plus90),
+      rentDateStart: today,
+      rentDateEnd: this.formatDate(plus5y)
     })
+  },
 
-    
-
+  // 统一 yyyy-MM-dd 格式化
+  formatDate: function (d) {
+    var m = d.getMonth() + 1
+    var day = d.getDate()
+    return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (day < 10 ? '0' + day : day)
   },
 
   /**
@@ -178,11 +196,18 @@ Page({
       houseId:this.data.houseReource.id
     }
     api.post(path.path.getViewApplyByEntity,params).then(res=>{
-      //如果查询出来的数据还有状态没有处理的，并且在预约时间之内的，就提示用户
+      //如果查询出来的数据还有状态没有处理的，提示用户先取消旧申请
       if(res.data!=null){
         if(res.data.state==0||res.data.state==2){
-          $Toast({
-            content:'请将其余这个房源的其余看房申请结束之后再次申请'
+          // [UI-05] 病句改写 + 「去取消」直达申请页
+          wx.showModal({
+            title: '已有进行中的申请',
+            content: '你已有一个进行中的看房申请（申请中/待改约确认）。可先取消旧申请，再来预约',
+            confirmText: '去取消',
+            cancelText: '知道了',
+            success: r => {
+              if (r.confirm) wx.navigateTo({ url: '/pages/apply/apply' })
+            }
           })
           return;
         }
@@ -204,11 +229,18 @@ Page({
       houseId:this.data.houseReource.id
     }
     api.post(path.path.getRentApplyByEntity,params).then(res=>{
-      //如果查询出来的数据还有状态没有处理的，并且在预约时间之内的，就提示用户
+      //如果查询出来的数据还有状态没有处理的，提示用户先处理旧申请
       if(res.data!=null){
         if(res.data.state==0||res.data.state==1){
-          $Toast({
-            content:'请将其余这个房源的其余租房申请结束之后再次申请'
+          // [UI-05] 病句改写 + 「去查看」直达申请页
+          wx.showModal({
+            title: '已有进行中的申请',
+            content: '你已有一个进行中的租房申请（待审批/已通过待付押金）。可先在【我的-租房申请】处理，再来申请',
+            confirmText: '去查看',
+            cancelText: '知道了',
+            success: r => {
+              if (r.confirm) wx.navigateTo({ url: '/pages/apply/apply' })
+            }
           })
           return;
         }
@@ -288,60 +320,67 @@ Page({
       viewTime: e.detail.value
     })
   },
-  //增加一个看房申请
+  //增加一个租房申请
   Sure2() {
+    // [UI-14] 提交守卫：请求未返回前禁止重复点击
+    if (this.data.rentSubmitting) {
+      return
+    }
     let houseId = this.data.houseReource.id
     let endDate = this.data.endDate + " 23:59:59"
     let userId = wx.getStorageSync('loginData').id;
-          let params = {
-            applyUserId: userId,
-            houseId: houseId,
-            state: 0,
-            endTime: endDate
-          }
-          //生成租房申请
-          api.post(path.path.addRentApply, params).then(res => {
-            if (res.code == "200") {
-              $Message({
-                content: '租房申请已提交，请前往申请详情页面查看',
-                type: 'success'
-              })
-              this.setData({
-                showModal2: false
-              })
-              //向房东发送新增租房申请的消息
-              let params = {
-                receiverType:'0',
-                receiverId:this.data.houseReource.createBy.id,
-                title:'新增租房申请',
-                text:baseMessage.addRentApply(),
-                state:0
-              }
-              //向后端发送请求，增加消息
-              this.$network.addMessage(params).then(res=>{
-
-              }).catch(err=>{
-                console.log(err)
-              })
-            }
-          }).catch(err => {
-            console.log(err)
-          })
+    this.setData({ rentSubmitting: true })
+    let params = {
+      applyUserId: userId,
+      houseId: houseId,
+      state: 0,
+      endTime: endDate
+    }
+    //生成租房申请
+    api.post(path.path.addRentApply, params).then(res => {
+      this.setData({ rentSubmitting: false })
+      if (res.code == "200") {
+        $Message({
+          content: '租房申请已提交，请前往申请详情页面查看',
+          type: 'success'
+        })
+        this.setData({
+          showModal2: false
+        })
+        //向房东发送新增租房申请的消息
+        // [UI-02] this.$network 未定义必抛异常，改走项目已有封装 message/save
+        this.sendOwnerMessage({
+          receiverType: '0',
+          receiverId: this.data.houseReource.createBy.id,
+          title: '新增租房申请',
+          text: baseMessage.addRentApply(),
+          state: 0
+        })
+      }
+    }).catch(err => {
+      this.setData({ rentSubmitting: false })
+      console.log('租房申请提交失败', err)
+      $Toast({ content: '提交失败，请稍后重试' })
+    })
   },
   //增加一个看房申请
   Sure() {
+    // [UI-14] 提交守卫：请求未返回前禁止重复点击
+    if (this.data.viewSubmitting) {
+      return
+    }
     let userId = wx.getStorageSync('loginData').id;
     //处理看房时间
-    // console.log(this.data.viewDate+" "+this.data.viewTime)
     let params = {
       applyUserId: userId,
       houseId: this.data.houseReource.id,
       viewTime: this.data.viewDate + " " + this.data.viewTime,
       state: 0,
     }
+    this.setData({ viewSubmitting: true })
     //向后端发送请求
     api.post(path.path.addViewApply, params).then(res => {
-      // console.log(res)
+      this.setData({ viewSubmitting: false })
       $Message({
         content: '看房申请已提交，请前往申请页面查看详情',
         type: 'success'
@@ -351,33 +390,28 @@ Page({
         showModal: false
       })
       //向房东发送看房申请的消息
-      let params = {
-        receiverType:'0',
-        receiverId:this.data.houseReource.createBy.id,
-        title:'新增看房申请',
-        text:baseMessage.addViewApply(),
-        state:0
-      }
-      //向后端发送请求，增加消息
-      this.$network.addMessage(params).then(res=>{
-
-      }).catch(err=>{
-        console.log(err)
+      // [UI-02] this.$network 未定义必抛异常，改走项目已有封装 message/save
+      this.sendOwnerMessage({
+        receiverType: '0',
+        receiverId: this.data.houseReource.createBy.id,
+        title: '新增看房申请',
+        text: baseMessage.addViewApply(),
+        state: 0
       })
     }).catch(err => {
-      console.log(err)
+      this.setData({ viewSubmitting: false })
+      console.log('看房申请提交失败', err)
+      $Toast({ content: '提交失败，请稍后重试' })
     })
   },
-  sureRent() {
-    console.log(this.data.rentVisiable)
-    this.setData({
-      rentVisiable: false
-    })
-  },
-  cancelRent() {
-    console.log(this.data.rentVisiable)
-    this.setData({
-      rentVisiable: false
+  // [UI-02] 统一站内信发送：走 message/save，失败打日志不吞错
+  sendOwnerMessage(params) {
+    api.post(path.path.changeMessage, params).then(res => {
+      if (!res || res.code != 200) {
+        console.log('站内信发送失败', res)
+      }
+    }).catch(err => {
+      console.log('站内信发送异常', err)
     })
   },
   collectionChange(){

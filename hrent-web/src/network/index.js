@@ -172,9 +172,9 @@ const network = {
   approveRentApply(id){
     return request(POST, path.approveRentApply + '/' + id + '/approve')
   },
-  // [P0-07] 审核驳回
-  rejectRentApply(id){
-    return request(POST, path.rejectRentApply + '/' + id + '/reject')
+  // [P0-07] 审核驳回；[UI-08] 跨线契约：带必填 rejectReason（1-100 字）
+  rejectRentApply(id, rejectReason){
+    return request(POST, path.rejectRentApply + '/' + id + '/reject', { rejectReason: rejectReason })
   },
   // [P0-07] 押金状态登记（3=已付 4=未付 5=完成）
   rentApplyDeposit(id, state){

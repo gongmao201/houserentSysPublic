@@ -145,11 +145,12 @@
         title="退租日必须在「起租日 ~ 今天」之间，确认后 30 天内租客可提交评价"
         style="margin-bottom: 12px"
       ></el-alert>
-      <el-form :model="terminateForm" label-width="110px" size="small">
+      <!-- [UI-18] rules 校验，错误定位到字段 -->
+      <el-form ref="terminateForm" :model="terminateForm" :rules="terminateRules" label-width="110px" size="small">
         <el-form-item label="租约号">
           <span>{{ terminateForm.id }}</span>
         </el-form-item>
-        <el-form-item label="实际退租日" required>
+        <el-form-item label="实际退租日" prop="actualEndDate" required>
           <el-date-picker
             v-model="terminateForm.actualEndDate"
             type="date"
@@ -205,6 +206,10 @@ export default {
       detail: null,
       terminateVisible: false,
       terminateForm: { id: '', actualEndDate: today(), reason: '' },
+      // [UI-18] 退租表单校验
+      terminateRules: {
+        actualEndDate: [{ required: true, message: '请选择实际退租日期', trigger: 'change' }]
+      },
       endDatePickerOptions: {
         disabledDate: function (d) {
           return d.getTime() > Date.now();
@@ -320,10 +325,12 @@ export default {
       this.terminateVisible = true;
     },
     submitTerminate() {
-      if (!this.terminateForm.actualEndDate) {
-        this.$message.warning('请选择实际退租日期');
-        return;
-      }
+      // [UI-18] rules 校验替代 toast 提示
+      this.$refs.terminateForm.validate(valid => {
+        if (valid) this.doTerminate();
+      });
+    },
+    doTerminate() {
       this.acting = true;
       v2.terminateLease(this.terminateForm.id, {
         actualEndDate: this.terminateForm.actualEndDate,

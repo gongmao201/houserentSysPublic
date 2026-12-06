@@ -33,9 +33,8 @@
           src="{{picLocal + item.picList[0].url}}"
           mode="aspectFill"
         />
-        <view wx:else class="cover-empty">
-          <van-icon name="wap-home-o" size="40rpx" />
-        </view>
+        <!-- [UI-13] 无图统一插画兜底 -->
+        <view wx:else class="cover-empty house-noimg"></view>
       </view>
 
       <view class="card-body">
@@ -57,13 +56,8 @@
     <view class="list-tip" wx:if="{{noMore}}">到底啦，共 {{total}} 套</view>
   </block>
 
-  <!-- 空态 -->
-  <view class="empty" wx:else>
-    <van-icon name="star-o" size="56rpx" />
-    <text class="empty-title">还没有收藏的房源</text>
-    <text class="empty-desc">在房源详情页点一下收藏，就会出现在这里</text>
-    <view class="empty-btn" bindtap="toIndex">去逛逛</view>
-  </view>
+  <!-- [UI-D8] 空态统一组件 -->
+  <empty-state wx:else image="collection" title="还没有收藏的房源" desc="在房源详情页点一下收藏，就会出现在这里" action-text="去逛逛" bind:action="toIndex" />
 
   <view class="loading-more" wx:if="{{bottomLoading}}">正在加载…</view>
 </view>

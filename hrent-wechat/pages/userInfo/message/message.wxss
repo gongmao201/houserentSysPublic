@@ -292,3 +292,24 @@ page {
   font-size: 22rpx;
   color: var(--text-muted);
 }
+
+/* [UI-06] 消息卡「···」更多按钮 */
+.msg-more {
+  margin-left: 12rpx;
+  padding: 0 12rpx;
+  font-size: 30rpx;
+  color: var(--text-muted);
+  line-height: 1.2;
+}
+
+/* [UI-08] 拒绝原因弹窗（与 styles/list.wxss 同款） */
+.reject-mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: rgba(0,0,0,.45); z-index: 900; }
+.reject-box { position: fixed; left: 48rpx; right: 48rpx; top: 50%; transform: translateY(-50%); background: var(--bg-card); border-radius: 20rpx; padding: 32rpx; z-index: 901; }
+.reject-title { font-size: 30rpx; font-weight: 600; margin-bottom: 20rpx; }
+.reject-input { width: 100%; min-height: 160rpx; box-sizing: border-box; background: var(--bg-page); border-radius: 12rpx; padding: 16rpx; font-size: 26rpx; }
+.reject-counter { text-align: right; font-size: 22rpx; color: var(--text-muted); margin-top: 8rpx; }
+.reject-foot { display: flex; gap: 20rpx; margin-top: 24rpx; }
+.reject-btn { flex: 1; text-align: center; padding: 18rpx 0; border-radius: 12rpx; font-size: 28rpx; }
+.reject-btn-ghost { color: var(--text-secondary); background: var(--bg-page); }
+.reject-btn-primary { color: #FFFFFF; background: var(--brand-danger); font-weight: 600; }
+.reject-btn-disabled { opacity: .5; pointer-events: none; }

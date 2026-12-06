@@ -1,4 +1,6 @@
 /* pages/userInfo/collection/collection.wxss · 我的收藏 */
+/* [UI-13] 统一无图兜底插画 */
+@import "../../../styles/noimg.wxss";
 page {
   background: var(--bg-page);
   font-family: var(--app-font-family);
@@ -20,6 +22,7 @@ page {
 }
 
 /* 房源卡 */
+/* [UI-D5] 补统一卡片投影 */
 .card {
   display: flex;
   gap: var(--app-space-2);
@@ -27,6 +30,7 @@ page {
   margin-bottom: var(--app-space-3);
   background: var(--bg-card);
   border-radius: var(--app-radius-card);
+  box-shadow: var(--app-shadow-card);
 }
 
 .card-hover {

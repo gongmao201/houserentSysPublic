@@ -18,12 +18,38 @@ Page({
     count: 0,
     // [P0-04] 标签过滤需要传 id（后端按 b.tag_id in (...) 匹配），这里维护 name -> id
     tagIdMap: {},
-    isTenant: true
+    isTenant: true,
+    // [UI-D3] 运营 Banner（/pic/findAllJson），无数据整块隐藏
+    banners: [],
+    // [UI-D3] 搜索区下滑折叠吸顶
+    collapsed: false
   },
 
   onLoad() {
     this.loadTags()
     this.loadHouses(true)
+    this.loadBanners()
+  },
+
+  // [UI-D3] 页面滚动超过阈值时搜索区从 88rpx 折叠到 64rpx
+  onPageScroll(e) {
+    const collapsed = e.scrollTop > 80
+    if (collapsed !== this.data.collapsed) {
+      this.setData({ collapsed })
+    }
+  },
+
+  loadBanners() {
+    api.post(path.path.findAllPic, {}).then((res) => {
+      const list = (res && res.data) || []
+      const banners = list
+        .filter((p) => p && p.url)
+        .slice(0, 5)
+        .map((p) => app.globalData.fmtImg(p.url))
+      this.setData({ banners })
+    }).catch(() => {
+      // Banner 失败不影响主列表
+    })
   },
 
   onShow() {

@@ -1,3 +1,6 @@
 {
-  "navigationBarTitleText": "申请"
+  "navigationBarTitleText": "申请",
+  "usingComponents": {
+    "empty-state": "../../components/empty-state/index"
+  }
 }

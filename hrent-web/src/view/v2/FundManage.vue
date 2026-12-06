@@ -77,9 +77,10 @@
         </div>
 
         <el-dialog title="房东发起扣款" :visible.sync="deductionDialog" width="460px">
-          <el-form size="small" label-width="90px">
-            <el-form-item label="金额(元)"><el-input v-model="deduction.amountYuan" placeholder="如 200.00"></el-input></el-form-item>
-            <el-form-item label="类型">
+          <!-- [UI-18] rules 校验，错误定位到字段 -->
+          <el-form ref="deductionForm" :model="deduction" :rules="deductionRules" size="small" label-width="90px">
+            <el-form-item label="金额(元)" prop="amountYuan"><el-input v-model="deduction.amountYuan" placeholder="如 200.00"></el-input></el-form-item>
+            <el-form-item label="类型" prop="reasonType">
               <el-select v-model="deduction.reasonType" style="width: 100%">
                 <el-option label="人为损坏" value="DAMAGE"></el-option>
                 <el-option label="欠费" value="ARREARS"></el-option>
@@ -87,7 +88,7 @@
                 <el-option label="其他" value="OTHER"></el-option>
               </el-select>
             </el-form-item>
-            <el-form-item label="原因"><el-input v-model="deduction.reason" type="textarea" :rows="3"></el-input></el-form-item>
+            <el-form-item label="原因" prop="reason"><el-input v-model="deduction.reason" type="textarea" :rows="3"></el-input></el-form-item>
           </el-form>
           <span slot="footer">
             <el-button size="small" @click="deductionDialog = false">取消</el-button>
@@ -180,6 +181,14 @@ export default {
       loading: { ledger: false, deduction: false, order: false, esign: false },
       deductionDialog: false,
       deduction: { amountYuan: '200.00', reasonType: 'DAMAGE', reason: '主卧墙面人为破损修补' },
+      // [UI-18] 扣款表单校验
+      deductionRules: {
+        amountYuan: [
+          { required: true, message: '请输入扣款金额', trigger: 'blur' },
+          { pattern: /^\d+(\.\d{1,2})?$/, message: '金额格式：数字，最多两位小数', trigger: 'blur' }
+        ],
+        reason: [{ required: true, message: '请填写扣款原因，租客确认时可见', trigger: 'blur' }]
+      },
       orderForm: { bizType: 'DEPOSIT', bizId: 'SEEDG026' },
       currentOrder: null,
       orders: [],
@@ -199,6 +208,12 @@ export default {
     },
     createDeduction() {
       if (!this.ledger) { return; }
+      // [UI-18] rules 校验通过后再换算提交
+      this.$refs.deductionForm.validate(valid => {
+        if (valid) this.doCreateDeduction();
+      });
+    },
+    doCreateDeduction() {
       let amountFen;
       try { amountFen = yuan2fen(this.deduction.amountYuan); }
       catch (e) { this.$message.error(e.message); return; }

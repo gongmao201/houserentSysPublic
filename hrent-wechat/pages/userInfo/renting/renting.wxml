@@ -1,6 +1,8 @@
 <view class="page">
   <view class="house-row" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="toHouse">
-    <image class="house-pic" src="{{item._pic}}" mode="aspectFill"></image>
+    <!-- [UI-13] 无图统一插画兜底 -->
+    <image wx:if="{{item._pic}}" class="house-pic" src="{{item._pic}}" mode="aspectFill"></image>
+    <view wx:else class="house-pic house-noimg"></view>
     <view class="house-main">
       <view class="house-title">{{item._title}}</view>
       <view class="house-sub">{{item._addr}}</view>
@@ -9,5 +11,5 @@
       </view>
     </view>
   </view>
-  <view class="empty" wx:if="{{!list.length}}">暂无正在租的房源</view>
+  <empty-state wx:if="{{!list.length}}" image="house" title="暂无正在租的房源" desc="租房申请通过并付押金后显示在这里" />
 </view>

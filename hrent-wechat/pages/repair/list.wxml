@@ -4,7 +4,7 @@
     <view
       wx:for="{{tabs}}"
       wx:key="value"
-      class="tab {{active === item.value ? 'tab-active' : ''}}"
+      class="tab {{tabValue === item.value ? 'tab-active' : ''}}"
       data-v="{{item.value}}"
       bindtap="onTab"
     >{{item.label}}</view>
@@ -12,7 +12,7 @@
 
   <view class="body">
     <van-skeleton wx:if="{{loading && list.length === 0}}" row="4" title />
-    <van-empty wx:elif="{{!loading && !error && list.length === 0}}" description="暂无报修记录" />
+    <empty-state wx:elif="{{!loading && !error && list.length === 0}}" image="bill" title="暂无报修记录" desc="家里设施坏了？点右下角发起报修" action-text="新建报修" bind:action="toSubmit" />
     <view wx:elif="{{error}}" class="error-state">
       <text class="error-text">报修记录加载失败</text>
       <van-button size="mini" type="primary" bind:click="retry">重试</van-button>
@@ -24,7 +24,7 @@
             <van-icon name="setting-o" class="type-icon" />
             <text>{{item.typeText}}报修</text>
           </view>
-          <van-tag type="{{item.tagType}}">{{item.statusText}}</van-tag>
+          <van-tag type="{{item.tagType}}"><van-icon wx:if="{{item.statusIcon}}" name="{{item.statusIcon}}" size="20rpx" class="tag-icon" />{{item.statusText}}</van-tag>
         </view>
         <view class="order-desc">{{item.description}}</view>
         <view class="timeline">
@@ -57,8 +57,8 @@
     </block>
   </view>
 
+  <!-- [UI-D7] FAB：96rpx 圆形主题色 + 44rpx 白色面性图标 -->
   <view class="fab" bindtap="toSubmit">
-    <van-icon name="plus" size="20px" />
-    <text class="fab-text">报修</text>
+    <van-icon name="add-o" size="44rpx" color="#FFFFFF" />
   </view>
 </view>

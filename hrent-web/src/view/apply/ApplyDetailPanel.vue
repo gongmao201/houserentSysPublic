@@ -548,7 +548,9 @@ export default {
       if (this.status === 1) {
         result = { title: "申请通过", desc: "已通过审核，等待租客支付押金。", icon: "el-icon-circle-check", state: "done" };
       } else if (this.status === 2) {
-        result = { title: "申请驳回", desc: "申请未通过，流程结束。", icon: "el-icon-circle-close", state: "rejected" };
+        // [UI-08] 驳回原因来自 rejectReason（跨线契约），历史数据为 null 不报错
+        const reason = this.apply && this.apply.rejectReason;
+        result = { title: "申请驳回", desc: reason ? "拒绝原因：" + reason : "申请未通过，流程结束。", icon: "el-icon-circle-close", state: "rejected" };
       } else if (this.status === 3) {
         result = { title: "押金已支付", desc: "押金已到账，可进入合同签署。", icon: "el-icon-bank-card", state: "done" };
       } else if (this.status === 4) {

@@ -3,10 +3,11 @@ const api = require('../../config/api')
 const path = require('../../config/path')
 
 const STATUS = {
-  UNPAID: { text: '待缴', type: 'warning' },
-  MARKED: { text: '待房东确认', type: 'primary' },
-  PAID: { text: '已缴', type: 'success' },
-  OVERDUE: { text: '逾期', type: 'danger' }
+  // [UI-D6] 状态 tag 面性小图标，颜色跟随 tag 文字色
+  UNPAID: { text: '待缴', type: 'warning', icon: 'clock-o' },
+  MARKED: { text: '待房东确认', type: 'primary', icon: 'chat-o' },
+  PAID: { text: '已缴', type: 'success', icon: 'checked' },
+  OVERDUE: { text: '逾期', type: 'danger', icon: 'warning' }
 }
 
 const TABS = [
@@ -60,6 +61,7 @@ Page({
       paidYuan: money(b.paidFen),
       payableDateText: day(b.payableDate),
       statusText: st.text,
+      statusIcon: st.icon,
       tagType: st.type
     })
   },

@@ -1,7 +1,9 @@
 <view class="page">
   <view class="card" wx:for="{{list}}" wx:key="id">
     <view class="house-row" data-house="{{item.houseId}}" bindtap="toHouse">
-      <image class="house-pic" src="{{item._pic}}" mode="aspectFill"></image>
+      <!-- [UI-13] 无图统一插画兜底 -->
+      <image wx:if="{{item._pic}}" class="house-pic" src="{{item._pic}}" mode="aspectFill"></image>
+      <view wx:else class="house-pic house-noimg"></view>
       <view class="house-main">
         <view class="house-title">{{item._title}}</view>
         <view class="house-sub">{{item._addr}}</view>
@@ -17,5 +19,26 @@
       <button size="mini" type="warn" data-id="{{item.id}}" data-state="3" bindtap="handle">拒绝</button>
     </view>
   </view>
-  <view class="empty" wx:if="{{!list.length}}">暂无待处理的看房申请</view>
+  <empty-state wx:if="{{!list.length}}" image="message" title="暂无待处理的看房申请" desc="有新的申请时会实时提醒你" />
+
+  <!-- [UI-08] 拒绝原因弹窗：必填、≤100 字、带计数器 -->
+  <view wx:if="{{rejectVisible}}">
+    <view class="reject-mask" bindtap="rejectCancel" />
+    <view class="reject-box">
+      <view class="reject-title">填写拒绝原因</view>
+      <textarea
+        class="reject-input"
+        value="{{rejectText}}"
+        placeholder="告诉租客为什么拒绝，例如：该时段已有其他预约"
+        maxlength="100"
+        auto-height
+        bindinput="rejectInput"
+      ></textarea>
+      <view class="reject-counter">{{rejectText.length}}/100</view>
+      <view class="reject-foot">
+        <view class="reject-btn reject-btn-ghost" bindtap="rejectCancel">取消</view>
+        <view class="reject-btn reject-btn-primary {{rejectSubmitting ? 'reject-btn-disabled' : ''}}" bindtap="rejectConfirm">{{rejectSubmitting ? '提交中…' : '确认拒绝'}}</view>
+      </view>
+    </view>
+  </view>
 </view>

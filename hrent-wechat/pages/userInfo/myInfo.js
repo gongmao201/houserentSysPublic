@@ -50,13 +50,7 @@ Page({
    * 生命周期函数--监听页面初次渲染完成
    */
   onReady: function () {
-    let isLogin = wx.getStorageSync('isLogin')
-    if(isLogin==false){
-      $Message({
-        content:'请先进行登录',
-        type:'error' 
-      });
-    }
+    // [UI-05] 未登录不再弹错：页面内已有登录引导卡（login-bar），保持安静
   },
 
   /**
@@ -246,6 +240,25 @@ Page({
     //切换登录方式，使用管理系统的账号登录
     wx.navigateTo({
       url: './manageLogin/login',
+    })
+  },
+  // [UI-05] 退出登录：清 token 与本地登录态，回首页
+  logout(){
+    wx.showModal({
+      title: '退出登录',
+      content: '退出后需重新登录才能提交申请、查看账单',
+      confirmText: '退出',
+      success: res => {
+        if (!res.confirm) return
+        wx.removeStorageSync('token')
+        wx.removeStorageSync('loginData')
+        wx.setStorageSync('isLogin', false)
+        this.setData({ user: {}, isLandlord: false, nickname: '', avatarUrl: '' })
+        if (typeof this.getTabBar === 'function' && this.getTabBar()) {
+          this.getTabBar().sync('/pages/userInfo/myInfo')
+        }
+        wx.switchTab({ url: '/pages/index/index' })
+      }
     })
   },
   wechatLogin(){

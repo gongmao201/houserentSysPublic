@@ -109,16 +109,20 @@
             ></el-table-column>
             <el-table-column label="操作" width="130px">
               <template v-slot="scope">
+                <!-- [UI-16] icon-only 按钮补 title + 行级 loading -->
                 <el-button
                   size="mini"
                   type="primary"
                   icon="el-icon-edit"
+                  title="处理/查看"
                   @click="edit(scope.row)"
                 ></el-button>
                 <el-button
                   size="mini"
                   type="warning"
                   icon="el-icon-delete"
+                  title="删除"
+                  :loading="deletingId === scope.row.id"
                   @click="deleteApply(scope.row.id)"
                 ></el-button>
               </template>
@@ -299,11 +303,16 @@
                         >申请另选时间通过</el-tag
                       >
                     </div>
+                    <!-- [UI-08] 拒绝原因：历史数据为 null 不显示 -->
+                    <div class="reject-reason" v-if="handleApply.rejectReason">
+                      拒绝原因：{{ handleApply.rejectReason }}
+                    </div>
                     <div class="funBtn" v-if="canApprove">
                       <el-button
                         type="primary"
                         v-if="handleApply.state == 0"
                         size="mini"
+                        :loading="submitting"
                         @click="adoptApply"
                         >通过申请</el-button
                       >
@@ -311,6 +320,7 @@
                         type="primary"
                         v-if="handleApply.state == 0"
                         size="mini"
+                        :loading="submitting"
                         @click="chooseOtherTime"
                         >另选时间</el-button
                       >
@@ -318,6 +328,7 @@
                         type="primary"
                         v-if="handleApply.state == 0"
                         size="mini"
+                        :loading="submitting"
                         @click="refuseApply"
                         >拒绝申请</el-button
                       >
@@ -402,6 +413,10 @@ export default {
       handleApply: {},
       applyUser: {},
       chooseTimeVisible: false,
+      // [UI-14] 审批按钮在途标记，防连点
+      submitting: false,
+      // [UI-16] 行级删除 loading
+      deletingId: "",
       chooseTimeForm: {
         remake: "",
         date: "",
@@ -579,9 +594,11 @@ export default {
           let params = {
             id: id
           };
+          this.deletingId = id;
           this.$network
             .deleteViewApply(params)
             .then(response => {
+              this.deletingId = "";
               if (response.data && response.data.code == "200") {
                 this.$message({
                   message: "删除成功",
@@ -596,6 +613,7 @@ export default {
               }
             })
             .catch(err => {
+              this.deletingId = "";
               console.log(err);
             });
         })
@@ -650,9 +668,11 @@ export default {
             id: this.handleApply.id,
             state: 1
           };
+          this.submitting = true;
           this.$network
             .saveViewApply(params)
             .then(response => {
+              this.submitting = false;
               if (!response.data || response.data.code != "200") {
                 this.$message({
                   type: "error",
@@ -673,6 +693,7 @@ export default {
               this.findLookApplyByCondition();
             })
             .catch(err => {
+              this.submitting = false;
               console.log(err);
               this.$message({
                 type: "error",
@@ -696,25 +717,35 @@ export default {
         });
         return;
       }
-      this.$prompt("请输入拒绝理由（可不填）", "提示", {
+      // [UI-08] 拒绝原因必填、≤100 字；字段名走跨线契约 rejectReason
+      this.$prompt("请填写拒绝原因，租客可见", "拒绝申请", {
         confirmButtonText: "确定",
         cancelButtonText: "取消",
-        type: "warning"
+        inputType: "textarea",
+        inputPlaceholder: "例如：该时段已有其他预约",
+        inputValidator: val => {
+          const text = (val || "").trim();
+          if (!text) { return "请填写拒绝原因"; }
+          if (text.length > 100) { return "拒绝原因不能超过 100 字"; }
+          return true;
+        }
       })
         .then(value => {
           //向后端发送请求，修改这条信息的状态
           let params = {
             id: this.handleApply.id,
             state: 3,
-            remake: value.value
+            rejectReason: (value.value || "").trim()
           };
+          this.submitting = true;
           this.$network
             .saveViewApply(params)
             .then(response => {
+              this.submitting = false;
               if (!response.data || response.data.code != "200") {
                 this.$message({
                   type: "error",
-                  message: "操作失败，请稍后重试"
+                  message: (response.data && response.data.message) || "操作失败，请稍后重试"
                 });
                 return;
               }
@@ -734,6 +765,7 @@ export default {
               this.findLookApplyByCondition();
             })
             .catch(err => {
+              this.submitting = false;
               console.log(err);
               this.$message({
                 type: "error",
@@ -783,9 +815,11 @@ export default {
         remake: this.chooseTimeForm.remake
       };
       //向后端发送请求，更改申请信息
+      this.submitting = true;
       this.$network
         .saveViewApply(params)
         .then(response => {
+          this.submitting = false;
           if (!response.data || response.data.code != "200") {
             //失败时保留弹窗，方便重新提交
             this.$message({
@@ -811,6 +845,7 @@ export default {
           this.findLookApplyByCondition();
         })
         .catch(err => {
+          this.submitting = false;
           console.log(err);
           this.$message({
             type: "error",
@@ -936,6 +971,15 @@ export default {
   display: block;
   margin: 0px 100px;
   margin-top: 10px;
+}
+
+/* [UI-08] 拒绝原因灰字 */
+.reject-reason {
+  margin-top: 8px;
+  font-size: var(--font-caption);
+  color: var(--text-muted);
+  text-align: left;
+  padding-left: 20px;
 }
 
 /* [P2-05] 列表次要信息行（脱敏手机号） */

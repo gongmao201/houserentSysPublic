@@ -1,12 +1,12 @@
 {
   "navigationBarTitleText": "我的报修",
   "enablePullDownRefresh": true,
-  "backgroundColor": "#F5F7FA",
+  "backgroundColor": "#F7F8FA",
   "usingComponents": {
     "van-icon": "@vant/weapp/icon/index",
     "van-tag": "@vant/weapp/tag/index",
     "van-button": "@vant/weapp/button/index",
     "van-skeleton": "@vant/weapp/skeleton/index",
-    "van-empty": "@vant/weapp/empty/index"
+    "empty-state": "../../components/empty-state/index"
   }
 }

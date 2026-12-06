@@ -10,11 +10,14 @@
 
     <el-form :inline="true" size="small" :model="findPic" class="findPic">
       <el-form-item label="图片类型">
-        <el-select v-model="findPic.type" placeholder="请选择图片类型">
+        <!-- [UI-16] 类型下拉可清除 -->
+        <el-select v-model="findPic.type" placeholder="请选择图片类型" clearable>
           <el-option v-for="item in typeList" :label="item.label" :value="item.value" :key="item.value"></el-option>
         </el-select>
       </el-form-item>
       <el-button type="primary" size="mini" @click="findPage">查询</el-button>
+      <!-- [UI-16] 补重置 -->
+      <el-button size="mini" @click="resetFind">重置</el-button>
       <el-button type="primary" size="mini" @click="addPic" v-if="findPic.type==1">增加图片</el-button>
     </el-form>
     <ListState
@@ -55,7 +58,7 @@
       <el-table-column prop="updateDate" label="更新时间"></el-table-column>
       <el-table-column label="操作" width="130px">
         <template v-slot="scope">
-          <el-button size="mini" type="warning" icon="el-icon-delete" @click="deletePic(scope.row.id)"></el-button>
+          <el-button size="mini" type="warning" icon="el-icon-delete" title="删除" :loading="deletingId === scope.row.id" @click="deletePic(scope.row.id)"></el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -75,16 +78,22 @@
       <!--类似用户头像-->
       <div class="infoImg">
         <el-image :src="picLocal+''+picUrl" style="width: 300px;height: 200px;"></el-image>
+        <!-- [UI-16] 上传改手动 http-request，上传中显示骨架 -->
         <el-upload
-          :headers="uploadHeaders"
-          :action="uploadHead"
-          :on-success="uploadSuccess"
-          :before-upload="beforeUpload"
+          :http-request="doUpload"
           :show-file-list="false"
           list-type="picture-card"
           style="margin-top: 20px">
           <i class="el-icon-plus"></i>
         </el-upload>
+        <div v-if="uploading" class="upload-skeleton">
+          <el-skeleton :count="1" animated>
+            <template slot="template">
+              <el-image style="width: 148px; height: 148px" fit="cover"></el-image>
+            </template>
+          </el-skeleton>
+          <div class="upload-skeleton-text">图片上传中…</div>
+        </div>
       </div>
       <div slot="footer" class="dialog-footer">
         <el-button @click="type1Visible = false" size="mini">取 消</el-button>
@@ -98,6 +107,7 @@
 import {base} from "../config";
 import { applyLocalPage } from "../utils/page";
 import ListState from "../components/ListState";
+import axios from "axios";
 
 export default {
   name: "PicManage",
@@ -105,15 +115,16 @@ export default {
   data(){
     return{
       picName:'',
-      uploadHead:base.baseUrl+'/pic/uploadPic',
       picUrl:'',
       type1Visible:false,
       loading:false,
+      // [UI-16] 手动上传中标记 + 行级删除 loading
+      uploading:false,
+      deletingId:'',
       loadErr:null,
       findPic:{
         type:1
       },
-      uploadHeaders:{},
       picLocal: base.picLocal,
       baseUrl:base.baseUrl,
       picList:[
@@ -159,6 +170,11 @@ export default {
     }
   },
   methods:{
+    // [UI-16] 重置筛选条件并刷新
+    resetFind(){
+      this.findPic.type = null;
+      this.findPage();
+    },
     deletePic(id){
       this.$confirm('确定删除这张图片吗？','提示',{
         confirmButtonText: '确定',
@@ -168,7 +184,9 @@ export default {
         let params = {
           id:id
         }
+        this.deletingId = id;
         this.$network.deletePic(params).then(res=>{
+          this.deletingId = '';
           if(res.data.code=='200'){
             this.$message({
               type: 'success',
@@ -178,6 +196,9 @@ export default {
           }else{
             this.$message.error("删除失败")
           }
+        }).catch(()=>{
+          this.deletingId = '';
+          this.$message.error("删除失败")
         })
       }).catch(() => {
         this.$message({
@@ -269,30 +290,40 @@ export default {
       this.picName = '';
       this.type1Visible = true;
     },
-    uploadSuccess(response, file, fileList){
-      if(response.code=="200"){
-        this.picUrl = response.data;
-        this.picName = file.name;
-        fileList=[];
-        this.$message.success("上传成功")
-      }else{
-        this.$message.error("上传失败！");
-      }
-    },
-    beforeUpload(file){
-      if (localStorage.getItem('token')) {
-        this.uploadHeaders.token = localStorage.getItem('token');
-      }
-      //基础校验：只允许图片，且不超过 10MB
+    // [UI-16] 手动上传：校验 + FormData 直传，上传中显示骨架
+    doUpload(options){
+      const file = options && options.file;
       if (!file || !file.type || file.type.indexOf('image/') !== 0) {
         this.$message.error("只能上传图片文件");
-        return false;
+        return;
       }
       if (file.size > 10 * 1024 * 1024) {
         this.$message.error("图片大小不能超过 10MB");
-        return false;
+        return;
       }
-      return true;
+      this.uploading = true;
+      const fd = new FormData();
+      fd.append('file', file);
+      axios.post(base.baseUrl + '/pic/uploadPic', fd, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+          token: localStorage.getItem('token') || ''
+        }
+      }).then(res => {
+        const r = res.data;
+        if (r && r.code == "200") {
+          this.picUrl = r.data;
+          this.picName = file.name;
+          this.$message.success("上传成功");
+        } else {
+          this.$message.error((r && r.message) || "上传失败！");
+        }
+      }).catch(err => {
+        console.log(err);
+        this.$message.error("上传失败！");
+      }).then(() => {
+        this.uploading = false;
+      });
     },
     addPicType1(){
       //图片地址为空时不提交
@@ -332,5 +363,13 @@ export default {
 .picShow{
   height: 50px;
   width: 50px;
+}
+.upload-skeleton{
+  margin-top: 12px;
+}
+.upload-skeleton-text{
+  margin-top: 6px;
+  font-size: var(--font-caption);
+  color: var(--text-muted);
 }
 </style>
