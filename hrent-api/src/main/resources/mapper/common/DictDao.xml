@@ -213,14 +213,14 @@
         where id= #{id}
     </update>
 
-    <!--通过主键删除-->
+    <!--通过主键删除 [SEC-01] where 1=0：空 id 必须 0 行 -->
     <delete id="delete">
         update sys_dict
         <set>
             del_flag = 1,
         </set>
         where
-        1=1
+        1=0
         <if test="id != null and id != ''">
             and id = #{id}
         </if>
