@@ -1,5 +1,7 @@
 package com.wt.hrentSystem.hrent.service;
 
+import com.wt.hrentSystem.api.v2.PicAudit;
+import com.wt.hrentSystem.api.v2.PicAuditService;
 import com.wt.hrentSystem.common.entity.Page;
 import com.wt.hrentSystem.common.entity.User;
 import com.wt.hrentSystem.common.service.BaseService;
@@ -16,8 +18,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service("HouseResourceService")
 public class HouseResourceService extends BaseService<HouseResourceDao, HouseResource> {
@@ -27,6 +34,9 @@ public class HouseResourceService extends BaseService<HouseResourceDao, HouseRes
 
     @Resource
     TagService tagService;
+
+    @Resource
+    PicAuditService picAuditService;
 
     /**
      * 通过ID查询单条数据
@@ -41,6 +51,8 @@ public class HouseResourceService extends BaseService<HouseResourceDao, HouseRes
         pic.setHouseId(houseResource.getId());
         houseResource.setPicList(picService.findList(pic));
         houseResource.setTagList(tagService.findByHouseId(houseResource.getId()));
+        // [CMP-02] 详情同样过滤违规图、待审图换占位
+        applyAuditMask(Collections.singletonList(houseResource));
         return houseResource;
     }
 
@@ -54,6 +66,97 @@ public class HouseResourceService extends BaseService<HouseResourceDao, HouseRes
     }
 
     /**
+     * [PERF-01] 列表图片/标签批量回填。
+     * 原实现每条房源各查一次图片、一次标签（10 条房源 = 1 + 20 条 SQL）；
+     * 改为一次 in 查询后在内存按 houseId 分组，10 条房源固定 3 条 SQL（主查询 + 图片 + 标签）。
+     */
+    private void fillPicsAndTags(List<HouseResource> list) {
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+        List<String> houseIds = new ArrayList<>(list.size());
+        for (HouseResource resource : list) {
+            if (resource != null && StringUtils.isNotBlank(resource.getId())) {
+                houseIds.add(resource.getId());
+            }
+        }
+        if (houseIds.isEmpty()) {
+            return;
+        }
+        Map<String, List<Pic>> picMap = picService.findByHouseIds(houseIds).stream()
+                .collect(Collectors.groupingBy(Pic::getHouseId));
+        Map<String, List<TagDto>> tagMap = tagService.findByHouseIds(houseIds).stream()
+                .collect(Collectors.groupingBy(TagDto::getHouseId));
+        for (HouseResource resource : list) {
+            if (resource == null) {
+                continue;
+            }
+            resource.setPicList(picMap.getOrDefault(resource.getId(), Collections.emptyList()));
+            resource.setTagList(tagMap.getOrDefault(resource.getId(), Collections.emptyList()));
+        }
+        applyAuditMask(list);
+    }
+
+    /**
+     * [CMP-02] 按图片审核状态处理列表：
+     *   - REJECT：从列表剔除（前端不再拿到违规图）；
+     *   - PENDING/REVIEW：URL 换成固定占位图，并带 auditStatus；
+     *   - PASS 或没有审核记录（历史图片）：原样返回。
+     */
+    private void applyAuditMask(List<HouseResource> list) {
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+        List<String> fileNames = new ArrayList<>();
+        for (HouseResource resource : list) {
+            if (resource == null || resource.getPicList() == null) {
+                continue;
+            }
+            for (Pic pic : resource.getPicList()) {
+                String fileName = PicAuditService.fileNameOf(pic.getUrl());
+                if (StringUtils.isNotBlank(fileName)) {
+                    fileNames.add(fileName);
+                }
+            }
+        }
+        if (fileNames.isEmpty()) {
+            return;
+        }
+        Map<String, PicAudit> auditMap = picAuditService.findMapByFileNames(fileNames);
+        for (HouseResource resource : list) {
+            if (resource == null || resource.getPicList() == null) {
+                continue;
+            }
+            Iterator<Pic> iterator = resource.getPicList().iterator();
+            while (iterator.hasNext()) {
+                Pic pic = iterator.next();
+                String fileName = PicAuditService.fileNameOf(pic.getUrl());
+                PicAudit audit = fileName == null ? null : auditMap.get(fileName);
+                if (audit == null) {
+                    // 该图片没有审核记录（功能上线前的历史图 / 非上传链路写入）：默认放行
+                    pic.setAuditStatus(PicAudit.STATUS_PASS);
+                    continue;
+                }
+                pic.setAuditStatus(audit.getStatus());
+                if (PicAudit.STATUS_REJECT.equals(audit.getStatus())) {
+                    iterator.remove();
+                } else if (!PicAudit.STATUS_PASS.equals(audit.getStatus())) {
+                    pic.setUrl(placeholderFor(pic.getUrl()));
+                }
+            }
+        }
+    }
+
+    /** 保持原 URL 口径：v2 图用 /images/ 前缀，存量图用相对 /images 的路径 */
+    private String placeholderFor(String originalUrl) {
+        String placeholder = PicAuditService.placeholderName();
+        if (originalUrl != null && originalUrl.startsWith("/images/")) {
+            return "/images/" + placeholder;
+        }
+        return "/" + placeholder;
+    }
+
+    /**
      * 分页查询多条数据
      * @param page
      * @param houseResource
@@ -62,19 +165,8 @@ public class HouseResourceService extends BaseService<HouseResourceDao, HouseRes
     public Page<HouseResource> findPage(Page page, HouseResource houseResource) {
         Page page1 = super.findPage(page, houseResource);
         List<HouseResource> list = page1.getList();
-        for (HouseResource resource : list) {
-
-            //找出房源的所有图片
-            Pic pic = new Pic();
-            pic.setHouseId(resource.getId());
-            List<Pic> picList = picService.findList(pic);
-            resource.setPicList(picList);
-            //查找所有的标签
-
-            List<TagDto> tagList = tagService.findByHouseId(resource.getId());
-            resource.setTagList(tagList);
-
-        }
+        // [PERF-01] 批量回填图片与标签（原逐条查询，10 条房源会打出 20 条 SQL）
+        fillPicsAndTags(list);
         return page1;
     }
 
@@ -87,19 +179,8 @@ public class HouseResourceService extends BaseService<HouseResourceDao, HouseRes
         }
         houseResource.setPage(page);
         List<HouseResource> list = this.dao.findHouseByConditionPage(houseResource);
-        for (HouseResource resource : list) {
-
-            //找出房源的所有图片
-            Pic pic = new Pic();
-            pic.setHouseId(resource.getId());
-            List<Pic> picList = picService.findList(pic);
-            resource.setPicList(picList);
-            //查找所有的标签
-
-            List<TagDto> tagList = tagService.findByHouseId(resource.getId());
-            resource.setTagList(tagList);
-
-        }
+        // [PERF-01] 批量回填图片与标签（原逐条查询，10 条房源会打出 20 条 SQL）
+        fillPicsAndTags(list);
         page.setList(list);
         // [P1-01] 补真实总数：小程序搜索页用 count 判断是否还能加载下一页
         page.setCount(this.dao.countHouseByCondition(houseResource));
@@ -212,19 +293,8 @@ public class HouseResourceService extends BaseService<HouseResourceDao, HouseRes
         }
         houseResource.setPage(page);
         List<HouseResource> list = this.dao.findByRolePage(houseResource);
-        for (HouseResource resource : list) {
-
-            //找出房源的所有图片
-            Pic pic = new Pic();
-            pic.setHouseId(resource.getId());
-            List<Pic> picList = picService.findList(pic);
-            resource.setPicList(picList);
-            //查找所有的标签
-
-            List<TagDto> tagList = tagService.findByHouseId(resource.getId());
-            resource.setTagList(tagList);
-
-        }
+        // [PERF-01] 批量回填图片与标签（原逐条查询，10 条房源会打出 20 条 SQL）
+        fillPicsAndTags(list);
         page.setList(list);
         return page;
     }
@@ -249,19 +319,8 @@ public class HouseResourceService extends BaseService<HouseResourceDao, HouseRes
         }
         houseResource.setPage(page);
         List<HouseResource> list = this.dao.findViewedHousePage(houseResource);
-        for (HouseResource resource : list) {
-
-            //找出房源的所有图片
-            Pic pic = new Pic();
-            pic.setHouseId(resource.getId());
-            List<Pic> picList = picService.findList(pic);
-            resource.setPicList(picList);
-            //查找所有的标签
-
-            List<TagDto> tagList = tagService.findByHouseId(resource.getId());
-            resource.setTagList(tagList);
-
-        }
+        // [PERF-01] 批量回填图片与标签（原逐条查询，10 条房源会打出 20 条 SQL）
+        fillPicsAndTags(list);
         page.setList(list);
         return page;
     }
@@ -273,19 +332,8 @@ public class HouseResourceService extends BaseService<HouseResourceDao, HouseRes
         }
         houseResource.setPage(page);
         List<HouseResource> list = this.dao.findCollectionHousePage(houseResource);
-        for (HouseResource resource : list) {
-
-            //找出房源的所有图片
-            Pic pic = new Pic();
-            pic.setHouseId(resource.getId());
-            List<Pic> picList = picService.findList(pic);
-            resource.setPicList(picList);
-            //查找所有的标签
-
-            List<TagDto> tagList = tagService.findByHouseId(resource.getId());
-            resource.setTagList(tagList);
-
-        }
+        // [PERF-01] 批量回填图片与标签（原逐条查询，10 条房源会打出 20 条 SQL）
+        fillPicsAndTags(list);
         page.setList(list);
         return page;
     }
@@ -297,19 +345,8 @@ public class HouseResourceService extends BaseService<HouseResourceDao, HouseRes
         }
         houseResource.setPage(page);
         List<HouseResource> list = this.dao.findRentingHousePage(houseResource);
-        for (HouseResource resource : list) {
-
-            //找出房源的所有图片
-            Pic pic = new Pic();
-            pic.setHouseId(resource.getId());
-            List<Pic> picList = picService.findList(pic);
-            resource.setPicList(picList);
-            //查找所有的标签
-
-            List<TagDto> tagList = tagService.findByHouseId(resource.getId());
-            resource.setTagList(tagList);
-
-        }
+        // [PERF-01] 批量回填图片与标签（原逐条查询，10 条房源会打出 20 条 SQL）
+        fillPicsAndTags(list);
         page.setList(list);
         return page;
     }

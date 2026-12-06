@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.annotation.Resource;
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageWriteParam;
@@ -55,7 +56,21 @@ public class FileService {
     @Value("${file.local:./static/images}")
     private String localDir;
 
+    @Resource
+    private PicAuditService picAuditService;
+
     public Map<String, Object> upload(MultipartFile file) {
+        return upload(file, 2, null);
+    }
+
+    /**
+     * [CMP-02] 带业务场景的上传重载：原调用方继续走 upload(file)，行为不变；
+     * 需要在审核记录里带业务归属时传 refId（如房源 id / 账单 id）。
+     *
+     * @param scene 微信内容安全场景：1 资料 2 评论 3 论坛 4 社交日志，默认 2
+     * @param refId 业务关联 id，可为空
+     */
+    public Map<String, Object> upload(MultipartFile file, Integer scene, String refId) {
         if (file == null || file.isEmpty()) {
             throw ApiException.bad("上传文件不能为空");
         }
@@ -78,6 +93,8 @@ public class FileService {
         } catch (IOException e) {
             throw new ApiException(ApiCodes.SERVER_ERROR, "读取上传文件失败");
         }
+        // [SEC-14] 显式魔数校验：Content-Type 与扩展名都可伪造，落盘/解码前先验真实字节
+        validateMagic(raw, ext);
 
         BufferedImage source = null;
         try {
@@ -92,7 +109,7 @@ public class FileService {
         // webp / 无法解码：原图落盘，显式标记未压缩，不伪造尺寸
         if (source == null) {
             if ("webp".equals(ext)) {
-                return saveOriginal(dir, id, ext, raw);
+                return saveOriginal(dir, id, ext, raw, scene, refId);
             }
             throw ApiException.bad("图片无法解析，请确认文件未损坏（当前仅压缩 jpg/png）");
         }
@@ -133,6 +150,8 @@ public class FileService {
         data.put("thumbWidth", thumbImage == null ? null : thumbImage.getWidth());
         data.put("thumbHeight", thumbImage == null ? null : thumbImage.getHeight());
         data.put("compressed", Boolean.TRUE);
+        // [CMP-02] 落盘成功即登记内容安全审核（失败不影响上传）
+        enqueueAudit(mainName, data.get("url"), scene, refId);
         return data;
     }
 
@@ -234,7 +253,8 @@ public class FileService {
     }
 
     /** webp 原图落盘：不做压缩，返回原始大小与同值缩略图 */
-    private Map<String, Object> saveOriginal(Path dir, String id, String ext, byte[] raw) {
+    private Map<String, Object> saveOriginal(Path dir, String id, String ext, byte[] raw,
+                                             Integer scene, String refId) {
         String name = id + "." + ext;
         try {
             Files.createDirectories(dir);
@@ -252,7 +272,47 @@ public class FileService {
         data.put("width", null);
         data.put("height", null);
         data.put("compressed", Boolean.FALSE);
+        // [CMP-02] webp 同样登记审核
+        enqueueAudit(name, data.get("url"), scene, refId);
         return data;
+    }
+
+    /** [CMP-02] 审核登记的统一兜底：任何异常只记日志，绝不影响上传结果 */
+    private void enqueueAudit(String fileName, Object url, Integer scene, String refId) {
+        try {
+            picAuditService.enqueue(fileName, url == null ? null : String.valueOf(url), scene, refId);
+        } catch (Exception e) {
+            log.warn("[CMP-02] 图片审核登记失败（fail-open）fileName=" + fileName + " : " + e.getMessage());
+        }
+    }
+
+    /**
+     * [SEC-14] 显式魔数校验，替代「解码失败即拒绝」：
+     *   jpg  FF D8 FF
+     *   png  89 50 4E 47 0D 0A 1A 0A
+     *   webp RIFF....WEBP（偏移 0 与 8）
+     */
+    private void validateMagic(byte[] raw, String ext) {
+        if (raw == null || raw.length < 12) {
+            throw ApiException.bad("图片文件过小或已损坏，无法识别真实格式");
+        }
+        boolean ok;
+        if ("jpg".equals(ext) || "jpeg".equals(ext)) {
+            ok = (raw[0] & 0xFF) == 0xFF && (raw[1] & 0xFF) == 0xD8 && (raw[2] & 0xFF) == 0xFF;
+        } else if ("png".equals(ext)) {
+            ok = (raw[0] & 0xFF) == 0x89 && (raw[1] & 0xFF) == 0x50 && (raw[2] & 0xFF) == 0x4E
+                    && (raw[3] & 0xFF) == 0x47 && (raw[4] & 0xFF) == 0x0D && (raw[5] & 0xFF) == 0x0A
+                    && (raw[6] & 0xFF) == 0x1A && (raw[7] & 0xFF) == 0x0A;
+        } else if ("webp".equals(ext)) {
+            ok = (raw[0] & 0xFF) == 0x52 && (raw[1] & 0xFF) == 0x49 && (raw[2] & 0xFF) == 0x46
+                    && (raw[3] & 0xFF) == 0x46 && (raw[8] & 0xFF) == 0x57 && (raw[9] & 0xFF) == 0x45
+                    && (raw[10] & 0xFF) == 0x42 && (raw[11] & 0xFF) == 0x50;
+        } else {
+            ok = false;
+        }
+        if (!ok) {
+            throw ApiException.bad("文件内容与扩展名不符，仅支持真实的 jpg / png / webp 图片");
+        }
     }
 
     private void writeSafely(Path dir, String name, byte[] bytes) throws IOException {

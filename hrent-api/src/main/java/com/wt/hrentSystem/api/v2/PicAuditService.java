@@ -1,0 +1,303 @@
+package com.wt.hrentSystem.api.v2;
+
+import com.wt.hrentSystem.api.dao.PicAuditDao;
+import org.apache.commons.lang.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+
+import javax.annotation.PostConstruct;
+import javax.annotation.PreDestroy;
+import javax.annotation.Resource;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+/**
+ * [CMP-02] 图片内容安全审核服务。
+ *
+ * 设计（fail-open，绝不阻塞上传）：
+ *   1) FileService 落盘成功后调用 enqueue：先写 pic_audit(PENDING)，再投递有界队列；
+ *      写库或入队失败只记 WARN，不影响上传结果。
+ *   2) 单线程 worker 从队列取任务，经本地令牌桶（1800/min、18 万/day，按 90% 上限）
+ *      限流后调用微信 mediaCheckAsync，拿到 traceId 回写。
+ *   3) 队列满 / 限流 / 微信/网络失败：记录保持 PENDING，由定时补偿（每分钟）重新投递，
+ *      retry_count 达到上限后不再自动提交，但依然保持 PENDING（展示侧继续用占位图）。
+ *   4) 未配置微信凭证：同样保持 PENDING，只打一次 WARN。
+ */
+@Service
+public class PicAuditService {
+
+    private static final Logger log = LoggerFactory.getLogger(PicAuditService.class);
+
+    /** 有界队列：按 5 条/秒的稳态吞吐，1 万条足够吸收突发 */
+    private static final int QUEUE_CAPACITY = 10_000;
+    /** 补偿重试上限：超过后不再自动提交，避免无意义调用打满配额 */
+    private static final int MAX_RETRY = 5;
+    /** 本地令牌桶：1800/min、18 万/day 的 90%，留 10% 余量给人工/补偿 */
+    private static final int RATE_PER_MINUTE = 1_620;
+    private static final int RATE_PER_DAY = 162_000;
+
+    private static final String PLACEHOLDER = "audit-pending.png";
+
+    @Resource
+    private PicAuditDao picAuditDao;
+
+    @Resource
+    private WxMediaCheckClient wxMediaCheckClient;
+
+    @Value("${file.visitLocal:}")
+    private String visitLocal;
+
+    @Value("${ip:127.0.0.1}")
+    private String publicHost;
+
+    @Value("${server.port:8888}")
+    private int serverPort;
+
+    @Value("${file.media-scheme:http}")
+    private String mediaScheme;
+
+    private final BlockingQueue<String> queue = new LinkedBlockingQueue<>(QUEUE_CAPACITY);
+    private final RateLimiter rateLimiter = new RateLimiter();
+    private final AtomicBoolean noCredentialWarned = new AtomicBoolean(false);
+
+    private ExecutorService worker;
+
+    @PostConstruct
+    public void start() {
+        worker = Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "pic-audit-worker");
+            t.setDaemon(true);
+            return t;
+        });
+        worker.submit(this::loop);
+        log.info("图片内容安全审核 worker 已启动，队列容量=" + QUEUE_CAPACITY);
+    }
+
+    @PreDestroy
+    public void stop() {
+        if (worker != null) {
+            worker.shutdownNow();
+        }
+    }
+
+    /**
+     * 上传成功后登记审核任务。任何异常都只记日志，不影响上传主流程。
+     */
+    public void enqueue(String fileName, String picUrl, Integer scene, String refId) {
+        if (StringUtils.isBlank(fileName)) {
+            return;
+        }
+        try {
+            PicAudit audit = new PicAudit();
+            audit.setId(UUID.randomUUID().toString().replace("-", ""));
+            audit.setFileName(fileName);
+            audit.setPicUrl(picUrl);
+            audit.setScene(scene == null ? 2 : scene);
+            audit.setRefId(refId);
+            audit.setStatus(PicAudit.STATUS_PENDING);
+            audit.setRetryCount(0);
+            audit.setCreateDate(new Date());
+            audit.setUpdateDate(audit.getCreateDate());
+            audit.setDelFlag(0);
+            picAuditDao.insert(audit);
+        } catch (DuplicateKeyException e) {
+            // 同一文件重复登记：幂等，继续投递即可
+            log.debug("图片审核记录已存在 fileName=" + fileName);
+        } catch (Exception e) {
+            log.warn("写图片审核记录失败（fail-open，不影响上传）fileName=" + fileName + " : " + e.getMessage());
+        }
+
+        if (!wxMediaCheckClient.configured() && noCredentialWarned.compareAndSet(false, true)) {
+            log.warn("未配置 wechat.app-id/app-secret：图片审核任务保持 PENDING（fail-open），配置后由定时补偿自动补交");
+        }
+        if (!queue.offer(fileName)) {
+            log.warn("图片审核队列已满，任务保持 PENDING 等待定时补偿 fileName=" + fileName);
+        }
+    }
+
+    /**
+     * 列表展示用：按文件名批量取审核状态（不存在于 map 的视为历史图片，调用方放行）。
+     */
+    public Map<String, PicAudit> findMapByFileNames(Collection<String> fileNames) {
+        if (fileNames == null || fileNames.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        Set<String> distinct = new LinkedHashSet<>();
+        for (String name : fileNames) {
+            if (StringUtils.isNotBlank(name)) {
+                distinct.add(name);
+            }
+        }
+        if (distinct.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        List<PicAudit> list;
+        try {
+            list = picAuditDao.findByFileNames(new ArrayList<>(distinct));
+        } catch (Exception e) {
+            // 审核表异常不能拖垮房源列表：降级为「无审核记录」，历史图照常展示
+            log.warn("批量查询图片审核状态失败，本次按无记录放行: " + e.getMessage());
+            return Collections.emptyMap();
+        }
+        Map<String, PicAudit> map = new HashMap<>(list.size() * 2);
+        for (PicAudit audit : list) {
+            map.put(audit.getFileName(), audit);
+        }
+        return map;
+    }
+
+    /** 回调更新（由 MediaCheckCallbackController 调用） */
+    public boolean applyCallbackResult(String traceId, String status, String suggest,
+                                       Integer label, Integer errcode) {
+        if (StringUtils.isBlank(traceId)) {
+            return false;
+        }
+        return picAuditDao.updateResultByTraceId(traceId, status, suggest, label, errcode) > 0;
+    }
+
+    /** 每分钟补偿：队列满/限流/网络失败而滞留在 PENDING 的任务重新投递 */
+    @Scheduled(fixedDelay = 60_000L, initialDelay = 60_000L)
+    public void retryPending() {
+        if (!wxMediaCheckClient.configured()) {
+            return;
+        }
+        try {
+            List<PicAudit> candidates = picAuditDao.findRetryCandidates(50, MAX_RETRY);
+            for (PicAudit audit : candidates) {
+                if (!queue.offer(audit.getFileName())) {
+                    break;
+                }
+            }
+            if (!candidates.isEmpty()) {
+                log.info("图片审核补偿扫描：待重投 " + candidates.size() + " 条");
+            }
+        } catch (Exception e) {
+            log.warn("图片审核补偿扫描失败: " + e.getMessage());
+        }
+    }
+
+    private void loop() {
+        while (!Thread.currentThread().isInterrupted()) {
+            try {
+                String fileName = queue.take();
+                submitOne(fileName);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (Throwable t) {
+                // worker 不能死：单条异常只影响本条
+                log.warn("图片审核 worker 处理异常: " + t.getMessage());
+            }
+        }
+    }
+
+    private void submitOne(String fileName) {
+        PicAudit audit = picAuditDao.findByFileName(fileName);
+        if (audit == null || !PicAudit.STATUS_PENDING.equals(audit.getStatus())
+                || StringUtils.isNotBlank(audit.getTraceId())) {
+            return;
+        }
+        if (!wxMediaCheckClient.configured()) {
+            return;
+        }
+        if (!rateLimiter.tryAcquire()) {
+            log.info("图片审核触发本地限流，保持 PENDING 等待补偿 fileName=" + fileName);
+            return;
+        }
+        String mediaUrl = buildMediaUrl(fileName);
+        WxMediaCheckClient.SubmitResult result = wxMediaCheckClient.submit(mediaUrl, audit.getScene());
+        if (result.isOk()) {
+            picAuditDao.updateSubmit(fileName, result.traceId);
+            log.debug("图片审核已提交 fileName=" + fileName + " traceId=" + result.traceId);
+        } else {
+            int retry = (audit.getRetryCount() == null ? 0 : audit.getRetryCount()) + 1;
+            picAuditDao.markRetry(fileName, retry, result.errcode);
+            log.warn("图片审核提交失败（第 " + retry + " 次）fileName=" + fileName
+                    + " errcode=" + result.errcode + " errmsg=" + result.errmsg);
+        }
+    }
+
+    /**
+     * 拼微信可访问的公网图片地址：
+     *   优先 file.visitLocal（如 cdn.example.com/hrent/images），否则 ip:port/hrent/images。
+     *   注意：微信要求该地址能从公网访问；本机 127.0.0.1 只适合联调占位。
+     */
+    private String buildMediaUrl(String fileName) {
+        String base = StringUtils.trimToEmpty(visitLocal);
+        if (StringUtils.isBlank(base)) {
+            base = publicHost + ":" + serverPort + "/hrent/images";
+        }
+        base = StringUtils.removeEnd(base, "/");
+        if (base.startsWith("http://") || base.startsWith("https://")) {
+            return base + "/" + fileName;
+        }
+        return mediaScheme + "://" + base + "/" + fileName;
+    }
+
+    /** 从任意图片 URL 中取落盘文件名（去 query、取最后一段） */
+    public static String fileNameOf(String url) {
+        if (StringUtils.isBlank(url)) {
+            return null;
+        }
+        String value = url.trim();
+        int query = value.indexOf('?');
+        if (query >= 0) {
+            value = value.substring(0, query);
+        }
+        int slash = value.lastIndexOf('/');
+        if (slash >= 0) {
+            value = value.substring(slash + 1);
+        }
+        return value;
+    }
+
+    public static String placeholderName() {
+        return PLACEHOLDER;
+    }
+
+    /** 极简本地令牌桶：分钟 + 自然日双窗口，90% 上限已在常量里体现 */
+    private static final class RateLimiter {
+        private long minuteStart = System.currentTimeMillis();
+        private int minuteCount;
+        private LocalDate day = LocalDate.now();
+        private int dayCount;
+
+        synchronized boolean tryAcquire() {
+            long now = System.currentTimeMillis();
+            if (now - minuteStart >= TimeUnit.MINUTES.toMillis(1)) {
+                minuteStart = now;
+                minuteCount = 0;
+            }
+            LocalDate today = LocalDate.now();
+            if (!today.equals(day)) {
+                day = today;
+                dayCount = 0;
+            }
+            if (minuteCount >= RATE_PER_MINUTE || dayCount >= RATE_PER_DAY) {
+                return false;
+            }
+            minuteCount++;
+            dayCount++;
+            return true;
+        }
+    }
+}

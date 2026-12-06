@@ -3,7 +3,6 @@ package com.wt.hrentSystem.hrent.controller;
 import com.wt.hrentSystem.common.config.ResponseCodeCanstants;
 import com.wt.hrentSystem.common.entity.Page;
 import com.wt.hrentSystem.common.entity.ResponseResult;
-import com.wt.hrentSystem.common.util.FileUpLoadUtils;
 import com.wt.hrentSystem.common.util.UserUtils;
 import com.wt.hrentSystem.hrent.entity.Pic;
 import com.wt.hrentSystem.hrent.service.PicService;

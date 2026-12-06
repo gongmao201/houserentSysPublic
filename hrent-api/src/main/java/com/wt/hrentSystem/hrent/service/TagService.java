@@ -67,6 +67,14 @@ public class TagService extends BaseService<TagDao, Tag> {
         return this.dao.findByHouseId(houseId);
     }
 
+    /** [PERF-01] 批量按房源 id 查标签：列表页一次回填，空集合不查库 */
+    public List<TagDto> findByHouseIds(List<String> houseIds) {
+        if (houseIds == null || houseIds.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+        return this.dao.findByHouseIds(houseIds);
+    }
+
     //添加房源与标签的关系
     public void addHouseTags(TagDto tagDto) {
         this.dao.addHouseTags(tagDto);

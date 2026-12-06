@@ -33,6 +33,19 @@
                del_flag
     </sql>
 
+    <!-- [PERF-01] 批量按房源id查图片：列表页一次回填，替代逐条 findList（N+1） -->
+    <select id="findByHouseIds" resultMap="PicMap">
+        select
+        <include refid="picCols"></include>
+        from hrent_pic a
+        where a.del_flag = 0
+          and a.house_id in
+        <foreach collection="houseIds" item="houseId" open="(" close=")" separator=",">
+            #{houseId}
+        </foreach>
+        order by a.house_id, a.id
+    </select>
+
     <!--查询单个-->
     <select id="get" resultMap="PicMap">
         select <include refid="picCols"></include>

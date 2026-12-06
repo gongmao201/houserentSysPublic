@@ -19,4 +19,6 @@ public class Pic extends BaseEntity<Pic> {
     private String url;
     //房源id(没有时为null)
     private String houseId;
+    // [CMP-02] 审核状态：PASS/PENDING/REVIEW/REJECT（接口返回时填充，不落库）
+    private String auditStatus;
 }

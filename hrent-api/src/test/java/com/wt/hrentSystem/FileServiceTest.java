@@ -1,5 +1,6 @@
 package com.wt.hrentSystem;
 
+import com.wt.hrentSystem.api.v2.ApiException;
 import com.wt.hrentSystem.api.v2.FileService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,7 @@ import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -88,6 +90,47 @@ class FileServiceTest {
         assertEquals(200, data.get("width"));
         assertEquals(120, data.get("height"));
         assertTrue(((Number) data.get("size")).longValue() <= 200_000);
+    }
+
+    @Test
+    void textDisguisedAsWebpIsRejected() throws Exception {
+        tempDir = Files.createTempDirectory("hrent-img-");
+        FileService service = new FileService();
+        ReflectionTestUtils.setField(service, "localDir", tempDir.toString());
+
+        byte[] text = "this is not a real webp image, just plain text".getBytes("UTF-8");
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "evil.webp", "image/webp", text);
+
+        ApiException ex = assertThrows(ApiException.class, () -> service.upload(file));
+        assertEquals(400, ex.getCode());
+        assertTrue(ex.getMessage().contains("文件内容与扩展名不符"));
+    }
+
+    @Test
+    void webpHeaderIsAcceptedAsOriginal() throws Exception {
+        tempDir = Files.createTempDirectory("hrent-img-");
+        FileService service = new FileService();
+        ReflectionTestUtils.setField(service, "localDir", tempDir.toString());
+
+        byte[] webp = new byte[64];
+        webp[0] = 'R';
+        webp[1] = 'I';
+        webp[2] = 'F';
+        webp[3] = 'F';
+        webp[8] = 'W';
+        webp[9] = 'E';
+        webp[10] = 'B';
+        webp[11] = 'P';
+
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "ok.webp", "image/webp", webp);
+        Map<String, Object> data = service.upload(file);
+
+        assertEquals(Boolean.FALSE, data.get("compressed"));
+        assertTrue(((String) data.get("url")).endsWith(".webp"));
+        File saved = tempDir.resolve(((String) data.get("url")).replace("/images/", "")).toFile();
+        assertTrue(saved.exists());
     }
 
     private byte[] noisyJpeg(int width, int height) throws Exception {

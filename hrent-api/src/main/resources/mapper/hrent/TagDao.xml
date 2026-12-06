@@ -69,6 +69,29 @@
         and b.house_id = #{houseId}
     </select>
 
+    <!-- [PERF-01] 批量按房源id查找标签：列表页一次回填，替代逐条 findByHouseId（N+1） -->
+    <select id="findByHouseIds" resultMap="TagDtoMap">
+        select a.id,
+               a.name,
+               a.state,
+               b.del_flag,
+               a.rgb,
+               b.house_id,
+               b.create_by,
+               b.create_time,
+               b.update_by,
+               b.update_time
+        from hrent_tag a,hrent_tag_and_house b
+        where a.del_flag = 0
+        and b.del_flag = 0
+        and a.id = b.tag_id
+        and b.house_id in
+        <foreach collection="houseIds" item="houseId" open="(" close=")" separator=",">
+            #{houseId}
+        </foreach>
+        order by b.house_id, a.id
+    </select>
+
     <!--通过实体作为筛选条件查询-->
     <select id="findList" resultMap="TagMap">
         select

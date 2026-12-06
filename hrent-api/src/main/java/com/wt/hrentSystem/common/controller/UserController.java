@@ -8,7 +8,6 @@ import com.wt.hrentSystem.common.entity.User;
 import com.wt.hrentSystem.common.service.MessageService;
 import com.wt.hrentSystem.common.service.UserService;
 import com.wt.hrentSystem.api.v2.FileService;
-import com.wt.hrentSystem.common.util.FileUpLoadUtils;
 import com.wt.hrentSystem.common.util.MD5Utils;
 import com.wt.hrentSystem.common.util.PasswordUtils;
 import com.wt.hrentSystem.common.util.SensitiveUtils;

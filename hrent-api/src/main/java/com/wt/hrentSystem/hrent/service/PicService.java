@@ -30,6 +30,14 @@ public class PicService extends BaseService<PicDao, Pic> {
         return super.findList(pic);
     }
 
+    /** [PERF-01] 批量按房源 id 查图片：列表页一次回填，空集合不查库 */
+    public List<Pic> findByHouseIds(List<String> houseIds) {
+        if (houseIds == null || houseIds.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+        return this.dao.findByHouseIds(houseIds);
+    }
+
     /**
      * 分页查询多条数据
      * @param page
