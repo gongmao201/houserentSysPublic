@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wt.hrentSystem.api.v2.PicAuditDao">
+
+    <resultMap id="PicAuditMap" type="com.wt.hrentSystem.api.v2.PicAudit">
+        <result property="id" column="id" jdbcType="VARCHAR"/>
+        <result property="fileName" column="file_name" jdbcType="VARCHAR"/>
+        <result property="picUrl" column="pic_url" jdbcType="VARCHAR"/>
+        <result property="scene" column="scene" jdbcType="INTEGER"/>
+        <result property="refId" column="ref_id" jdbcType="VARCHAR"/>
+        <result property="status" column="status" jdbcType="VARCHAR"/>
+        <result property="suggest" column="suggest" jdbcType="VARCHAR"/>
+        <result property="label" column="label" jdbcType="INTEGER"/>
+        <result property="errcode" column="errcode" jdbcType="INTEGER"/>
+        <result property="traceId" column="trace_id" jdbcType="VARCHAR"/>
+        <result property="retryCount" column="retry_count" jdbcType="INTEGER"/>
+        <result property="createDate" column="create_time" jdbcType="TIMESTAMP"/>
+        <result property="updateDate" column="update_time" jdbcType="TIMESTAMP"/>
+        <result property="delFlag" column="del_flag" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <sql id="picAuditCols">
+        id, file_name, pic_url, scene, ref_id, status, suggest, label, errcode,
+        trace_id, retry_count, create_time, update_time, del_flag
+    </sql>
+
+    <insert id="insert">
+        insert into pic_audit(id, file_name, pic_url, scene, ref_id, status, retry_count,
+                              create_time, update_time, del_flag)
+        values (#{id}, #{fileName}, #{picUrl}, #{scene}, #{refId}, #{status}, #{retryCount},
+                #{createDate}, #{updateDate}, #{delFlag})
+    </insert>
+
+    <select id="findByFileName" resultMap="PicAuditMap">
+        select <include refid="picAuditCols"></include>
+        from pic_audit
+        where file_name = #{fileName}
+          and del_flag = 0
+        limit 1
+    </select>
+
+    <select id="findByFileNames" resultMap="PicAuditMap">
+        select <include refid="picAuditCols"></include>
+        from pic_audit
+        where del_flag = 0
+          and file_name in
+        <foreach collection="fileNames" item="fileName" open="(" close=")" separator=",">
+            #{fileName}
+        </foreach>
+    </select>
+
+    <update id="updateSubmit">
+        update pic_audit
+        set trace_id = #{traceId},
+            update_time = now()
+        where file_name = #{fileName}
+          and status = 'PENDING'
+          and (trace_id is null or trace_id = '')
+    </update>
+
+    <update id="updateResultByTraceId">
+        update pic_audit
+        set status = #{status},
+            suggest = #{suggest},
+            label = #{label},
+            errcode = #{errcode},
+            update_time = now()
+        where trace_id = #{traceId}
+          and del_flag = 0
+    </update>
+
+    <update id="markRetry">
+        update pic_audit
+        set retry_count = #{retryCount},
+            errcode = #{errcode},
+            update_time = now()
+        where file_name = #{fileName}
+          and status = 'PENDING'
+          and (trace_id is null or trace_id = '')
+    </update>
+
+    <!-- 定时补偿：上传超过 1 分钟仍未提交成功的 PENDING（含队列满/限流/网络失败） -->
+    <select id="findRetryCandidates" resultMap="PicAuditMap">
+        select <include refid="picAuditCols"></include>
+        from pic_audit
+        where del_flag = 0
+          and status = 'PENDING'
+          and (trace_id is null or trace_id = '')
+          and retry_count &lt; #{maxRetry}
+          and create_time &lt;= date_sub(now(), interval 1 minute)
+        order by create_time
+        limit #{limit}
+    </select>
+
+</mapper>

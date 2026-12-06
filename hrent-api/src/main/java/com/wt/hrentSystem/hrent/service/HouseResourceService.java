@@ -1,5 +1,7 @@
 package com.wt.hrentSystem.hrent.service;
 
+import com.wt.hrentSystem.api.v2.PicAudit;
+import com.wt.hrentSystem.api.v2.PicAuditService;
 import com.wt.hrentSystem.common.entity.Page;
 import com.wt.hrentSystem.common.entity.User;
 import com.wt.hrentSystem.common.service.BaseService;
@@ -19,6 +21,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -31,6 +34,9 @@ public class HouseResourceService extends BaseService<HouseResourceDao, HouseRes
 
     @Resource
     TagService tagService;
+
+    @Resource
+    PicAuditService picAuditService;
 
     /**
      * 通过ID查询单条数据
@@ -45,6 +51,8 @@ public class HouseResourceService extends BaseService<HouseResourceDao, HouseRes
         pic.setHouseId(houseResource.getId());
         houseResource.setPicList(picService.findList(pic));
         houseResource.setTagList(tagService.findByHouseId(houseResource.getId()));
+        // [CMP-02] 详情同样过滤违规图、待审图换占位
+        applyAuditMask(Collections.singletonList(houseResource));
         return houseResource;
     }
 
@@ -86,6 +94,66 @@ public class HouseResourceService extends BaseService<HouseResourceDao, HouseRes
             resource.setPicList(picMap.getOrDefault(resource.getId(), Collections.emptyList()));
             resource.setTagList(tagMap.getOrDefault(resource.getId(), Collections.emptyList()));
         }
+        applyAuditMask(list);
+    }
+
+    /**
+     * [CMP-02] 按图片审核状态处理列表：
+     *   - REJECT：从列表剔除（前端不再拿到违规图）；
+     *   - PENDING/REVIEW：URL 换成固定占位图，并带 auditStatus；
+     *   - PASS 或没有审核记录（历史图片）：原样返回。
+     */
+    private void applyAuditMask(List<HouseResource> list) {
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+        List<String> fileNames = new ArrayList<>();
+        for (HouseResource resource : list) {
+            if (resource == null || resource.getPicList() == null) {
+                continue;
+            }
+            for (Pic pic : resource.getPicList()) {
+                String fileName = PicAuditService.fileNameOf(pic.getUrl());
+                if (StringUtils.isNotBlank(fileName)) {
+                    fileNames.add(fileName);
+                }
+            }
+        }
+        if (fileNames.isEmpty()) {
+            return;
+        }
+        Map<String, PicAudit> auditMap = picAuditService.findMapByFileNames(fileNames);
+        for (HouseResource resource : list) {
+            if (resource == null || resource.getPicList() == null) {
+                continue;
+            }
+            Iterator<Pic> iterator = resource.getPicList().iterator();
+            while (iterator.hasNext()) {
+                Pic pic = iterator.next();
+                String fileName = PicAuditService.fileNameOf(pic.getUrl());
+                PicAudit audit = fileName == null ? null : auditMap.get(fileName);
+                if (audit == null) {
+                    // 该图片没有审核记录（功能上线前的历史图 / 非上传链路写入）：默认放行
+                    pic.setAuditStatus(PicAudit.STATUS_PASS);
+                    continue;
+                }
+                pic.setAuditStatus(audit.getStatus());
+                if (PicAudit.STATUS_REJECT.equals(audit.getStatus())) {
+                    iterator.remove();
+                } else if (!PicAudit.STATUS_PASS.equals(audit.getStatus())) {
+                    pic.setUrl(placeholderFor(pic.getUrl()));
+                }
+            }
+        }
+    }
+
+    /** 保持原 URL 口径：v2 图用 /images/ 前缀，存量图用相对 /images 的路径 */
+    private String placeholderFor(String originalUrl) {
+        String placeholder = PicAuditService.placeholderName();
+        if (originalUrl != null && originalUrl.startsWith("/images/")) {
+            return "/images/" + placeholder;
+        }
+        return "/" + placeholder;
     }
 
     /**

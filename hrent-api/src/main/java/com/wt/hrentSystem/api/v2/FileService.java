@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.annotation.Resource;
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageWriteParam;
@@ -55,7 +56,21 @@ public class FileService {
     @Value("${file.local:./static/images}")
     private String localDir;
 
+    @Resource
+    private PicAuditService picAuditService;
+
     public Map<String, Object> upload(MultipartFile file) {
+        return upload(file, 2, null);
+    }
+
+    /**
+     * [CMP-02] 带业务场景的上传重载：原调用方继续走 upload(file)，行为不变；
+     * 需要在审核记录里带业务归属时传 refId（如房源 id / 账单 id）。
+     *
+     * @param scene 微信内容安全场景：1 资料 2 评论 3 论坛 4 社交日志，默认 2
+     * @param refId 业务关联 id，可为空
+     */
+    public Map<String, Object> upload(MultipartFile file, Integer scene, String refId) {
         if (file == null || file.isEmpty()) {
             throw ApiException.bad("上传文件不能为空");
         }
@@ -92,7 +107,7 @@ public class FileService {
         // webp / 无法解码：原图落盘，显式标记未压缩，不伪造尺寸
         if (source == null) {
             if ("webp".equals(ext)) {
-                return saveOriginal(dir, id, ext, raw);
+                return saveOriginal(dir, id, ext, raw, scene, refId);
             }
             throw ApiException.bad("图片无法解析，请确认文件未损坏（当前仅压缩 jpg/png）");
         }
@@ -133,6 +148,8 @@ public class FileService {
         data.put("thumbWidth", thumbImage == null ? null : thumbImage.getWidth());
         data.put("thumbHeight", thumbImage == null ? null : thumbImage.getHeight());
         data.put("compressed", Boolean.TRUE);
+        // [CMP-02] 落盘成功即登记内容安全审核（失败不影响上传）
+        enqueueAudit(mainName, data.get("url"), scene, refId);
         return data;
     }
 
@@ -234,7 +251,8 @@ public class FileService {
     }
 
     /** webp 原图落盘：不做压缩，返回原始大小与同值缩略图 */
-    private Map<String, Object> saveOriginal(Path dir, String id, String ext, byte[] raw) {
+    private Map<String, Object> saveOriginal(Path dir, String id, String ext, byte[] raw,
+                                             Integer scene, String refId) {
         String name = id + "." + ext;
         try {
             Files.createDirectories(dir);
@@ -252,7 +270,18 @@ public class FileService {
         data.put("width", null);
         data.put("height", null);
         data.put("compressed", Boolean.FALSE);
+        // [CMP-02] webp 同样登记审核
+        enqueueAudit(name, data.get("url"), scene, refId);
         return data;
+    }
+
+    /** [CMP-02] 审核登记的统一兜底：任何异常只记日志，绝不影响上传结果 */
+    private void enqueueAudit(String fileName, Object url, Integer scene, String refId) {
+        try {
+            picAuditService.enqueue(fileName, url == null ? null : String.valueOf(url), scene, refId);
+        } catch (Exception e) {
+            log.warn("[CMP-02] 图片审核登记失败（fail-open）fileName=" + fileName + " : " + e.getMessage());
+        }
     }
 
     private void writeSafely(Path dir, String name, byte[] bytes) throws IOException {
