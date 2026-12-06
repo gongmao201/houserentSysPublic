@@ -195,3 +195,32 @@ WHERE del_flag = 0
 **风险**
 - 微信账号 password 不参与密码登录，随机值升级不影响微信 code 登录。
 - 非 `wx_` 前缀账号不动，避免误伤普通用户 MD5 存量。
+
+---
+
+## M7 SEC-07 JWT 占位符
+
+**问题**
+- `token.require-secret` 默认 `false`：不设 TOKEN_SECRET 时用内置开发密钥启动，占位符可上生产。
+
+**改法**
+- `application.yml` token 段：`require-secret` 默认改为 `true`（`TOKEN_REQUIRE_SECRET=true`）。
+- `TokenSettings` 的 `@Value` 默认值同步改为 `true`（防止 yml 被覆盖后回退到不安全默认）。
+- 启动失败错误已含变量名：`TOKEN_SECRET` / `TOKEN_REQUIRE_SECRET`；dev 显式 `TOKEN_REQUIRE_SECRET=false` 放行。
+- 空串、`<SET_VIA_ENV_JWT_SECRET>` 占位符、未解析 `${` 均判非法。
+
+**文件**
+- `hrent-api/src/main/resources/application.yml`（仅 token 段）
+- `hrent-api/src/main/java/com/wt/hrentSystem/common/config/TokenSettings.java`（默认值一字）
+
+**验证**
+| 命令/用例 | 结果 |
+|---|---|
+| `./mvnw -q compile -DskipTests` | ✅ 通过 |
+| 配置默认值 grep | ✅ require-secret 默认 true |
+| 不设 TOKEN_SECRET 启动失败（待联调） | 未验证：TokenSettings 非法+requireSecret 抛 IllegalStateException |
+| 错误信息含变量名 | ✅ 源码确认含 TOKEN_SECRET / TOKEN_REQUIRE_SECRET |
+
+**风险**
+- 本地不设 TOKEN_SECRET 且不显式关闭时，开发环境也会启动失败（预期内，属默认安全）。
+- handoff：`.env.example` 需补 `TOKEN_SECRET=change-me`、`TOKEN_REQUIRE_SECRET=true`（该文件归 B 线）。
