@@ -58,21 +58,45 @@ public class RentController {
     }
 
     /**
-     * 增加或修改
+     * 增加或修改 [SEC-03] 更新时仅该租约的房东、租客或管理员可操作
      */
     @RequestMapping(value = "save", method = RequestMethod.POST)
     public ResponseResult save(@RequestBody Rent rent,HttpServletRequest request){
-        rent.setCurrentUser(userUtils.getUser(request));
+        com.wt.hrentSystem.common.entity.User current = userUtils.getUser(request);
+        rent.setCurrentUser(current);
+        if (rent.getId() != null && !rent.getId().isEmpty()) {
+            // 归属校验：findList 已按 currentUser 角色过滤，空集即无权或不存在
+            Rent probe = new Rent();
+            probe.setId(rent.getId());
+            probe.setCurrentUser(current);
+            List<Rent> found = rentService.findList(probe);
+            if (found == null || found.isEmpty()) {
+                return new ResponseResult(ResponseCodeCanstants.FAILED, "无权操作该租金记录");
+            }
+        } else if (current == null || current.getId() == null || current.getId().isEmpty()) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "未登录");
+        }
         rentService.save(rent);
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,"成功");
     }
 
     /**
-     * 删除
+     * 删除 [SEC-03] 仅该租约的房东、租客或管理员可操作
      */
     @RequestMapping(value = "delete", method = RequestMethod.POST)
     public ResponseResult delete(Rent rent,HttpServletRequest request){
-        rent.setCurrentUser(userUtils.getUser(request));
+        if (rent == null || rent.getId() == null || rent.getId().isEmpty()) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "id 不能为空");
+        }
+        com.wt.hrentSystem.common.entity.User current = userUtils.getUser(request);
+        rent.setCurrentUser(current);
+        Rent probe = new Rent();
+        probe.setId(rent.getId());
+        probe.setCurrentUser(current);
+        List<Rent> found = rentService.findList(probe);
+        if (found == null || found.isEmpty()) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "无权操作该租金记录");
+        }
         rentService.delete(rent);
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,"成功");
     }

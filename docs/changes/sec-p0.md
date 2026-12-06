@@ -69,3 +69,28 @@
 **风险**
 - `getByEntity` 在 CollectionDao.xml 无对应 statement，查重改用 `findList`（del_flag=0 语义与 V21 活跃收藏一致）。
 - 超管可代管任意 userId；非超管 userId 一律覆盖为当前人。
+
+---
+
+## M3 SEC-03 租金记录越权
+
+**问题**
+- `RentController.save/delete` 无归属校验，A 可改/删 B 的 rent 记录。
+- `RentDao.xml` update/delete 仅按 id 定位，无归属兜底。
+
+**改法**
+- Controller：更新/删除前用 `findList(id + currentUser)` 做归属校验（mapper 已按角色过滤，空集=无权）；新建要求登录。
+- `RentDao.xml` update/delete 追加归属兜底：租客 `tenant_id=#{currentUser.id}`，房东 join `hrent_house_renting`→`hrent_house_resource.create_by`；管理员（role=2）不加限制；currentUser 为空时不阻断内部调用。
+
+**文件**
+- `hrent-api/src/main/java/com/wt/hrentSystem/hrent/controller/RentController.java`
+- `hrent-api/src/main/resources/mapper/hrent/RentDao.xml`
+
+**验证**
+| 命令/用例 | 结果 |
+|---|---|
+| `./mvnw -q compile -DskipTests` | ✅ 通过 |
+| A 改/删 B 的 rent（待联调） | 未验证：Controller 归属校验 + SQL 兜底已落地 |
+
+**风险**
+- `RentService` 不在白名单，归属校验放在 Controller + DAO 兜底，未改 Service。
