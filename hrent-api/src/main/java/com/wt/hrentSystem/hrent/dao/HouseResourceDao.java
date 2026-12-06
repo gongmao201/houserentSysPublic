@@ -18,6 +18,21 @@ public interface HouseResourceDao extends PagedDao<HouseResource> {
     /** [P1-01] 微信小程序条件查询的总数（与上面同条件） */
     int countHouseByCondition(HouseResource houseResource);
 
+    /**
+     * 户型接口最小字段：id/state/del_flag/create_by/version/layout_json。
+     * 不走 getPublic/get，避免为读户型加载图片、标签等无关数据。
+     */
+    HouseResource getLayoutMeta(@Param("id") String id);
+
+    /**
+     * 户型保存 CAS：只允许基于读到的 version 更新一次。
+     * @return 1=成功；0=版本冲突或房源已被删除
+     */
+    int updateLayoutIfVersion(@Param("id") String id,
+                              @Param("version") Integer version,
+                              @Param("layoutJson") String layoutJson,
+                              @Param("updateBy") String updateBy);
+
     /** [P2-03] 批量按 id 查房源：申请列表一次性取回，替代逐行 get */
     List<HouseResource> findByIds(@Param("ids") List<String> ids);
 

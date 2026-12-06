@@ -1,0 +1,7 @@
+<view class="preview3d-page">
+  <web-view wx:if="{{enabled}}" src="{{url}}"></web-view>
+  <view wx:else class="preview3d-disabled">
+    <text class="preview3d-disabled-title">3D 预览不可用</text>
+    <text class="preview3d-disabled-reason">{{reason}}</text>
+  </view>
+</view>

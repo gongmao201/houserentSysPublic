@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wt.hrentSystem.chat.dao.ChatMessageDao">
+
+    <resultMap type="com.wt.hrentSystem.chat.entity.ChatMessage" id="ChatMessageMap">
+        <result property="id" column="id" jdbcType="VARCHAR"/>
+        <result property="conversationId" column="conversation_id" jdbcType="VARCHAR"/>
+        <result property="senderId" column="sender_id" jdbcType="VARCHAR"/>
+        <result property="senderRole" column="sender_role" jdbcType="INTEGER"/>
+        <result property="contentType" column="content_type" jdbcType="VARCHAR"/>
+        <result property="content" column="content" jdbcType="VARCHAR"/>
+        <result property="clientMsgId" column="client_msg_id" jdbcType="VARCHAR"/>
+        <result property="isFlagged" column="is_flagged" jdbcType="INTEGER"/>
+        <result property="flagReason" column="flag_reason" jdbcType="VARCHAR"/>
+        <result property="moderationStatus" column="moderation_status" jdbcType="VARCHAR"/>
+        <result property="prevHash" column="prev_hash" jdbcType="VARCHAR"/>
+        <result property="selfHash" column="self_hash" jdbcType="VARCHAR"/>
+        <result property="createBy" column="create_by" jdbcType="VARCHAR"/>
+        <result property="createTime" column="create_time" jdbcType="TIMESTAMP"/>
+        <result property="updateTime" column="update_time" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <sql id="msgCols">
+        id, conversation_id, sender_id, sender_role, content_type, content, client_msg_id,
+        is_flagged, flag_reason, moderation_status, prev_hash, self_hash,
+        create_by, create_time, update_time
+    </sql>
+
+    <!-- 固定排序：create_time,id（id 并列兜底，保证轮询/哈希链顺序确定） -->
+    <sql id="orderAsc">
+        order by create_time asc, id asc
+    </sql>
+
+    <select id="get" resultMap="ChatMessageMap">
+        select <include refid="msgCols"/>
+        from hrent_chat_message
+        where id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.wt.hrentSystem.chat.entity.ChatMessage">
+        insert into hrent_chat_message
+            (id, conversation_id, sender_id, sender_role, content_type, content, client_msg_id,
+             is_flagged, flag_reason, moderation_status, prev_hash, self_hash,
+             create_by, create_time, update_time)
+        values
+            (#{id}, #{conversationId}, #{senderId}, #{senderRole}, #{contentType}, #{content}, #{clientMsgId},
+             #{isFlagged}, #{flagReason}, #{moderationStatus}, #{prevHash}, #{selfHash},
+             #{createBy}, #{createTime}, #{updateTime})
+    </insert>
+
+    <select id="findLatest" resultMap="ChatMessageMap">
+        select <include refid="msgCols"/>
+        from hrent_chat_message
+        where conversation_id = #{conversationId}
+        order by create_time desc, id desc
+        limit 1
+    </select>
+
+    <select id="findByClientMsgId" resultMap="ChatMessageMap">
+        select <include refid="msgCols"/>
+        from hrent_chat_message
+        where conversation_id = #{conversationId}
+          and sender_id = #{senderId}
+          and client_msg_id = #{clientMsgId}
+        limit 1
+    </select>
+
+    <!--
+      时间轴拉取：游标为 (create_time,id) 复合键。
+      语义：无游标 = 最新 limit 条（先倒序取再正序回）；after = 游标之后正序取；
+      before = 游标之前取 limit 条（先倒序取再正序回）。
+    -->
+    <select id="findTimeline" resultMap="ChatMessageMap">
+        select * from (
+            select <include refid="msgCols"/>
+            from hrent_chat_message
+            where conversation_id = #{conversationId}
+            <if test="afterCreated != null">
+                and (create_time &gt; #{afterCreated}
+                     or (create_time = #{afterCreated} and id &gt; #{afterId}))
+            </if>
+            <if test="beforeCreated != null">
+                and (create_time &lt; #{beforeCreated}
+                     or (create_time = #{beforeCreated} and id &lt; #{beforeId}))
+            </if>
+            order by
+            <choose>
+                <when test="afterCreated != null">
+                    create_time asc, id asc
+                </when>
+                <otherwise>
+                    create_time desc, id desc
+                </otherwise>
+            </choose>
+            limit #{limit}
+        ) t
+        order by create_time asc, id asc
+    </select>
+
+    <!-- 跨会话批量拉新（poll）：我参与的会话中，created_at 严格大于 since -->
+    <!-- 跨会话拉新（poll）：IN 子查询保持单表 select（msgCols 无表前缀，join 会致 id 歧义） -->
+    <select id="findSince" resultMap="ChatMessageMap">
+        select <include refid="msgCols"/>
+        from hrent_chat_message
+        where conversation_id in (
+            select id from hrent_conversation
+            where del_flag = 0
+              and (landlord_id = #{userId} or tenant_id = #{userId})
+        )
+        and create_time &gt; #{since}
+        order by create_time asc, id asc
+        limit #{limit}
+    </select>
+
+    <select id="findFlagged" resultMap="ChatMessageMap">
+        select <include refid="msgCols"/>
+        from hrent_chat_message
+        where is_flagged = 1
+        order by create_time desc, id desc
+        limit #{offset}, #{limit}
+    </select>
+
+    <select id="countFlagged" resultType="int">
+        select count(1) from hrent_chat_message where is_flagged = 1
+    </select>
+
+    <select id="findBefore" resultMap="ChatMessageMap">
+        select * from (
+            select <include refid="msgCols"/>
+            from hrent_chat_message
+            where conversation_id = #{conversationId}
+              and (create_time &lt; #{created} or (create_time = #{created} and id &lt; #{id}))
+            order by create_time desc, id desc
+            limit #{limit}
+        ) t
+        <include refid="orderAsc"/>
+    </select>
+
+    <select id="findAfter" resultMap="ChatMessageMap">
+        select <include refid="msgCols"/>
+        from hrent_chat_message
+        where conversation_id = #{conversationId}
+          and (create_time &gt; #{created} or (create_time = #{created} and id &gt; #{id}))
+        <include refid="orderAsc"/>
+        limit #{limit}
+    </select>
+
+    <select id="findAllInOrder" resultMap="ChatMessageMap">
+        select <include refid="msgCols"/>
+        from hrent_chat_message
+        where conversation_id = #{conversationId}
+        <include refid="orderAsc"/>
+    </select>
+
+    <select id="countByConversation" resultType="int">
+        select count(1) from hrent_chat_message where conversation_id = #{conversationId}
+    </select>
+</mapper>

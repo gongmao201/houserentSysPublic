@@ -17,6 +17,8 @@
         <result property="rentType" column="rent_type" jdbcType="INTEGER"/>
         <result property="peopleNum" column="people_num" jdbcType="INTEGER"/>
         <result property="state" column="state" jdbcType="INTEGER"/>
+        <result property="version" column="version" jdbcType="INTEGER"/>
+        <result property="layoutJson" column="layout_json" jdbcType="VARCHAR"/>
         <result property="latitude" column="latitude" javaType="java.math.BigDecimal" jdbcType="DECIMAL"/>
         <result property="longitude" column="longitude" javaType="java.math.BigDecimal" jdbcType="DECIMAL"/>
         <result property="createBy.id" column="create_by" jdbcType="VARCHAR"/>
@@ -46,6 +48,7 @@
             latitude,
             longitude,
             state,
+            version,
             create_by,
             create_time,
             update_by,
@@ -60,6 +63,30 @@
         from hrent_house_resource a
         where id = #{id}
     </select>
+
+    <!-- [LAYOUT-MVP] 户型读写最小字段；不加载图片/标签，避免大字段拖慢普通列表 -->
+    <select id="getLayoutMeta" resultMap="HouseResourceMap">
+        select id,
+               state,
+               del_flag,
+               create_by,
+               version,
+               layout_json
+        from hrent_house_resource
+        where id = #{id}
+    </select>
+
+    <!-- [LAYOUT-MVP] 乐观锁 CAS：版本只允许从读到的值前进一次 -->
+    <update id="updateLayoutIfVersion">
+        update hrent_house_resource
+        set layout_json = #{layoutJson},
+            version = version + 1,
+            update_by = #{updateBy},
+            update_time = NOW()
+        where id = #{id}
+          and version = #{version}
+          and del_flag = 0
+    </update>
 
     <!-- [SEC-11] 公开详情：已上架且未软删；管理端/内部流程继续用 get(id) -->
     <select id="getPublic" resultMap="HouseResourceMap">

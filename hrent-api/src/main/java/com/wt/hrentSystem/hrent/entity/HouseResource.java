@@ -40,6 +40,10 @@ public class HouseResource extends BaseEntity<HouseResource> {
     private Integer peopleNum;
     //房源状态
     private Integer state;
+    //乐观锁版本（V22 已存在；layout 写入用 CAS）
+    private Integer version;
+    //2D 户型 JSON（TEXT；普通列表/详情不查询此列，避免大字段放大查询）
+    private String layoutJson;
     //中心纬度
     private BigDecimal latitude;
     //中心经度

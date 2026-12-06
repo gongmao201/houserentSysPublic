@@ -343,6 +343,16 @@ export const v2 = {
     form.append('file', file);
     // 不手动设置 Content-Type，让 axios/浏览器补 multipart boundary
     return service.request({ method: 'post', url: '/file/upload', data: form, timeout: 60000 });
+  },
+
+  // ---- 聊天审核（chat-mvp）----
+  /**纠纷队列：被标记消息 + 各自 ±5 条上下文（仅管理员） */
+  chatDisputes: function (params) { return call('get', '/admin/chat/disputes', params); },
+  /**哈希链校验：逐条重算，篡改记录 id 列在 tamperedIds */
+  chatVerify: function (convId) { return call('get', '/admin/chat/' + encodeURIComponent(convId) + '/verify'); },
+  /**警告/禁言/解禁/关闭：action=WARN|MUTE|UNMUTE|CLOSE，MUTE 需 targetRole=TENANT|LANDLORD */
+  chatModerate: function (convId, data) {
+    return call('post', '/admin/chat/' + encodeURIComponent(convId) + '/moderate', data || {});
   }
 };
 

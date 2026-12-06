@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wt.hrentSystem.chat.dao.ConversationDao">
+
+    <resultMap type="com.wt.hrentSystem.chat.entity.Conversation" id="ConversationMap">
+        <result property="id" column="id" jdbcType="VARCHAR"/>
+        <result property="houseId" column="house_id" jdbcType="VARCHAR"/>
+        <result property="landlordId" column="landlord_id" jdbcType="VARCHAR"/>
+        <result property="tenantId" column="tenant_id" jdbcType="VARCHAR"/>
+        <result property="status" column="status" jdbcType="INTEGER"/>
+        <result property="lastMessageAt" column="last_message_at" jdbcType="TIMESTAMP"/>
+        <result property="createBy" column="create_by" jdbcType="VARCHAR"/>
+        <result property="createTime" column="create_time" jdbcType="TIMESTAMP"/>
+        <result property="updateBy" column="update_by" jdbcType="VARCHAR"/>
+        <result property="updateTime" column="update_time" jdbcType="TIMESTAMP"/>
+        <result property="remake" column="remake" jdbcType="VARCHAR"/>
+        <result property="delFlag" column="del_flag" jdbcType="INTEGER"/>
+        <result property="version" column="version" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <sql id="convCols">
+        id, house_id, landlord_id, tenant_id, status, last_message_at,
+        create_by, create_time, update_by, update_time, remake, del_flag, version
+    </sql>
+
+    <select id="get" resultMap="ConversationMap">
+        select <include refid="convCols"/>
+        from hrent_conversation
+        where id = #{id} and del_flag = 0
+    </select>
+
+    <select id="getForUpdate" resultMap="ConversationMap">
+        select <include refid="convCols"/>
+        from hrent_conversation
+        where id = #{id} and del_flag = 0
+        for update
+    </select>
+
+    <select id="findByParties" resultMap="ConversationMap">
+        select <include refid="convCols"/>
+        from hrent_conversation
+        where house_id = #{houseId}
+          and landlord_id = #{landlordId}
+          and tenant_id = #{tenantId}
+          and del_flag = 0
+        limit 1
+    </select>
+
+    <select id="findByUserId" resultMap="ConversationMap">
+        select <include refid="convCols"/>
+        from hrent_conversation
+        where del_flag = 0
+          and (landlord_id = #{userId} or tenant_id = #{userId})
+        order by last_message_at desc, create_time desc
+        limit #{offset}, #{limit}
+    </select>
+
+    <select id="countByUserId" resultType="int">
+        select count(1)
+        from hrent_conversation
+        where del_flag = 0
+          and (landlord_id = #{userId} or tenant_id = #{userId})
+    </select>
+
+    <select id="findAll" resultMap="ConversationMap">
+        select <include refid="convCols"/>
+        from hrent_conversation
+        where del_flag = 0
+        order by last_message_at desc, create_time desc
+        limit #{offset}, #{limit}
+    </select>
+
+    <select id="countAll" resultType="int">
+        select count(1) from hrent_conversation where del_flag = 0
+    </select>
+
+    <insert id="insert" parameterType="com.wt.hrentSystem.chat.entity.Conversation">
+        insert into hrent_conversation
+            (id, house_id, landlord_id, tenant_id, status, last_message_at,
+             create_by, create_time, update_by, update_time, remake, del_flag, version)
+        values
+            (#{id}, #{houseId}, #{landlordId}, #{tenantId}, #{status}, #{lastMessageAt},
+             #{createBy}, #{createTime}, #{updateBy}, #{updateTime}, #{remake}, #{delFlag}, #{version})
+    </insert>
+
+    <update id="touch">
+        update hrent_conversation
+        set last_message_at = #{at}, update_time = #{at}
+        where id = #{id} and del_flag = 0
+    </update>
+
+    <!-- 状态迁移：乐观锁，version 对不上返回 0 行（上层转 409） -->
+    <update id="updateStatus">
+        update hrent_conversation
+        set status = #{status},
+            update_by = #{updateBy},
+            update_time = now(3),
+            version = version + 1
+        where id = #{id}
+          and del_flag = 0
+          and version = #{expectVersion}
+    </update>
+</mapper>

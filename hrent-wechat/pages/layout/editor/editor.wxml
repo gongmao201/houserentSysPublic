@@ -1,0 +1,79 @@
+<view class="page">
+  <view class="top-card">
+    <view class="title-row">
+      <text class="title">户型编辑器</text>
+      <text class="version">v{{version}}</text>
+    </view>
+    <view class="load-row">
+      <input
+        class="house-input"
+        value="{{houseId}}"
+        placeholder="输入房源 ID，例如 P2H_PUB_ON"
+        confirm-type="search"
+        bindinput="onHouseInput"
+        bindconfirm="loadLayout"
+      />
+      <button class="load-btn" size="mini" loading="{{loading}}" bindtap="loadLayout">加载</button>
+    </view>
+    <view class="status">{{status}}</view>
+  </view>
+
+  <scroll-view class="toolbar" scroll-x="true" show-scrollbar="false">
+    <view class="tool {{mode === 'select' ? 'on' : ''}}" data-mode="select" bindtap="setMode">选择</view>
+    <view class="tool {{mode === 'wall' ? 'on' : ''}}" data-mode="wall" bindtap="setMode">画墙</view>
+    <view class="tool {{mode === 'door' ? 'on' : ''}}" data-mode="door" bindtap="setMode">门</view>
+    <view class="tool {{mode === 'window' ? 'on' : ''}}" data-mode="window" bindtap="setMode">窗</view>
+    <view class="tool {{mode === 'comment' ? 'on' : ''}}" data-mode="comment" bindtap="setMode">留言</view>
+    <view class="tool {{mode === 'delete' ? 'on' : ''}}" data-mode="delete" bindtap="setMode">删除</view>
+  </scroll-view>
+
+  <view class="width-row" wx:if="{{mode === 'door' || mode === 'window'}}">
+    <text class="width-label">宽度</text>
+    <view class="width-chip {{doorWidth === 90 ? 'on' : ''}}" data-width="90" bindtap="setDoorWidth">0.9m</view>
+    <view class="width-chip {{doorWidth === 120 ? 'on' : ''}}" data-width="120" bindtap="setDoorWidth">1.2m</view>
+    <text class="width-tip">先选墙，再点墙放{{mode === 'door' ? '门' : '窗'}}</text>
+  </view>
+
+  <view class="canvas-wrap">
+    <canvas
+      id="layoutCanvas"
+      canvas-id="layoutCanvas"
+      type="2d"
+      class="canvas"
+      bindtouchstart="onTouchStart"
+      catchtouchmove="onTouchMove"
+      bindtouchend="onTouchEnd"
+    ></canvas>
+  </view>
+
+  <view class="meta-row">
+    <text class="selected">{{selectedLabel}}</text>
+    <text class="counts" wx:if="{{layout}}">{{layout.walls.length}} 墙 · {{layout.rooms.length}} 房 · {{layout.doors.length}} 门 · {{layout.windows.length}} 窗</text>
+    <text class="counts" wx:else>未加载</text>
+  </view>
+
+  <view class="actions">
+    <button class="act" size="mini" disabled="{{!canUndo}}" bindtap="undo">撤销</button>
+    <button class="act" size="mini" disabled="{{!canRedo}}" bindtap="redo">重做</button>
+    <button class="act" size="mini" bindtap="loadLayout">重载</button>
+    <button class="act primary" size="mini" loading="{{saving}}" bindtap="saveLayout">保存</button>
+  </view>
+
+  <view class="modal-mask" wx:if="{{commentVisible}}">
+    <view class="modal">
+      <view class="modal-title">添加留言</view>
+      <textarea
+        class="comment-input"
+        value="{{commentText}}"
+        placeholder="例如：这里想放冰箱"
+        maxlength="200"
+        auto-height
+        bindinput="onCommentInput"
+      ></textarea>
+      <view class="modal-actions">
+        <button class="act" size="mini" bindtap="cancelComment">取消</button>
+        <button class="act primary" size="mini" bindtap="confirmComment">保存留言</button>
+      </view>
+    </view>
+  </view>
+</view>

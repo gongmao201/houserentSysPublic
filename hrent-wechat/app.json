@@ -19,7 +19,11 @@
     "pages/bill/detail",
     "pages/repair/list",
     "pages/repair/submit",
-    "pages/userInfo/agreement"
+    "pages/userInfo/agreement",
+    "pages/chat/list",
+    "pages/chat/room",
+    "pages/layout/editor/editor",
+    "pages/preview3d/webview"
   ],
   "window": {
     "backgroundColor": "#F7F8FA",

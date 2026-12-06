@@ -74,6 +74,12 @@ const LookHouseApply = resolve => {
     resolve(require('../view/apply/LookHouseApply'))
   }, 'look-apply')
 };
+// [ROUND3-A] 聊天纠纷审核：仅管理员，低频页面单独分包
+const ChatModeration = resolve => {
+  require.ensure(['../view/v2/ChatModeration'], () => {
+    resolve(require('../view/v2/ChatModeration'))
+  }, 'chat-moderation')
+};
 import Login from "../view/Login";
 import MenuManage from "../view/MenuManage";
 
@@ -189,6 +195,13 @@ const router = new Router({
           name: 'aiSettings',
           meta: { roles: [2] },
           component: AiSettings
+        },
+        {
+          // [ROUND3-A] 聊天纠纷审核（仅管理员）
+          path: '/v2/chat-moderation',
+          name: 'chatModeration',
+          meta: { roles: [2] },
+          component: ChatModeration
         },
         {
           // 旧路径兼容：AI 演示页已下线，指向 AI 配置中心
