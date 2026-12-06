@@ -103,6 +103,11 @@ server {
         return 404;
     }
 
+    # [ROUND3-C] 3D 静态 H5：webpack 把 hrent-web/static/ 拷到 dist/static/
+    location ^~ /preview3d/ {
+        try_files $uri /static/preview3d/index.html;
+    }
+
     location ^~ /hrent/ {
         proxy_pass http://127.0.0.1:8888;
         proxy_http_version 1.1;

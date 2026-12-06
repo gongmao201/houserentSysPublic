@@ -14,5 +14,16 @@
 module.exports = {
   develop: 'http://127.0.0.1:8888/hrent/',
   trial: '',
-  release: ''
+  release: '',
+  // [ROUND3-C] 3D H5 地址：nginx 独立托管 /preview3d/ 时填写 https 域名；
+  // 本地单进程模式由 Spring 托管 dist，实际文件在 dist/static/preview3d/index.html。
+  preview3d: {
+    develop: 'http://127.0.0.1:8888/hrent/web/static/preview3d/index.html',
+    trial: '',
+    release: ''
+  },
+  // [ROUND3] 前端入口开关：与 FEATURE_PREVIEW3D_ENABLED 保持一致，默认 false。
+  features: {
+    preview3dEnabled: false
+  }
 }

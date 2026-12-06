@@ -134,6 +134,10 @@ hrent:
   # false 时聊天接口整体 403，数据保留；入口注册也在集成阶段统一加。
   feature:
     chat-enabled: ${FEATURE_CHAT_ENABLED:false}
+    # [ROUND3-B] 户型编辑/读取总开关，默认 false；关闭时 /api/v2/house/**/layout 返回 403
+    layout-mvp-enabled: ${FEATURE_LAYOUT_MVP_ENABLED:false}
+    # [ROUND3-C] 3D 预览为静态 H5；后端只登记开关，小程序入口以 config/host.js 为准
+    preview3d-enabled: ${FEATURE_PREVIEW3D_ENABLED:false}
 
 #存量接口鉴权（docs/46 P0-1）
 #  shadow=true 只记日志不阻断，用于上线前灰度；enforce-reads=false 时仅写接口强制 600

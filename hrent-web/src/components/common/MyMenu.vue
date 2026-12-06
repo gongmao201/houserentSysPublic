@@ -134,6 +134,15 @@ const TASK_GROUPS = [
     ]
   },
   {
+    key: 'content',
+    name: '内容审核',
+    icon: 'el-icon-s-comment',
+    roles: [2],
+    items: [
+      { url: '/v2/chat-moderation', name: '聊天纠纷审核', roles: [2] }
+    ]
+  },
+  {
     key: 'system',
     name: '数据与系统',
     icon: 'el-icon-setting',

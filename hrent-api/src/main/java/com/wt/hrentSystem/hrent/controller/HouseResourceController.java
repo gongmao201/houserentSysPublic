@@ -15,6 +15,7 @@ import com.wt.hrentSystem.hrent.entity.HouseResource;
 import com.wt.hrentSystem.hrent.entity.dto.TagDto;
 import com.wt.hrentSystem.hrent.service.HouseRentingService;
 import com.wt.hrentSystem.hrent.service.HouseResourceService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -246,9 +247,16 @@ public class HouseResourceController {
         @Resource
         private ObjectMapper objectMapper;
 
+        /** [ROUND3-B] 户型功能总开关，默认 false；关闭时 GET/PUT 均 403，数据保留。 */
+        @Value("${hrent.feature.layout-mvp-enabled:false}")
+        private boolean layoutEnabled;
+
         @GetMapping("/{id}/layout")
         public ApiResponse<Map<String, Object>> get(@PathVariable("id") String id,
                                                     HttpServletRequest request) {
+            if (!layoutEnabled) {
+                return fail(403, "户型功能未启用（FEATURE_LAYOUT_MVP_ENABLED=false）");
+            }
             HouseResource meta = houseResourceService.getLayoutMeta(id);
             if (meta == null || isDeleted(meta)) {
                 return fail(404, "房源不存在");
@@ -281,6 +289,9 @@ public class HouseResourceController {
         public ApiResponse<Map<String, Object>> put(@PathVariable("id") String id,
                                                     @RequestBody(required = false) JsonNode body,
                                                     HttpServletRequest request) {
+            if (!layoutEnabled) {
+                return fail(403, "户型功能未启用（FEATURE_LAYOUT_MVP_ENABLED=false）");
+            }
             HouseResource meta = houseResourceService.getLayoutMeta(id);
             if (meta == null || isDeleted(meta)) {
                 return fail(404, "房源不存在");

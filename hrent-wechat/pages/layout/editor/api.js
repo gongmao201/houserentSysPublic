@@ -3,6 +3,7 @@
  * baseUrl 可由页面 query 传入，便于隔离环境 18091 验收；默认走 app.globalData.baseUrl。
  */
 const app = getApp()
+const path = require('../../../config/path').path
 
 function normalizeBase(baseUrl) {
   const base = (baseUrl || (app && app.globalData && app.globalData.baseUrl) || '').trim()
@@ -32,11 +33,11 @@ function request(method, path, data, baseUrl) {
 }
 
 function getLayout(houseId, baseUrl) {
-  return request('GET', `api/v2/house/${encodeURIComponent(houseId)}/layout`, null, baseUrl)
+  return request('GET', path.v2HouseLayoutPrefix + encodeURIComponent(houseId) + '/layout', null, baseUrl)
 }
 
 function putLayout(houseId, version, layout, baseUrl) {
-  return request('PUT', `api/v2/house/${encodeURIComponent(houseId)}/layout`, {
+  return request('PUT', path.v2HouseLayoutPrefix + encodeURIComponent(houseId) + '/layout', {
     version,
     layout
   }, baseUrl)
