@@ -1,4 +1,6 @@
-/* 由 design/tokens.json 生成，请勿手工修改；改令牌后运行 node scripts/build-tokens.js */
+/* 微信端 token（手工维护）；Web 端 tokens.css 才由 scripts/build-tokens.js 生成。
+   修改本文件的 --brand-warm 请同步 design/tokens.json 的 color.brand.warm；
+   --app-space-7（64rpx）是微信端专用档，与 Web 的 space.s7（32px）数值等价。 */
 page {
   --brand-primary: #0B6EF8;
   --brand-primary-hover: #0958D9;

@@ -100,6 +100,7 @@ module.exports = {
     // Surge or Netlify already gzip all static assets for you.
     // Before setting to `true`, make sure to:
     // npm install --save-dev compression-webpack-plugin
+    // 预压缩插件未列入依赖，保持 false；传输压缩由 Spring server.compression 与 Nginx gzip 承担
     productionGzip: false,
     productionGzipExtensions: ['js', 'css'],
 

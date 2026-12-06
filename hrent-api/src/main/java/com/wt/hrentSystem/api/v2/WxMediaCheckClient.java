@@ -23,8 +23,6 @@ public class WxMediaCheckClient {
 
     private static final Logger log = LoggerFactory.getLogger(WxMediaCheckClient.class);
 
-    private static final String TOKEN_URL = "https://api.weixin.qq.com/cgi-bin/token";
-    private static final String CHECK_URL = "https://api.weixin.qq.com/wxa/media_check_async";
     private static final int HTTP_TIMEOUT_MS = 5000;
     /** access_token 提前过期的安全垫 */
     private static final long TOKEN_SAFETY_MS = 5 * 60 * 1000L;
@@ -34,6 +32,13 @@ public class WxMediaCheckClient {
 
     @Value("${wechat.app-secret:}")
     private String appSecret;
+
+    /**
+     * [P1] 允许覆盖微信 API 基地址：本地联调用 mock server，生产保持默认官方域名。
+     * 部署在代理/网关后也可指向代理地址。
+     */
+    @Value("${wechat.endpoint:https://api.weixin.qq.com}")
+    private String endpoint;
 
     private volatile String accessToken;
     private volatile long tokenExpireAt;
@@ -72,7 +77,7 @@ public class WxMediaCheckClient {
         body.put("version", 2);
         body.put("scene", scene);
         try {
-            String resp = HttpUtil.post(CHECK_URL + "?access_token=" + token, body.toJSONString(), HTTP_TIMEOUT_MS);
+            String resp = HttpUtil.post(baseUrl() + "/wxa/media_check_async?access_token=" + token, body.toJSONString(), HTTP_TIMEOUT_MS);
             JSONObject json = JSON.parseObject(resp);
             if (json == null) {
                 result.errcode = -4;
@@ -99,6 +104,15 @@ public class WxMediaCheckClient {
         return result;
     }
 
+    /** 微信 API 基地址：去掉尾部斜杠，默认官方域名 */
+    private String baseUrl() {
+        String base = StringUtils.trimToEmpty(endpoint);
+        if (StringUtils.isBlank(base)) {
+            base = "https://api.weixin.qq.com";
+        }
+        return StringUtils.removeEnd(base, "/");
+    }
+
     private String accessToken() {
         long now = System.currentTimeMillis();
         String cached = accessToken;
@@ -110,7 +124,7 @@ public class WxMediaCheckClient {
                 return accessToken;
             }
             try {
-                String url = TOKEN_URL + "?grant_type=client_credential&appid=" + appId + "&secret=" + appSecret;
+                String url = baseUrl() + "/cgi-bin/token?grant_type=client_credential&appid=" + appId + "&secret=" + appSecret;
                 String resp = HttpUtil.get(url, HTTP_TIMEOUT_MS);
                 JSONObject json = JSON.parseObject(resp);
                 if (json == null) {

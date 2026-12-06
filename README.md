@@ -128,7 +128,7 @@
 # 1) 首次：复制环境变量模板，填写数据库口令与 JWT 密钥
 cp .env.example .env          # Windows 用：copy .env.example .env
 
-# 2) 一键启动（自动判断是否需构建 → 后台启动 → 健康检查）
+# 2) 一键启动（自动判断是否需构建 → 自动起 Redis → 后台启动 → 健康检查）
 ./start.sh                    # Linux / macOS / WSL / Git Bash
 start.cmd                     # Windows
 
@@ -143,11 +143,18 @@ start.cmd                     # Windows
 ./start.sh help               # 全部命令
 ```
 
+**Windows 一键启动本轮增强（2026-12-06）**：
+
+- 自动定位 `D:\Redis\redis-server.exe` / `C:\Redis\redis-server.exe` / `REDIS_SERVER`，未运行时拉起，`stop` 只停脚本自己启动的实例；找不到 Redis 只告警，后端按既有逻辑降级纯 DB。
+- `hrent-web\dist` 缺失且 `node_modules` 已安装时，`start` 自动执行 `build-web`，避免“后端起来了但页面 404”。
+- 新增 `--skip-redis`（用外部 Redis 或纯 DB 降级）与 `--no-web`（只起接口，不自动构建前端）。
+- `status` 同时显示 Redis、后端、前端状态；重复 `start` 仍按幂等成功处理。
+
 **前端如何一起起来**——两种模式，按用途选：
 
 | 用途 | 命令 | 访问地址 | 需要 Node |
 |---|---|---|---|
-| 生产 / 演示（**单进程**） | `build-web` 构建一次 → `start` | `http://localhost:8888/hrent/web/index.html` | 仅构建时 |
+| 生产 / 演示（**单进程**） | `start`（dist 缺失会自动构建） | `http://localhost:8888/hrent/web/index.html` | 仅构建时 |
 | 开发（热更新） | `dev` | `http://localhost:8080/` | 是 |
 
 后端启动时若 `hrent-web/dist` 存在，会通过 `HRENT_WEB_DIR` 把它映射到 `/hrent/web/**`（见 `WebMvcConfig`），**一个 Java 进程同时提供页面与接口**，服务器上不需要额外装 nginx。前端为 hash 路由 + `assetsPublicPath: './'`，放在子路径下可直接工作，不需要服务端 fallback。
@@ -170,7 +177,23 @@ start.cmd                     # Windows
 3. 前端：`cd hrent-web && npm install && npm run dev`；构建时若用 Node 17+，需 `NODE_OPTIONS=--openssl-legacy-provider npm run build`。
 4. 数据库：Flyway V1–V7 会自动校验/执行；新表 DDL 见 `hrent-api/src/main/resources/db/migration/`。
 
-### 7.5 本次校验结果（2026-11-11 运行时闭环实测）
+### 7.5 Round1 收尾实测（2026-12-06）
+
+`main` 已重置到 `integration/round1` 的 `545a4fa`（旧 main 备份为 `backup/main-before-round1`），并完成 P0/P1 收尾。
+
+| 项 | 结果 |
+|---|---|
+| P0 并发审批 | 50 线程同一申请：1 个 `200`、49 个 `409`；押金只写一次，申请状态 `0→1` |
+| P0 最后名额 | 50 线程同一房源押金：1 个 `200`、49 个 `409`；`hrent_house_renting` 仅 1 条，房源 `state=2/version=1` |
+| P0 外部依赖 | 本地 mock 跑通 DeepSeek chat/completions（`mode=llm`，tokens=18）与微信 token + media_check_async；`pic_audit` 写入 trace_id |
+| P1 AI 指标 | 四个指标启动即注册，空流量可见 0 值；调用后 `hrent_ai_calls_total=1`、`hrent_ai_tokens_total=18` |
+| P1 前端包体 | `app` 1,011,803 B → 830,341 B（-17.9%），重页面拆为 10+ 个异步 chunk |
+| P1 传输压缩 | 房源分页响应 gzip 47,939 B → 1,998 B；Spring `server.compression` 与 Nginx `gzip` 均开启 |
+| 后端测试 | `mvn -o test` 57/57 通过（含上下文加载、持久化冒烟、AI 护栏） |
+| 一键启动 | `start`（自动 Redis）→ `status` → `stop` 闭环通过；重复 `start` 幂等；删除 `dist` 后 `start --no-build` 自动构建并返回页面 200 |
+| 未执行 | Docker/Nginx 运行时（本机未安装）、微信开发者工具编译/真机、真实 DeepSeek/微信账号 |
+
+### 7.6 2026-11-11 基线实测
 
 | 项 | 结果 |
 |---|---|
@@ -182,7 +205,7 @@ start.cmd                     # Windows
 
 > 以上为**真实执行结果**（非静态推断）：构建使用项目自带 `mvnw`，启动与接口验证在本机 8888 端口实际跑通。一键启动脚本另做平台兼容性实测，记录见 `docs/24` 第八章。
 
-### 7.6 文档索引
+### 7.7 文档索引
 
 | 文档 | 内容 |
 |---|---|
@@ -204,7 +227,10 @@ start.cmd                     # Windows
 |---|---|
 | `start.sh` | Linux / macOS / WSL / Git Bash 一键入口 |
 | `start.cmd` | Windows 一键入口（转调 `scripts/hrent.ps1`） |
-| `scripts/hrent.ps1` | Windows 侧实现（PowerShell 5.1+ 兼容） |
+| `scripts/hrent.ps1` | Windows 侧实现（PowerShell 5.1+ 兼容；Redis 自动起停、dist 自动构建） |
+| `scripts/validate_deploy.py` | 无 Docker/Nginx 时的 compose/nginx/prometheus 静态校验 |
+| `scripts/check_wechat.py` | 小程序页面三件套/JSON/JS/空态组件静态校验 |
+| `scripts/mock_external.py` | DeepSeek 与微信 API 本地 mock（仅联调，不参与生产） |
 | `.env.example` | 环境变量模板（复制为 `.env` 后填写，`.env` 不入库） |
 | `deploy/hrent.service` | systemd 服务模板 |
 | `deploy/nginx.conf.example` | nginx 站点模板（静态前端 + 反代后端） |
@@ -214,6 +240,7 @@ start.cmd                     # Windows
 1. **端口变量叫 `HRENT_PORT`，不叫 `SERVER_PORT`**。部分云平台/CI 会注入 `SERVER_PORT` 或 `PORT`，脚本若读它会被劫持（实测被改成 52051 导致启动失败）。脚本固定用 `--server.port` 显式覆盖。
 2. **凭据只写 `.env`**，且 `.env` 已被 `.gitignore` 忽略。`.env.example` 里全是 `change-me` 占位符。
 3. **JDK 8 与 9+ 的启动参数不同**：`--add-opens` 只有 JDK 9+ 认识，JDK 8 传了会直接报错退出。脚本按 `java -version` 自动分支。
+4. **Redis 是可选增强**：Windows `start.cmd` 会自动尝试拉起本机 Redis；找不到、端口被占或 `--skip-redis` 时后端降级纯 DB，房源并发仍由 `hrent_house_resource.version` 乐观锁兜底。
 
 ### 8.3 服务器部署（三步）
 

@@ -6,7 +6,6 @@ import MessageCenter from "../view/MessageCenter";
 import HouseManage from "../view/house/HouseManage";
 import HouseRenting from "../view/house/HouseRenting";
 import RentRecord from "../view/house/RentRecord";
-import LookHouseApply from "../view/apply/LookHouseApply";
 // 图表页单独分包：ECharts 只在这个异步 chunk 里加载，不进首屏（webpack3 用 require.ensure，无需新增 babel 插件）
 const ShowData = resolve => {
   require.ensure(['../view/ShowData'], () => {
@@ -19,16 +18,62 @@ const RatingManage = resolve => {
     resolve(require('../view/v2/RatingManage'))
   })
 };
-import RepairManage from "../view/v2/RepairManage";
-import BillManage from "../view/v2/BillManage";
-import AiRecommend from "../view/v2/AiRecommend";
-import AiSettings from "../view/v2/AiSettings";
-import FundManage from "../view/v2/FundManage";
-import LeaseManage from "../view/v2/LeaseManage";
-import PicManage from "../view/PicManage";
-import UserManage from "../view/UserManage";
-import DictManage from "../view/house/DictManage";
-import RentHouseApply from "../view/apply/RentHouseApply";
+// 低频/重表单页面异步分包：首屏只留工作台、房源列表、登录等高频页
+const RepairManage = resolve => {
+  require.ensure(['../view/v2/RepairManage'], () => {
+    resolve(require('../view/v2/RepairManage'))
+  }, 'repair')
+};
+const BillManage = resolve => {
+  require.ensure(['../view/v2/BillManage'], () => {
+    resolve(require('../view/v2/BillManage'))
+  }, 'bill')
+};
+const AiRecommend = resolve => {
+  require.ensure(['../view/v2/AiRecommend'], () => {
+    resolve(require('../view/v2/AiRecommend'))
+  }, 'ai')
+};
+const AiSettings = resolve => {
+  require.ensure(['../view/v2/AiSettings'], () => {
+    resolve(require('../view/v2/AiSettings'))
+  }, 'ai-settings')
+};
+const FundManage = resolve => {
+  require.ensure(['../view/v2/FundManage'], () => {
+    resolve(require('../view/v2/FundManage'))
+  }, 'fund')
+};
+const LeaseManage = resolve => {
+  require.ensure(['../view/v2/LeaseManage'], () => {
+    resolve(require('../view/v2/LeaseManage'))
+  }, 'lease')
+};
+const PicManage = resolve => {
+  require.ensure(['../view/PicManage'], () => {
+    resolve(require('../view/PicManage'))
+  }, 'pic')
+};
+const UserManage = resolve => {
+  require.ensure(['../view/UserManage'], () => {
+    resolve(require('../view/UserManage'))
+  }, 'user')
+};
+const DictManage = resolve => {
+  require.ensure(['../view/house/DictManage'], () => {
+    resolve(require('../view/house/DictManage'))
+  }, 'dict')
+};
+const RentHouseApply = resolve => {
+  require.ensure(['../view/apply/RentHouseApply'], () => {
+    resolve(require('../view/apply/RentHouseApply'))
+  }, 'rent-apply')
+};
+const LookHouseApply = resolve => {
+  require.ensure(['../view/apply/LookHouseApply'], () => {
+    resolve(require('../view/apply/LookHouseApply'))
+  }, 'look-apply')
+};
 import Login from "../view/Login";
 import MenuManage from "../view/MenuManage";
 

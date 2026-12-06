@@ -1,17 +1,18 @@
-﻿﻿# =============================================================================
+﻿# =============================================================================
 # 房屋租赁管理系统 · 一键启动脚本（Windows PowerShell 5.1+）
 #
 # 一般不直接调用本文件，用项目根目录的 start.cmd：
-#   start.cmd                构建（如需要）并后台启动
+#   start.cmd                构建（如需要）+ 自动起 Redis + 后台启动；dist 缺失会先建前端
 #   start.cmd run            前台启动（Ctrl+C 停止）
-#   start.cmd stop           停止
-#   start.cmd restart        重启
-#   start.cmd status         查看状态 + 健康检查
+#   start.cmd stop           停止后端、前端开发服务器与脚本启动的 Redis
+#   start.cmd restart        重启后端
+#   start.cmd status         查看后端 / 前端 / Redis 状态 + 健康检查
 #   start.cmd logs -f        跟踪日志
 #   start.cmd build          仅构建后端
 #   start.cmd build-web      仅构建前端
 #
-# 参数：--port <n> / --no-build / --rebuild / --with-tests / --env <file>
+# 参数：--port <n> / --web-port <n> / --no-build / --rebuild / --with-tests
+#       / --env <file> / --skip-redis / --no-web
 #
 # 设计要点：
 #   1. 端口只认 HRENT_PORT，不读 SERVER_PORT（云平台/CI 会注入该变量）。
@@ -46,10 +47,20 @@ $WebErrLogFile = Join-Path $LogDir "hrent-web.err.log"
 $DefaultWebPort = 8080
 $WebPort       = $DefaultWebPort
 
+# Redis（本机直跑可选增强；能自动找到就起，找不到只降级不阻塞）
+$RedisPidFile  = Join-Path $LogDir "hrent-redis.pid"
+$RedisLogFile  = Join-Path $LogDir "hrent-redis.log"
+$RedisErrLogFile = Join-Path $LogDir "hrent-redis.err.log"
+$RedisHost     = "127.0.0.1"
+$RedisPort     = 6379
+$RedisDatabase = 0
+
 $Command     = "start"
 $CliPort     = 0
 $CliWebPort  = 0
 $NoBuild     = $false
+$NoWebBuild  = $false
+$SkipRedis   = $false
 $ForceBuild  = $false
 $WithTests   = $false
 $Follow      = $false
@@ -99,12 +110,12 @@ function Show-Usage {
 用法：start.cmd <命令> [选项]
 
 命令：
-  start        构建（如需要）并后台启动后端；需要重建且服务在跑时自动先停（保存即重启）
+  start        构建（如需要）、自动启动本机 Redis、后台启动后端；dist 缺失会先建前端
   dev          后端 + 前端开发服务器（热更新，改前端代码即时生效）
   run          仅前台启动后端，Ctrl+C 停止（排查启动问题用）
-  stop         停止后端与前端
-  restart      重启后端
-  status       查看后端 / 前端状态
+  stop         停止后端、前端开发服务器与脚本启动的 Redis
+  restart      重启后端（Redis 保持运行）
+  status       查看后端 / 前端 / Redis 状态
   logs [-f] [--web]  查看日志（--web 看前端，-f 持续跟踪）
   build        仅构建后端 jar（服务在跑时需先 stop，不会替你停服务）
   build-web    仅构建前端到 hrent-web\dist
@@ -113,7 +124,9 @@ function Show-Usage {
 选项：
   --port <n>      后端端口（默认 8888，也可在 .env 设 HRENT_PORT）
   --web-port <n>  前端开发服务器端口（默认 8080，也可在 .env 设 HRENT_WEB_PORT）
-  --no-build      跳过构建，直接用现有 jar
+  --no-build      跳过后端构建，直接用现有 jar
+  --no-web        跳过前端 dist 自动构建（只用后端接口，或稍后 build-web）
+  --skip-redis    不自动启动/停止 Redis（使用外部 Redis 或纯 DB 降级）
   --rebuild       强制重新构建
   --with-tests    构建时执行单元测试（默认跳过）
   --env <file>    指定环境变量文件（默认项目根 .env）
@@ -609,6 +622,221 @@ function Test-WebUp {
     }
 }
 
+# ---------------------------------------------------------------------------
+# Redis：本机直跑可选增强（JWT 吊销 / AI 缓存 / 房源并发锁）。
+# 启动时能定位到 redis-server 就自动拉起；找不到或端口被占只告警，后端会降级纯 DB。
+# ---------------------------------------------------------------------------
+function Initialize-RedisVars {
+    if ($env:REDIS_HOST) { $script:RedisHost = [string]$env:REDIS_HOST }
+    if ($env:REDIS_PORT) {
+        $p = 0
+        if ([int]::TryParse([string]$env:REDIS_PORT, [ref]$p) -and $p -gt 0 -and $p -le 65535) {
+            $script:RedisPort = $p
+        }
+    }
+    if ($env:REDIS_DATABASE) {
+        $d = 0
+        if ([int]::TryParse([string]$env:REDIS_DATABASE, [ref]$d) -and $d -ge 0) {
+            $script:RedisDatabase = $d
+        }
+    }
+}
+
+function Get-RedisServerPath {
+    if ($script:RedisServerPath -and (Test-Path -LiteralPath $script:RedisServerPath)) {
+        return $script:RedisServerPath
+    }
+    $candidates = @()
+    if ($env:REDIS_SERVER) { $candidates += $env:REDIS_SERVER }
+    $candidates += @(
+        "D:\Redis\redis-server.exe",
+        "C:\Redis\redis-server.exe",
+        (Join-Path $RootDir "tools\redis\redis-server.exe")
+    )
+    foreach ($c in $candidates) {
+        if ($c -and (Test-Path -LiteralPath $c)) {
+            $script:RedisServerPath = $c
+            return $c
+        }
+    }
+    foreach ($name in @("redis-server.exe", "redis-server")) {
+        $cmd = Get-Command $name -ErrorAction SilentlyContinue
+        if ($cmd) {
+            $script:RedisServerPath = $cmd.Source
+            return $cmd.Source
+        }
+    }
+    return $null
+}
+
+function Get-RedisCliPath {
+    if ($script:RedisCliPath -and (Test-Path -LiteralPath $script:RedisCliPath)) {
+        return $script:RedisCliPath
+    }
+    if ($env:REDIS_CLI -and (Test-Path -LiteralPath $env:REDIS_CLI)) {
+        $script:RedisCliPath = $env:REDIS_CLI
+        return $script:RedisCliPath
+    }
+    $server = Get-RedisServerPath
+    if ($server) {
+        $sibling = Join-Path (Split-Path -Parent $server) "redis-cli.exe"
+        if (Test-Path -LiteralPath $sibling) {
+            $script:RedisCliPath = $sibling
+            return $sibling
+        }
+    }
+    foreach ($name in @("redis-cli.exe", "redis-cli")) {
+        $cmd = Get-Command $name -ErrorAction SilentlyContinue
+        if ($cmd) {
+            $script:RedisCliPath = $cmd.Source
+            return $cmd.Source
+        }
+    }
+    return $null
+}
+
+function Test-RedisUp {
+    Initialize-RedisVars
+    $cli = Get-RedisCliPath
+    if ($cli) {
+        try {
+            $out = & $cli -h $script:RedisHost -p $script:RedisPort ping 2>$null
+            if ($LASTEXITCODE -eq 0 -and (([string]$out).Trim() -eq "PONG")) { return $true }
+            return $false
+        } catch {
+            return $false
+        }
+    }
+    # 没有 redis-cli 时退回 TCP 探活：只能证明端口有服务，不能证明是 Redis
+    try {
+        $client = New-Object System.Net.Sockets.TcpClient
+        $iar = $client.BeginConnect($script:RedisHost, $script:RedisPort, $null, $null)
+        if (-not $iar.AsyncWaitHandle.WaitOne(1500)) { $client.Close(); return $false }
+        $client.EndConnect($iar)
+        $client.Close()
+        return $true
+    } catch {
+        return $false
+    }
+}
+
+function Set-RedisEnv {
+    if (-not $env:REDIS_HOST) { $env:REDIS_HOST = $script:RedisHost }
+    if (-not $env:REDIS_PORT) { $env:REDIS_PORT = [string]$script:RedisPort }
+    if (-not $env:REDIS_DATABASE) { $env:REDIS_DATABASE = [string]$script:RedisDatabase }
+}
+
+function Ensure-Redis {
+    Initialize-RedisVars
+    if ($SkipRedis) {
+        Write-Info "已指定 --skip-redis：不自动启动 Redis（后端按环境变量连接或降级纯 DB）"
+        Set-RedisEnv
+        return
+    }
+    if (Test-RedisUp) {
+        Write-Ok ("Redis 已运行：" + $script:RedisHost + ":" + $script:RedisPort + " / db" + $script:RedisDatabase)
+        Set-RedisEnv
+        return
+    }
+    if ($script:RedisHost -ne "127.0.0.1" -and $script:RedisHost -ne "localhost") {
+        Write-Warn ("Redis 地址是 " + $script:RedisHost + "，脚本不代起远程实例；连不上时后端降级纯 DB")
+        Set-RedisEnv
+        return
+    }
+    $server = Get-RedisServerPath
+    if (-not $server) {
+        Write-Warn "未找到 redis-server（可设 REDIS_SERVER 指向 exe）；后端将降级纯 DB，并发锁仍由 DB 乐观锁兜底"
+        Set-RedisEnv
+        return
+    }
+    if (Test-PortInUse -Port $script:RedisPort) {
+        Write-Warn ("Redis 端口 " + $script:RedisPort + " 已被其他进程占用，且 PING 不通；不重复启动")
+        Set-RedisEnv
+        return
+    }
+
+    $workDir = Split-Path -Parent $server
+    $conf = Join-Path $workDir "redis.windows.conf"
+    $redisArgs = @()
+    if (Test-Path -LiteralPath $conf) { $redisArgs += $conf }
+    # 命令行参数覆盖配置文件端口，保证和 .env / Spring 看到的一致
+    $redisArgs += @("--port", [string]$script:RedisPort)
+    Write-Info ("启动 Redis：" + $server + " " + ($redisArgs -join " "))
+    $proc = Start-Process -FilePath $server -ArgumentList $redisArgs -WorkingDirectory $workDir `
+        -RedirectStandardOutput $RedisLogFile -RedirectStandardError $RedisErrLogFile `
+        -WindowStyle Hidden -PassThru
+    Set-Content -LiteralPath $RedisPidFile -Value $proc.Id -Encoding ASCII
+
+    $i = 0
+    while ($i -lt 12) {
+        Start-Sleep -Seconds 1
+        if ($proc.HasExited) {
+            Remove-Item -LiteralPath $RedisPidFile -Force -ErrorAction SilentlyContinue
+            Write-Warn ("Redis 启动失败（exit=" + $proc.ExitCode + "），后端将降级纯 DB")
+            if (Test-Path -LiteralPath $RedisErrLogFile) { Get-Content -LiteralPath $RedisErrLogFile -Tail 10 | Write-Host }
+            Set-RedisEnv
+            return
+        }
+        if (Test-RedisUp) {
+            Write-Ok ("Redis 已启动（PID " + $proc.Id + "）：" + $script:RedisHost + ":" + $script:RedisPort + " / db" + $script:RedisDatabase)
+            Set-RedisEnv
+            return
+        }
+        $i = $i + 1
+    }
+    Write-Warn "Redis 12 秒内未响应 PING，后端将降级纯 DB（进程仍在，可 start.cmd logs 查 logs\hrent-redis.log）"
+    Set-RedisEnv
+}
+
+function Stop-Redis {
+    if ($SkipRedis) {
+        Write-Info "已指定 --skip-redis：不停止 Redis"
+        return
+    }
+    if (-not (Test-Path -LiteralPath $RedisPidFile)) {
+        return
+    }
+    $raw = (Get-Content -LiteralPath $RedisPidFile -ErrorAction SilentlyContinue | Select-Object -First 1)
+    $procId = 0
+    if ($raw) { [void][int]::TryParse(([string]$raw).Trim(), [ref]$procId) }
+    if ($procId -le 0 -or -not (Get-Process -Id $procId -ErrorAction SilentlyContinue)) {
+        Remove-Item -LiteralPath $RedisPidFile -Force -ErrorAction SilentlyContinue
+        return
+    }
+    # 只停脚本自己起的 redis-server，防 PID 复用误杀
+    $cmdLine = $null
+    try {
+        $cim = Get-CimInstance Win32_Process -Filter ("ProcessId = " + $procId) -ErrorAction SilentlyContinue
+        if ($cim) { $cmdLine = [string]$cim.CommandLine }
+    } catch { $cmdLine = $null }
+    if ([string]::IsNullOrEmpty($cmdLine) -or $cmdLine -notmatch "redis-server") {
+        Remove-Item -LiteralPath $RedisPidFile -Force -ErrorAction SilentlyContinue
+        return
+    }
+    Write-Info ("停止 Redis（PID " + $procId + "）...")
+    Stop-Process -Id $procId -ErrorAction SilentlyContinue
+    $i = 0
+    while ($i -lt 5) {
+        if (-not (Get-Process -Id $procId -ErrorAction SilentlyContinue)) { break }
+        Start-Sleep -Seconds 1
+        $i = $i + 1
+    }
+    if (Get-Process -Id $procId -ErrorAction SilentlyContinue) {
+        Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue
+    }
+    Remove-Item -LiteralPath $RedisPidFile -Force -ErrorAction SilentlyContinue
+    Write-Ok "Redis 已停止。"
+}
+
+function Show-RedisStatus {
+    Initialize-RedisVars
+    if (Test-RedisUp) {
+        Write-Ok ("Redis：运行中 -> " + $script:RedisHost + ":" + $script:RedisPort + " / db" + $script:RedisDatabase)
+    } else {
+        Write-Warn ("Redis：未运行 -> " + $script:RedisHost + ":" + $script:RedisPort + "（后端会降级纯 DB）")
+    }
+}
+
 function Start-WebDev {
     $npm = Get-Command npm.cmd -ErrorAction SilentlyContinue
     if (-not $npm) {
@@ -857,7 +1085,6 @@ function Invoke-Prepare {
     # 这样「改完代码直接再双击 start」不会卡在 mvn clean 删不掉 target 上。
     param([switch]$StopRunningForBuild)
     Initialize-Runtime
-    Set-SpringEnv
     Assert-EnvReady
     if ($NoBuild) {
         if (-not (Test-Path -LiteralPath $JarPath)) { Die "指定了 --no-build，但 jar 不存在。请先执行 start.cmd build" }
@@ -868,6 +1095,22 @@ function Invoke-Prepare {
     } else {
         Write-Ok "jar 已是最新，跳过构建（加 --rebuild 可强制重建）"
     }
+
+    # [一键启动] dist 缺失时自动建前端，避免「后端起来了但页面 404」。
+    # 依赖未安装时只告警：离线机器不能因为 npm install 失败而挡住后端。
+    if (-not $NoWebBuild -and -not (Test-WebBuilt)) {
+        if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) {
+            Write-Warn "前端未构建且未找到 npm：跳过自动构建（只提供接口，或稍后 build-web）"
+        } elseif (-not (Test-Path -LiteralPath (Join-Path $WebDir "node_modules"))) {
+            Write-Warn "前端依赖未安装：跳过自动构建（先在 hrent-web 执行 npm install，或 start.cmd build-web）"
+        } else {
+            Write-Info "前端 dist 不存在，自动构建（可加 --no-web 跳过）..."
+            Invoke-BuildWeb
+        }
+    }
+
+    # 必须在 dist 构建后调用：Set-SpringEnv 只在 Test-WebBuilt 时注入 HRENT_WEB_DIR
+    Set-SpringEnv
 }
 
 function Quote-Arg {
@@ -879,6 +1122,7 @@ function Quote-Arg {
 function Start-App {
     param([switch]$StopRunningForBuild)
     Invoke-Prepare -StopRunningForBuild:$StopRunningForBuild
+    Ensure-Redis
     Invoke-DbSelfCheck -Phase "preflight"
     if (Test-Path -LiteralPath $PidFile) {
         $old = (Get-Content -LiteralPath $PidFile -ErrorAction SilentlyContinue | Select-Object -First 1)
@@ -990,6 +1234,7 @@ function Start-App {
 function Start-AppForeground {
     param([switch]$StopRunningForBuild)
     Invoke-Prepare -StopRunningForBuild:$StopRunningForBuild
+    Ensure-Redis
     Invoke-DbSelfCheck -Phase "preflight"
     $jvmArgs = Get-JvmArgs
     $all = @()
@@ -1071,6 +1316,7 @@ function Stop-App {
 }
 
 function Show-Status {
+    Show-RedisStatus
     $procId = 0
     if (Test-Path -LiteralPath $PidFile) {
         $raw = (Get-Content -LiteralPath $PidFile -ErrorAction SilentlyContinue | Select-Object -First 1)
@@ -1200,6 +1446,8 @@ while ($idx -lt $rest.Count) {
             $CliPort = $parsedPort; $idx = $idx + 2
         }
         "--no-build"  { $NoBuild = $true; $idx++ }
+        "--no-web"    { $NoWebBuild = $true; $idx++ }
+        "--skip-redis" { $SkipRedis = $true; $idx++ }
         "--rebuild"   { $ForceBuild = $true; $idx++ }
         "--with-tests" { $WithTests = $true; $idx++ }
         "--web-port" {
@@ -1274,8 +1522,9 @@ switch ($Command) {
     # build 只构建，不替用户决定停服务：有实例占着 target 时给出明确指令
     "build"   { Get-JavaInfo; Invoke-Build; exit 0 }
     "restart" { Get-JavaInfo; Stop-App; Start-App -StopRunningForBuild; exit 0 }
-    # stop 必须连前端一起停，否则 dev server 继续占着端口，下次 dev 会报端口被占用
-    "stop"    { Stop-App; Stop-WebDev; exit 0 }
+    # stop 必须连前端一起停，否则 dev server 继续占着端口，下次 dev 会报端口被占用；
+    # Redis 只停脚本自己起的实例（PID 文件 + 命令行双重确认）。
+    "stop"    { Stop-App; Stop-WebDev; Stop-Redis; exit 0 }
     "status"  { Show-Status; exit 0 }
     "logs"    { Show-Logs; exit 0 }
     "build-web" { Invoke-BuildWeb; exit 0 }

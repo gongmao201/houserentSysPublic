@@ -3,6 +3,7 @@
 - 集成分支：`integration/round1`
 - 集成基线：`63c5cf6`（《三模型并行改造提示词包.md》指定的 main 审查基线）
 - 完成时间：2026-12-06 11:50（Asia/Shanghai）
+- 收尾状态（2026-12-06 12:40）：`main` 已重置到 `545a4fa`，旧 main 备份为 `backup/main-before-round1`；P0/P1 收尾改动在 `main` 工作树完成，后端测试 57/57，Windows 一键启动闭环通过。
 - 结论：A/B/C 三条线全部合入；编译、启动、各线冒烟通过；`round1-a`、`round1-ab`、`round1-done` 三个 tag 已打。
 - 集成期间 Git 冲突 0；发现并最小修复 2 个跨线契约缺陷（只改 A 线 2 个文件，未改 B/C 业务代码）。
 
@@ -101,9 +102,10 @@ git merge --no-ff feat/ui-ux       -m "merge: C 线 feat/ui-ux 合入 integratio
 - 影响面：只改 A 线 2 个文件（32 行增、4 行删），未改 B/C 业务代码，不属于“三条线一起改”。
 - 备注：Web 端本来就是 form 提交，修复前 Web 可用、小程序不可用；修复后双端都可用。
 
-### 4.3 非冲突但需关注
+### 4.3 非冲突但需关注（本轮已校正）
 
-- `design/tokens.json` 未包含 C 线新增的 `--brand-warm`、`--app-space-7`；`npm run build` 的 `prebuild` 会重生成 `hrent-wechat/styles/tokens.wxss` 并覆盖这两个 token。本次构建用 `--ignore-scripts` 规避，未改 C 线产物。
+- **token 覆盖风险不成立**：读 `scripts/build-tokens.js` 确认它只写 `hrent-web/src/styles/tokens.css` 与 `element-overrides.css`，不写 `hrent-wechat/styles/tokens.wxss`。实测 `npm run build` 前后 `tokens.wxss` SHA256 完全一致（`EA48F339...CFF69`）。
+- 已在 `design/tokens.json` 补 `color.brand.warm` / `warmSoft`，让 Web 端也有暖橙变量；`--app-space-7`（64rpx）是微信端专用档，继续手工维护。`tokens.wxss` 头注释已改为“微信端手工维护”，避免误导。
 
 ## 五、验证矩阵
 
@@ -138,6 +140,8 @@ java -jar hrent-api/target/hrent-0.0.1-SNAPSHOT.jar
 - `logs/round1-a.log`（A 线）
 - `logs/round1-ab.log`（A+B）
 - `logs/round1-done.log`（A+B+C+修复）
+- `logs/p1-startup2.log`（P0/P1 修复后，Redis DB7 + 外部 mock）
+- `logs/p1-oneclick-start2.log`（一键 start：自动 Redis + 自动托管 dist）
 - 汇总：`logs/round1-startup-all.log`
 - 辅助：`logs/round1-a-jwt-failfast.log`、`logs/round1-build-final.log`、`logs/round1-c-webbuild.log`
 
@@ -151,33 +155,56 @@ java -jar hrent-api/target/hrent-0.0.1-SNAPSHOT.jar
 
 运行库为 `house_rent_round1`（从 `house_rent` 克隆：15 个用户、60 套房、基线 v21），验证的是 **v21 → v23 → v30** 的增量迁移路径，不是空库重建。
 
-## 七、剩余风险
+## 七、main 合并与 P0/P1 收尾（2026-12-06）
 
-### P0（发布前必须处理）
+### 7.1 main 合并
 
-1. **并发审批未压测（CONC-01）**：A 线声称用 Redis 锁 + DB CAS 防超卖，但本次 Redis 未启动，50 线程并发审批未执行；目前只有单线程冒烟。建议预发启动 Redis，用 50 并发对同一房源审批，断言“仅 1 个成功、其余 409/业务失败、房源只产生 1 条在租记录”。
-2. **真实外部依赖未验证**：本地无 `DEEPSEEK_API_KEY`，AI 全部走规则兜底；微信 `mediaCheckAsync` 未真实调用，87014 回调用 mock trace 验证。上线前需配置真实 key，各跑 1 次真实 AI 调用与图片审核回调。
-3. **`main` 指向不明确**：本地 `main` 是孤立快照，若 CI/CD 默认构建 `main`，会得到不含 A/B/C 的旧树。需 owner 确认 `main` 的最终指向，或在发布流水线显式使用 `integration/round1`。
+- 旧 `main` 为孤立快照 `ba5091b`，与三条线无共同祖先；直接 merge 会产生数百个 add/add 冲突。
+- 处理：先建备份分支 `backup/main-before-round1`（`ba5091b`），再 `git switch main` + `git reset --hard integration/round1`。
+- 当前 `main` = `545a4fa`（与 `integration/round1` 一致，含 A/B/C + 契约修复 + Round1 报告）；未 push，`main...origin/main [ahead 81, behind 1]`。
+- 该方式没有生成新的 merge commit，但完整保留 Round1 的三个 `--no-ff` 合并提交与 tag；旧 main 可随时从备份分支恢复。
 
-### P1（建议本轮修复/下轮前置）
+### 7.2 P0 处理结果
 
-4. **token 生成覆盖风险**：`design/tokens.json` 缺 `brand-warm`、`app-space-7`；任何人执行常规 `npm run build` 都会覆盖 `tokens.wxss`，导致 C 线暖橙 token 丢失。需补 tokens.json 或调整 `prebuild`。
-5. **Docker / Nginx 未运行验证**：本机无 Docker、无 Nginx；`docker-compose.yml` 只做了 YAML 解析（4 服务/3 卷），未执行 `docker compose config`，Nginx 反代配置未做 `nginx -t`。
-6. **小程序未真机编译**：未安装微信开发者工具 CLI，只有静态检查（JS/JSON/页面/组件注册），未做 DevTools 编译、预览与真机回归。
-7. **AI 指标懒注册**：`hrent_ai_tokens_total`、`hrent_ai_http_errors_total{status="429"}`、`hrent_ai_degraded_total` 只在首次事件后出现；空流量时 Prometheus 查不到序列，告警不会触发。属可接受的懒注册，但需知悉。
-8. **Web 包体积**：vendor 916 KB、app 1.01 MB，webpack 已告警；不影响功能，但首屏性能需关注。
+| 项 | 结果 | 证据 |
+|---|---|---|
+| 并发审批 | 50 线程同一申请：1 个 `200`、49 个 `409`；`deposit=3200` 只写一次 | `logs/p0-concurrency.json` / `logs/p0-concurrency.log` |
+| 最后名额 | 50 线程同一房源押金：1 个 `200`、49 个 `409`；`hrent_house_renting` 仅 1 条，房源 `state=2/version=1` | 同上 |
+| Redis 锁 | 测试使用 `127.0.0.1:6379/db7`，结束后 `lock:house:*` 为空 | `redis-cli -n 7 keys` |
+| DeepSeek 路径 | 本地 mock `/v1/chat/completions` 返回 200；接口 `mode=llm`、`aiGenerated=true`、tokens=18 | `logs/mock_external.log`、`/actuator/prometheus` |
+| 微信路径 | 本地 mock `/cgi-bin/token` + `/wxa/media_check_async` 均命中；`pic_audit` 写入 `MOCK_WX_TRACE`，状态 `PENDING` | `logs/mock_external.log`、`pic_audit` 表 |
 
-### P2（记录）
+**并发测试中发现并修复的真实 P0 缺陷**：`hrent_house_renting.create_time` 为 `DATETIME(0)`，MySQL 严格模式拒绝带毫秒的 `java.util.Date`，导致最后名额事务在插入在租记录时整体回滚。最小修复：`HouseRentingService.save` 在落库前把 `startTime/endTime/createDate/updateDate` 截到秒；复跑 50 线程通过。
 
-9. **上传目录**：本机验证时上传落盘到仓库根 `static/`（已清理）；容器部署由 `upload-data` 卷承接，非容器运行需确保工作目录可写。
-10. **测试库为克隆库**：`house_rent_round1` 仅用于本轮验证；生产执行 V22/V23/V30 前需备份并按 Flyway 正常流程迁移。
+### 7.3 P1 处理结果
+
+| 项 | 处理 | 验证 |
+|---|---|---|
+| AI 指标懒注册 | `AiMetrics` 构造时预注册 calls/degraded/tokens/429 四个 Counter | 空流量 `/actuator/prometheus` 可见四个 0 值；AI 调用后 `calls=1`、`tokens=18` |
+| 微信 endpoint 硬编码 | `WxMediaCheckClient` 增加 `${wechat.endpoint}`，默认官方域名；`.env.example` 增 `WECHAT_ENDPOINT` | mock 验证 token 与 media_check_async 均走配置地址 |
+| token 覆盖误判 | 确认 `build-tokens.js` 不写 `tokens.wxss`；补 `brand.warm` 并修正注释 | 构建前后 `tokens.wxss` hash 一致 |
+| Web 首屏包体 | 10 个低频/重表单页改 `require.ensure` 异步分包 | `app` 1,011,803 B → 830,341 B（-17.9%），新增 10+ chunk |
+| 传输压缩 | Spring `server.compression` + Nginx `gzip/gzip_static` | 房源分页响应 47,939 B → 1,998 B（gzip） |
+| 部署静态校验 | 新增 `scripts/validate_deploy.py`，覆盖 compose/nginx/prometheus/alerts | 28 项 PASS（Docker/Nginx 运行时仍未安装） |
+| 小程序静态校验 | 新增 `scripts/check_wechat.py`，覆盖 20 页面/JSON/JS/空态注册/旧蓝色残留 | 6 项 PASS（DevTools 未安装） |
+| 一键启动 | Windows 自动 Redis、dist 缺失自动构建、`--skip-redis`/`--no-web`、status 显示 Redis | `start → status → stop` 闭环、重复 start 幂等；删除 dist 后 `start --no-build` 自动构建 16.9s，页面 200 |
+| 后端回归 | `mvn -o test` 全量 | **57/57 PASS**（含 ApplicationContext、PersistenceSmoke、AiGuardrail、FileService 等） |
+
+### 7.4 剩余风险
+
+- **P0（发布前建议补）**：真实 DeepSeek key 与真实微信 appid/secret 未配置，本轮只验证到 mock 网络路径；上线前各跑 1 次真实调用与真实回调。
+- **P1（环境限制）**：本机无 Docker、Docker Compose、Nginx、微信开发者工具 CLI；只有静态 YAML/配置校验与小程序 `node --check`，没有 `docker compose config`、`nginx -t`、DevTools 编译/真机。
+- **P1（部署）**：`main` 未 push，远端仍是旧历史；推送需 owner 确认是否 force-push/替换远端 main。
+- **P2（记录）**：测试库 `house_rent_round1` 为克隆库；上传验证残留已清理。容器部署由 `upload-data` 卷承接上传目录。
 
 ## 八、交付物
 
-- 分支：`integration/round1`
-- Tag：`round1-a`（`a5b9027`）、`round1-ab`（`090cc23`）、`round1-done`（本报告提交，含 `8eeaa98`）
+- 分支：`main`（`545a4fa`，本轮收尾后另有提交）、`integration/round1`、`backup/main-before-round1`
+- Tag：`round1-a`（`a5b9027`）、`round1-ab`（`090cc23`）、`round1-done`（`545a4fa`）
 - 报告：`docs/changes/integration-round1.md`
 - 启动日志：`logs/round1-a.log`、`logs/round1-ab.log`、`logs/round1-done.log`、`logs/round1-startup-all.log`
 - 冒烟日志：`logs/round1-a-smoke.log`、`logs/round1-ab-smoke-a-regression.log`、`logs/round1-c-smoke.log`、`logs/round1-done-smoke-a.log`
-- 构建日志：`logs/round1-build-final.log`、`logs/round1-c-webbuild.log`
+- 构建日志：`logs/round1-build-final.log`、`logs/p1-build2.log`、`logs/p1-webbuild.log`
+- P0/P1 日志：`logs/p0-concurrency.log`、`logs/p0-concurrency.json`、`logs/p1-deploy-check.log`、`logs/p1-wechat-check.log`、`logs/p1-oneclick-start2.log`
+- 脚本：`scripts/mock_external.py`、`scripts/p0_concurrency_smoke.py`、`scripts/validate_deploy.py`、`scripts/check_wechat.py`
 

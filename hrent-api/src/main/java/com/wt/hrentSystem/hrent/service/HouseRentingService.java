@@ -58,10 +58,31 @@ public class HouseRentingService extends BaseService<HouseRentingDao, HouseRenti
     }
 
     /**
-     * 更新或插入数据
+     * 更新或插入数据。
+     * [P0] hrent_house_renting.create_time/update_time 是 DATETIME(0)，MySQL 严格模式会拒绝
+     * 带毫秒的 java.util.Date（Data truncation: Truncated incorrect datetime value）。
+     * 在租记录是押金->最后名额事务的最后一跳，这里统一截到秒，避免整单回滚。
      */
     public void save(HouseRenting houseRenting){
-        super.save(houseRenting);
+        houseRenting.setStartTime(truncateToSecond(houseRenting.getStartTime()));
+        houseRenting.setEndTime(truncateToSecond(houseRenting.getEndTime()));
+        if (houseRenting.getId() == null || houseRenting.getId().trim().isEmpty()) {
+            houseRenting.preInsert();
+            houseRenting.setCreateDate(truncateToSecond(houseRenting.getCreateDate()));
+            houseRenting.setUpdateDate(truncateToSecond(houseRenting.getUpdateDate()));
+            this.dao.insert(houseRenting);
+            return;
+        }
+        houseRenting.preUpdate();
+        houseRenting.setUpdateDate(truncateToSecond(houseRenting.getUpdateDate()));
+        this.dao.update(houseRenting);
+    }
+
+    private static Date truncateToSecond(Date value) {
+        if (value == null) {
+            return null;
+        }
+        return new Date(value.getTime() / 1000L * 1000L);
     }
 
     /** [P0-07] 按合同（租房申请 id）查在租记录，押金已付时用于幂等判断 */

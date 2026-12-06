@@ -26,6 +26,14 @@ server {
     root /opt/hrent/web;
     index index.html;
 
+    # [P1] 静态资源 gzip：npm run build 已生成 .gz，gzip_static 直接命中；
+    # 未预压缩的响应按 gzip_types 现场压缩。
+    gzip on;
+    gzip_static on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css application/javascript application/json application/xml image/svg+xml;
+
     # 报修多图上传：统一 10m（后端单文件 5MB / 单请求 6MB，留出多部分开销）
     client_max_body_size 10m;
 

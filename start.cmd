@@ -9,14 +9,18 @@ REM the REM line into executable commands - which is exactly what caused the
 REM launcher to flash and close. All Chinese messages come from scripts\hrent.ps1
 REM (UTF-8 BOM, parsed by PowerShell, not by cmd).
 REM
-REM   start.cmd                build if needed, start backend + serve built web
+REM   start.cmd                build if needed, auto-start Redis, start backend + serve built web
+REM                            (builds hrent-web\dist automatically when missing)
 REM   start.cmd dev            backend + frontend dev server (hot reload)
 REM   start.cmd run            run backend in foreground (Ctrl+C to stop)
-REM   start.cmd stop           stop backend and frontend
-REM   start.cmd status         status + health check (backend / frontend)
+REM   start.cmd stop           stop backend, frontend dev server and script-started Redis
+REM   start.cmd status         status + health check (backend / frontend / Redis)
 REM   start.cmd logs -f        follow backend log (--web for frontend log)
 REM   start.cmd build-web      build frontend into hrent-web\dist
 REM   start.cmd help           full usage
+REM
+REM Options: --port <n> --web-port <n> --no-build --no-web --skip-redis
+REM          --rebuild --with-tests --env <file>
 REM
 REM Double-clicking keeps the window open so the result stays readable.
 REM Set HRENT_NO_PAUSE=1 to disable that (CI / automation).

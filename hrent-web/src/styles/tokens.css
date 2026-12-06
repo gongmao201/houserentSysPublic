@@ -1,6 +1,6 @@
 /**
  * 由 scripts/build-tokens.js 自动生成，请勿手改。
- * 来源：design/tokens.json（version 1.1.0）
+ * 来源：design/tokens.json（version 1.2.0）
  */
 :root {
   --brand-primary: #0B6EF8;
@@ -8,6 +8,8 @@
   --brand-primary-soft: rgba(11, 110, 248, 0.08);
   --brand-accent: #FF9500;
   --brand-accent-soft: rgba(255, 149, 0, 0.10);
+  --brand-warm: #FF7A45;
+  --brand-warm-soft: rgba(255, 122, 69, 0.10);
   --color-success: #22C55E;
   --color-warning: #F59E0B;
   --color-danger: #EF4444;

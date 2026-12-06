@@ -93,6 +93,12 @@ server:
   port: ${HRENT_PORT:8888}
   servlet:
     context-path: /hrent
+  # [P1] 传输压缩：Web 包体较大，Spring 托管 dist 时也能 gzip；
+  # 反向代理场景由 Nginx 的 gzip/gzip_static 承担，两者不冲突。
+  compression:
+    enabled: true
+    mime-types: text/html,text/xml,text/plain,text/css,application/javascript,application/json,image/svg+xml
+    min-response-size: 1024
 
 #分页配置
 pageSize: 10
@@ -189,6 +195,8 @@ payment:
 wechat:
   app-id: ${WECHAT_APP_ID:}
   app-secret: ${WECHAT_APP_SECRET:}
+  # [P1] 微信 API 基地址：本地 mock 联调可覆盖，生产保持官方域名
+  endpoint: "${WECHAT_ENDPOINT:https://api.weixin.qq.com}"
 
 #OpenAPI 3（springdoc）：全量 spec 出口
 #  生产默认关闭（SPRINGDOC_ENABLED 未设置 → 404）；本地调试显式设 true
