@@ -173,8 +173,8 @@ public class ApplyViewService extends BaseService<ApplyViewDao, ApplyView> {
         if (applicant) {
             applyView.setState(null);
             applyView.setIsHandle(null);
-        } else if (applyView.getState() != null && applyView.getState() == 2) {
-            // [UI-08] ApplyView 拒绝路径（state=2）：rejectReason 必填 1-100 字
+        } else if (applyView.getState() != null && applyView.getState() == 3) {
+            // [UI-08] ApplyView 拒绝路径（state=3 已拒绝；state=2 是房东另选时间，不校验原因）
             String reason = applyView.getRejectReason();
             if (reason == null || reason.trim().isEmpty()) {
                 throw new IllegalArgumentException("拒绝原因不能为空");

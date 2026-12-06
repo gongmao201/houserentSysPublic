@@ -1,5 +1,7 @@
 package com.wt.hrentSystem.hrent.controller;
 
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
 import com.wt.hrentSystem.common.config.ResponseCodeCanstants;
 import com.wt.hrentSystem.common.entity.Page;
 import com.wt.hrentSystem.common.entity.ResponseResult;
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.io.BufferedReader;
 import java.util.List;
 
 @RestController
@@ -133,9 +136,11 @@ public class ApplyRentController{
         }
     }
 
-    /** [P0-07] 审核驳回：0 -> 2；[UI-08] 接收 rejectReason（必填 1-100 字） */
+    /** [P0-07] 审核驳回：0 -> 2；[UI-08] 接收 rejectReason（必填 1-100 字）
+     *  集成兼容：Web 走 form-urlencoded，小程序走 JSON body，两种编码都取 rejectReason。 */
     @RequestMapping(value = "{id}/reject", method = RequestMethod.POST)
-    public ResponseResult reject(@PathVariable("id") String id, String rejectReason, HttpServletRequest request){
+    public ResponseResult reject(@PathVariable("id") String id, HttpServletRequest request){
+        String rejectReason = readRejectReason(request);
         try {
             applyRentService.reject(id, userUtils.getUser(request), rejectReason);
             return new ResponseResult(ResponseCodeCanstants.SUCCESS, "已驳回");
@@ -143,6 +148,29 @@ public class ApplyRentController{
             return new ResponseResult(isForbidden(e) ? "403" : "400", null, e.getMessage());
         } catch (IllegalStateException e) {
             return new ResponseResult("409", null, e.getMessage());
+        }
+    }
+
+    /** 兼容 form 参数与 JSON body 两种 rejectReason 提交方式 */
+    private String readRejectReason(HttpServletRequest request) {
+        String reason = request.getParameter("rejectReason");
+        if (reason != null && !reason.trim().isEmpty()) {
+            return reason;
+        }
+        String contentType = request.getContentType();
+        if (contentType == null || !contentType.toLowerCase().contains("application/json")) {
+            return reason;
+        }
+        try (BufferedReader reader = request.getReader()) {
+            StringBuilder body = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) {
+                body.append(line);
+            }
+            JSONObject json = JSON.parseObject(body.toString());
+            return json == null ? reason : json.getString("rejectReason");
+        } catch (Exception e) {
+            return reason;
         }
     }
 
