@@ -1,7 +1,9 @@
-# hrent-api 告警规则（3 条）
+# hrent-api 告警规则（6 条：可用性 3 + AI 合规 3）
 # 指标来源：Spring Boot Actuator + Micrometer Prometheus 注册表
 #   入口指标 http_server_requests_seconds_count  —— 带 uri/status 标签
 #   连接池    hikaricp_connections_active / hikaricp_connections_max
+#   AI 护栏   hrent_ai_calls_total / hrent_ai_degraded_total /
+#             hrent_ai_tokens_total{scope="day"} / hrent_ai_http_errors_total{status}
 
 groups:
   - name: hrent-api-availability
@@ -54,3 +56,57 @@ groups:
         annotations:
           summary: "hrent-api 数据库连接池使用率超过 90%"
           description: "pool=hrent-pool 活跃/最大 = {{ $value | humanizePercentage }}，先查慢 SQL 与长事务，再评估上调 maximum-pool-size。"
+
+  # ===========================================================================
+  # AI 合规与成本告警（指标名与 A 线契约一致，埋点在 api/v2/Ai*）
+  #   hrent_ai_calls_total{scope?}                  AI 调用总数（Counter）
+  #   hrent_ai_degraded_total                       降级次数（Counter）
+  #   hrent_ai_tokens_total{scope="day"}            当日 token 累计（按天重置的 Counter/Gauge）
+  #   hrent_ai_http_errors_total{status="429"}      上游 429 次数（Counter）
+  # ===========================================================================
+  - name: hrent-ai-guardrail
+    rules:
+      # 告警 4：AI 日 token 预算使用超过 80%
+      # 预算默认 AI_DAILY_TOKEN_BUDGET=200000，80% = 160000；调整预算时同步改这里。
+      - alert: HrentAiDailyBudgetNearLimit
+        expr: sum(hrent_ai_tokens_total{job="hrent-api", scope="day"}) > 160000
+        for: 5m
+        labels:
+          severity: warning
+          service: hrent-api
+          component: ai
+        annotations:
+          summary: "AI 日 token 预算已用超 80%"
+          description: "当日累计 {{ $value }} tokens（预算 200000）；继续增长会触发规则引擎降级，请检查异常调用方。"
+
+      # 告警 5：AI 降级率 > 30%（外部模型不稳或预算耗尽）
+      # 降级率 = 降级次数增速 / 调用次数增速；10 分钟内持续高于 30%。
+      - alert: HrentAiDegradedRateHigh
+        expr: |
+          (
+            sum(rate(hrent_ai_degraded_total{job="hrent-api"}[10m]))
+            /
+            clamp_min(sum(rate(hrent_ai_calls_total{job="hrent-api"}[10m])), 1e-9)
+          ) > 0.3
+          and
+          sum(rate(hrent_ai_calls_total{job="hrent-api"}[10m])) > 0.01
+        for: 10m
+        labels:
+          severity: warning
+          service: hrent-api
+          component: ai
+        annotations:
+          summary: "AI 降级率超过 30%"
+          description: "近 10 分钟降级率 {{ $value | humanizePercentage }}，检查 DeepSeek 余额/网络、local 端点与日预算。"
+
+      # 告警 6：上游 429 连续 5 分钟（限流/配额打满）
+      - alert: HrentAiHttp429Sustained
+        expr: sum(rate(hrent_ai_http_errors_total{job="hrent-api", status="429"}[5m])) > 0
+        for: 5m
+        labels:
+          severity: warning
+          service: hrent-api
+          component: ai
+        annotations:
+          summary: "AI 上游连续 5 分钟返回 429"
+          description: "近 5 分钟 429 速率 {{ $value }}/s，先降并发/扩配额，必要时切规则引擎兜底。"
