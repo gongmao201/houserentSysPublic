@@ -90,7 +90,7 @@
                 and a.area = #{area}
             </if>
             <if test="describe != null and describe != ''">
-                and `a.describe` = #{describe}
+                and a.`describe` = #{describe}
             </if>
             <if test="rentType != null">
                 and a.rent_type = #{rentType}
@@ -174,7 +174,7 @@
                 and a.area = #{area}
             </if>
             <if test="describe != null and describe != ''">
-                and `a.describe` = #{describe}
+                and a.`describe` = #{describe}
             </if>
             <if test="rentType != null">
                 and a.rent_type = #{rentType}
@@ -255,7 +255,7 @@
                 and a.area = #{area}
             </if>
             <if test="describe != null and describe != ''">
-                and `a.describe` = #{describe}
+                and a.`describe` = #{describe}
             </if>
             <if test="rentType != null">
                 and a.rent_type = #{rentType}
@@ -357,7 +357,7 @@
                 </if>
                 <!-- [PERF-02] 与 findHouseByConditionPage 对齐：原 count 漏了 describe 条件，会多算总数 -->
                 <if test="describe != null and describe != ''">
-                    and `a.describe` = #{describe}
+                    and a.`describe` = #{describe}
                 </if>
                 <if test="condition != null and condition != ''">
                     and concat(a.province,a.city,a.county,a.address) like concat('%',#{condition},'%')
