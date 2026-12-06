@@ -41,6 +41,8 @@
         <el-button type="primary" @click="findUserByCondition" size="small "
           >查询</el-button
         >
+        <!-- [UI-16] 补重置 -->
+        <el-button @click="resetFind" size="small">重置</el-button>
       </el-form-item>
       <el-form-item>
         <el-button type="primary" @click="openAddUserForm" size="small "
@@ -121,6 +123,7 @@
               type="warning"
               icon="el-icon-delete"
               title="删除"
+              :loading="deletingId === scope.row.id"
               @click="deleteUser(scope.row.id)"
             ></el-button>
           </div>
@@ -537,6 +540,8 @@ export default {
         date2: null,
         registerTime: ""
       },
+      // [UI-16] 行级删除 loading
+      deletingId: "",
       userPage: {
         pageNo: 1,
         pageSize: 10,
@@ -625,6 +630,15 @@ export default {
         this.$message.error("上传失败！");
       }
     },
+    // [UI-16] 重置查询条件并刷新
+    resetFind() {
+      this.formInline.condition = "";
+      this.formInline.role = "";
+      this.formInline.date1 = null;
+      this.formInline.date2 = null;
+      this.formInline.registerTime = "";
+      this.findUserByCondition();
+    },
     deleteUser(id) {
       this.$confirm("确定删除用户吗？", "提示", {
         confirmButtonText: "确定",
@@ -636,9 +650,11 @@ export default {
           let params = {
             id: id
           };
+          this.deletingId = id;
           this.$network
             .deleteUser(params)
             .then(res => {
+              this.deletingId = "";
               if (res.data.code == "200") {
                 this.$message({
                   type: "success",
@@ -651,6 +667,7 @@ export default {
               this.findUserByPage();
             })
             .catch(err => {
+              this.deletingId = "";
               console.log(err);
             });
         })

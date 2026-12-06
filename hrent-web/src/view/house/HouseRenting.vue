@@ -40,7 +40,8 @@
       <el-table-column prop="createDate" label="创建时间" sortable></el-table-column>
       <el-table-column label="操作" width="100px">
         <template v-slot="scope">
-          <el-button size="mini" type="warning" icon="el-icon-delete" @click="deleteRenting(scope.row.id)"></el-button>
+          <!-- [UI-16] icon-only 按钮补 title + 行级 loading -->
+          <el-button size="mini" type="warning" icon="el-icon-delete" title="删除" :loading="deletingId === scope.row.id" @click="deleteRenting(scope.row.id)"></el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -70,6 +71,8 @@ export default {
     return {
       baseUrl: base.picLocal,
       loading: false,
+      // [UI-16] 行级删除 loading
+      deletingId: "",
       loadErr: null,
       searchRenting: {
         houseId: ""
@@ -138,13 +141,18 @@ export default {
         type: "warning"
       })
         .then(() => {
+          this.deletingId = id;
           this.$network.deleteRenting({ id: id }).then(res => {
+            this.deletingId = "";
             if (res.data.code == "200") {
               this.$message.success(res.data.message);
               this.findRentingPage();
             } else {
               this.$message.error(res.data.message);
             }
+          }).catch(err => {
+            this.deletingId = "";
+            console.log(err);
           });
         })
         .catch(() => {

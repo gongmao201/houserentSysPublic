@@ -85,9 +85,23 @@ function handleAuthCode(body) {
   return false;
 }
 
+/**
+ * [UI-17] 全屏 Loading 可配置：GET 视为列表/读取请求，不再全屏遮罩
+ * （列表加载交给页面局部 loading/skeleton）；写操作（POST 等）保留遮罩。
+ * 个别确需遮罩的 GET 可在调用处传 config 标记 noLoading:false 反悔，目前无此类调用。
+ */
+function shouldShowLoading(config) {
+  if (config && config.noLoading === false) return true;
+  const method = String((config && config.method) || 'get').toLowerCase();
+  return method !== 'get';
+}
+
 // 表单实例：添加请求拦截器
 instance.interceptors.request.use(function (config) {
-  openLoading('form');
+  if (shouldShowLoading(config)) {
+    openLoading('form');
+    config.__uiLoading = true;
+  }
   // 只补设备标记，不能整体替换 headers（否则冲掉实例上的 Content-Type）
   config.headers = Object.assign({}, config.headers, {DeviceType: 'H5'});
   if (localStorage.getItem('token')) {
@@ -103,11 +117,15 @@ instance.interceptors.request.use(function (config) {
 
 // 表单实例：添加响应拦截器
 instance.interceptors.response.use(function (response) {
-  closeLoading('form');
+  if (response.config && response.config.__uiLoading) {
+    closeLoading('form');
+  }
   handleAuthCode(response.data);
   return response;
 }, function (error) {
-  closeLoading('form');
+  if (error.config && error.config.__uiLoading) {
+    closeLoading('form');
+  }
   Message.error(error && error.message ? error.message : '请求失败');
   console.log("========>", error);
   return Promise.reject(error);

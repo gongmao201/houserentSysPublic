@@ -109,16 +109,20 @@
             ></el-table-column>
             <el-table-column label="操作" width="130px">
               <template v-slot="scope">
+                <!-- [UI-16] icon-only 按钮补 title + 行级 loading -->
                 <el-button
                   size="mini"
                   type="primary"
                   icon="el-icon-edit"
+                  title="处理/查看"
                   @click="edit(scope.row)"
                 ></el-button>
                 <el-button
                   size="mini"
                   type="warning"
                   icon="el-icon-delete"
+                  title="删除"
+                  :loading="deletingId === scope.row.id"
                   @click="deleteApply(scope.row.id)"
                 ></el-button>
               </template>
@@ -411,6 +415,8 @@ export default {
       chooseTimeVisible: false,
       // [UI-14] 审批按钮在途标记，防连点
       submitting: false,
+      // [UI-16] 行级删除 loading
+      deletingId: "",
       chooseTimeForm: {
         remake: "",
         date: "",
@@ -588,9 +594,11 @@ export default {
           let params = {
             id: id
           };
+          this.deletingId = id;
           this.$network
             .deleteViewApply(params)
             .then(response => {
+              this.deletingId = "";
               if (response.data && response.data.code == "200") {
                 this.$message({
                   message: "删除成功",
@@ -605,6 +613,7 @@ export default {
               }
             })
             .catch(err => {
+              this.deletingId = "";
               console.log(err);
             });
         })

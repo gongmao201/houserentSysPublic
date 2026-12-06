@@ -198,8 +198,9 @@
         title="后端红线：只有该房源「当前生效租约」的租客可提交（管理员可补录）"
         style="margin-bottom: 12px"
       ></el-alert>
-      <el-form :model="form" label-width="100px" size="small">
-        <el-form-item label="房源 ID" required>
+      <!-- [UI-18] rules 校验，错误定位到字段 -->
+      <el-form ref="createForm" :model="form" :rules="formRules" label-width="100px" size="small">
+        <el-form-item label="房源 ID" prop="houseId" required>
           <!-- 可搜索下拉 + allow-create：保留手填房源 ID 的补录能力 -->
           <el-select
             v-model="form.houseId"
@@ -220,7 +221,7 @@
             <el-option v-for="t in types" :label="t.label" :value="t.value" :key="t.value"></el-option>
           </el-select>
         </el-form-item>
-        <el-form-item label="问题描述" required>
+        <el-form-item label="问题描述" prop="description" required>
           <el-input type="textarea" :rows="3" v-model="form.description" :maxlength="1000" show-word-limit></el-input>
         </el-form-item>
         <el-form-item label="现场图片">
@@ -275,6 +276,11 @@ export default {
       loading: false,
       loadErr: null,
       creating: false,
+      // [UI-18] 新建报修表单校验规则
+      formRules: {
+        houseId: [{ required: true, message: '请选择或输入房源 ID', trigger: 'change' }],
+        description: [{ required: true, message: '请填写问题描述', trigger: 'blur' }]
+      },
       actingId: '',
       status: '',
       statusTab: TAB_ALL,
@@ -564,10 +570,13 @@ export default {
       }
     },
     createRepair() {
-      if (!this.form.houseId || !this.form.description) {
-        this.$message.warning('房源 ID 与问题描述必填');
-        return;
-      }
+      // [UI-18] 改走 rules 校验，错误定位到字段
+      this.$refs.createForm.validate(valid => {
+        if (!valid) return;
+        this.submitRepair();
+      });
+    },
+    submitRepair() {
       this.creating = true;
       const payload = {
         houseId: this.form.houseId,

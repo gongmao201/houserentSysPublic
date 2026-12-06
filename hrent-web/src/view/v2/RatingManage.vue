@@ -151,12 +151,13 @@
 
     <el-tabs style="margin-top: 18px">
       <el-tab-pane label="提交评价">
-        <el-form :model="reviewForm" label-width="100px" size="small" style="max-width: 620px">
-          <el-form-item label="租约 ID"><el-input v-model="reviewForm.leaseId" placeholder="需已退租且 30 天内"></el-input></el-form-item>
+        <!-- [UI-18] rules 校验，错误定位到字段 -->
+        <el-form ref="reviewForm" :model="reviewForm" :rules="reviewRules" label-width="100px" size="small" style="max-width: 620px">
+          <el-form-item label="租约 ID" prop="leaseId"><el-input v-model="reviewForm.leaseId" placeholder="需已退租且 30 天内"></el-input></el-form-item>
           <el-form-item label="对象类型">
             <el-select v-model="reviewForm.targetType"><el-option label="房源" value="HOUSE"></el-option><el-option label="房东" value="LANDLORD"></el-option></el-select>
           </el-form-item>
-          <el-form-item label="对象 ID"><el-input v-model="reviewForm.targetId"></el-input></el-form-item>
+          <el-form-item label="对象 ID" prop="targetId"><el-input v-model="reviewForm.targetId"></el-input></el-form-item>
           <el-form-item label="评分"><el-input-number v-model="reviewForm.score" :min="1" :max="5" :step="0.5"></el-input-number></el-form-item>
           <el-form-item label="评价内容"><el-input type="textarea" v-model="reviewForm.content" :maxlength="500"></el-input></el-form-item>
           <el-form-item><el-button type="primary" :loading="submitting" @click="submitReview">提交</el-button></el-form-item>
@@ -229,6 +230,11 @@ export default {
       summary: null,
       reviews: [],
       reviewForm: { leaseId: '', targetType: 'HOUSE', targetId: '', score: 5, content: '' },
+      // [UI-18] 评价表单校验
+      reviewRules: {
+        leaseId: [{ required: true, message: '请输入租约 ID', trigger: 'blur' }],
+        targetId: [{ required: true, message: '请输入对象 ID', trigger: 'blur' }]
+      },
       reviewId: '',
       opContent: '',
       auditHouseId: '',
@@ -365,6 +371,12 @@ export default {
       return '未知';
     },
     submitReview() {
+      // [UI-18] rules 校验替代后端报错兜底
+      this.$refs.reviewForm.validate(valid => {
+        if (valid) this.doSubmitReview();
+      });
+    },
+    doSubmitReview() {
       this.submitting = true;
       v2.submitReview(this.reviewForm).then(function (res) {
         this.$message.success('评价已提交，展示分 ' + this.show(res.displayScore));
