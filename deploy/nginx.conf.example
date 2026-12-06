@@ -26,8 +26,8 @@ server {
     root /opt/hrent/web;
     index index.html;
 
-    # [P1] 静态资源 gzip：npm run build 已生成 .gz，gzip_static 直接命中；
-    # 未预压缩的响应按 gzip_types 现场压缩。
+    # [P1] 静态资源 gzip：若构建产物自带 .gz 则 gzip_static 直接命中；
+    # 未预压缩的响应按 gzip_types 现场压缩（当前 webpack 未启用预压缩）。
     gzip on;
     gzip_static on;
     gzip_comp_level 5;

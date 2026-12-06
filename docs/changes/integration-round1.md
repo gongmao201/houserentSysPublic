@@ -200,7 +200,7 @@ java -jar hrent-api/target/hrent-0.0.1-SNAPSHOT.jar
 
 ## 八、交付物
 
-- 分支：`main`（Round1 基线 `545a4fa`，P0/P1 代码提交 `6243753`，本报告更新另提交）、`integration/round1`、`backup/main-before-round1`
+- 分支：`main`（Round1 基线 `545a4fa`，P0/P1 代码提交 `6243753`，随后文档与 nginx 注释修正）、`integration/round1`、`backup/main-before-round1`
 - Tag：`round1-a`（`a5b9027`）、`round1-ab`（`090cc23`）、`round1-done`（`545a4fa`）、`round1-p0p1`（`6243753`）
 - 报告：`docs/changes/integration-round1.md`
 - 启动日志：`logs/round1-a.log`、`logs/round1-ab.log`、`logs/round1-done.log`、`logs/round1-startup-all.log`
