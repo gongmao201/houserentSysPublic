@@ -56,7 +56,19 @@
             AND g.status = #{statusCode}
         </if>
         ORDER BY g.create_time DESC
-        LIMIT 200
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <!-- [PERF-04] 与 findMyLeases 完全同条件，供 total 使用 -->
+    <select id="countMyLeases" resultType="int">
+        SELECT COUNT(1)
+        <include refid="leaseJoin"/>
+        <if test="!isAdmin">
+            AND (g.tenant_id = #{userId} OR h.create_by = #{userId})
+        </if>
+        <if test="statusCode != null">
+            AND g.status = #{statusCode}
+        </if>
     </select>
 
     <!-- 乐观锁：只允许生效中(status=0)的租约退租，重复确认影响行数为 0 → 409 -->

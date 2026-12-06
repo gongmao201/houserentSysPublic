@@ -106,17 +106,20 @@ public class LeaseService {
 
     public PageResult<Map<String, Object>> mine(User user, String status, int pageNo, int pageSize) {
         Integer code = statusCode(status);
-        List<Map<String, Object>> rows = v2Mapper.findMyLeases(user.getId(), code, v2Context.isAdmin(user));
-        List<Map<String, Object>> all = new ArrayList<>();
+        boolean admin = v2Context.isAdmin(user);
+        // [PERF-04] 真分页：count 与列表同条件，SQL 直接 LIMIT offset/pageSize，不再先取 200 条再 subList
+        int total = v2Mapper.countMyLeases(user.getId(), code, admin);
+        int offset = (pageNo - 1) * pageSize;
+        List<Map<String, Object>> rows = offset >= total
+                ? Collections.emptyList()
+                : v2Mapper.findMyLeases(user.getId(), code, admin, offset, pageSize);
+        List<Map<String, Object>> list = new ArrayList<>();
         if (rows != null) {
             for (Map<String, Object> row : rows) {
-                all.add(toVo(row));
+                list.add(toVo(row));
             }
         }
-        // 租约量级小（种子数据 30 条），SQL 已 LIMIT 200；此处内存分页保证 count 精确。
-        int from = Math.min((pageNo - 1) * pageSize, all.size());
-        int to = Math.min(from + pageSize, all.size());
-        return PageResult.of(pageNo, pageSize, all.size(), new ArrayList<>(all.subList(from, to)));
+        return PageResult.of(pageNo, pageSize, total, list);
     }
 
     /**
