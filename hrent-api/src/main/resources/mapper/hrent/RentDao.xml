@@ -181,7 +181,7 @@
                 #{updateBy.id}, #{updateDate}, #{remake}, #{delFlag})
     </insert>
 
-    <!--通过主键修改数据-->
+    <!--通过主键修改数据 [SEC-03] 归属兜底：租客按 tenant_id，房东 join 房源 create_by -->
     <update id="update">
         update hrent_rent
         <set>
@@ -220,9 +220,21 @@
             </if>
         </set>
         where id = #{id}
+        <if test="currentUser != null and currentUser.id != null and currentUser.id != ''">
+            <if test="currentUser.role == 0">
+                and tenant_id = #{currentUser.id}
+            </if>
+            <if test="currentUser.role == 1">
+                and renting_id in (select id from hrent_house_renting b
+                where b.del_flag = 0
+                and b.house_id in (select id from hrent_house_resource c
+                                    where c.del_flag = 0
+                                    and c.create_by = #{currentUser.id}))
+            </if>
+        </if>
     </update>
 
-    <!--通过主键删除-->
+    <!--通过主键删除 [SEC-03] 归属兜底同 update -->
     <update id="delete">
         update hrent_rent
         <set>
@@ -235,6 +247,18 @@
             </if>
             <if test="id !=null and id != ''">
                 and id = #{id}
+            </if>
+            <if test="currentUser != null and currentUser.id != null and currentUser.id != ''">
+                <if test="currentUser.role == 0">
+                    and tenant_id = #{currentUser.id}
+                </if>
+                <if test="currentUser.role == 1">
+                    and renting_id in (select id from hrent_house_renting b
+                    where b.del_flag = 0
+                    and b.house_id in (select id from hrent_house_resource c
+                                        where c.del_flag = 0
+                                        and c.create_by = #{currentUser.id}))
+                </if>
             </if>
         </where>
     </update>

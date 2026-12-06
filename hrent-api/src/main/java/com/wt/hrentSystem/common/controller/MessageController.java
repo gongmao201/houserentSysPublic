@@ -81,10 +81,24 @@ public class MessageController {
     }
 
     /**
-     * 删除
+     * 删除 [SEC-01] 仅收件人本人或管理员可删；id 必填
      */
     @RequestMapping(value = "delete", method = RequestMethod.POST)
-    public ResponseResult delete(Message message){
+    public ResponseResult delete(Message message, HttpServletRequest request){
+        if (message == null || message.getId() == null || message.getId().isEmpty()) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "id 不能为空");
+        }
+        User current = userUtils.getUser(request);
+        Message db = messageService.get(message.getId());
+        if (db == null) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "消息不存在");
+        }
+        boolean isAdmin = current != null && userUtils.isAdmin(current);
+        boolean isReceiver = current != null && current.getId() != null
+                && current.getId().equals(db.getReceiverId());
+        if (!isAdmin && !isReceiver) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, "无权删除该消息");
+        }
         messageService.delete(message);
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,"成功");
     }

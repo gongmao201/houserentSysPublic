@@ -87,6 +87,44 @@ public class AiScenarioService {
     @Resource
     private AiProperties aiProperties;
 
+    /** [CMP-03] 本地敏感词护栏；未装配时跳过（单测） */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.wt.hrentSystem.ai.llm.AiGuardrail guardrail;
+
+    /**
+     * [CMP-01/03] 返回前统一过护栏 + 打 AI 标识。
+     * 命中敏感词：文本替换模板 + degraded=true；无论是否命中都带 aiGenerated=true（C 线角标契约）。
+     */
+    private Map<String, Object> guardOut(Map<String, Object> out, String scene, String... textKeys) {
+        if (out == null) {
+            return null;
+        }
+        boolean hit = false;
+        if (guardrail != null) {
+            if (textKeys != null && textKeys.length > 0) {
+                hit = guardrail.sanitizeMap(out, scene, textKeys);
+            }
+            // scripts[].text 嵌套结构单独扫
+            Object scripts = out.get("scripts");
+            if (scripts instanceof java.util.List) {
+                for (Object item : (java.util.List<?>) scripts) {
+                    if (item instanceof Map) {
+                        @SuppressWarnings("unchecked")
+                        Map<String, Object> m = (Map<String, Object>) item;
+                        if (guardrail.sanitizeMap(m, scene + ":script", "text")) {
+                            hit = true;
+                        }
+                    }
+                }
+            }
+        }
+        out.put("aiGenerated", true);
+        if (hit) {
+            out.put("degraded", true);
+        }
+        return out;
+    }
+
     // ==================== 1. 房源文案 ====================
 
     public Map<String, Object> listingCopy(Map<String, Object> body, User user) {
@@ -135,7 +173,7 @@ public class AiScenarioService {
                     out.put("source", result.getProvider());
                     out.put("degraded", false);
                     out.put("notice", NOTICE);
-                    return out;
+                    return guardOut(out, "listingCopy", "title", "description", "sellingPoints");
                 }
             } catch (Exception e) {
                 log.warn("AI 房源文案 JSON 不合法，降级规则 houseId={} reason={}", houseId, e.getMessage());
@@ -179,7 +217,7 @@ public class AiScenarioService {
         out.put("source", "rule");
         out.put("degraded", true);
         out.put("notice", NOTICE);
-        return out;
+        return guardOut(out, "listingFallback", "title", "description", "sellingPoints");
     }
 
     // ==================== 2. 催缴话术 ====================
@@ -231,7 +269,7 @@ public class AiScenarioService {
                     out.put("source", result.getProvider());
                     out.put("degraded", false);
                     out.put("notice", NOTICE);
-                    return out;
+                    return guardOut(out, "collectionScript");
                 }
             } catch (Exception e) {
                 log.warn("AI 催缴话术 JSON 不合法，降级规则 billId={} reason={}", billId, e.getMessage());
@@ -258,7 +296,7 @@ public class AiScenarioService {
         out.put("source", "rule");
         out.put("degraded", true);
         out.put("notice", NOTICE);
-        return out;
+        return guardOut(out, "collectionFallback");
     }
 
     // ==================== 3. 报修分诊 ====================
@@ -317,7 +355,7 @@ public class AiScenarioService {
                 out.put("source", result.getProvider());
                 out.put("degraded", false);
                 out.put("notice", NOTICE);
-                return out;
+                return guardOut(out, "repairTriage", "safetyTips");
             } catch (Exception e) {
                 log.warn("AI 报修分诊 JSON 不合法，降级规则 reason={}", e.getMessage());
             }
@@ -389,7 +427,7 @@ public class AiScenarioService {
         out.put("source", "rule");
         out.put("degraded", true);
         out.put("notice", NOTICE);
-        return out;
+        return guardOut(out, "triageFallback", "safetyTips");
     }
 
     // ==================== 4. 经营看板 ====================

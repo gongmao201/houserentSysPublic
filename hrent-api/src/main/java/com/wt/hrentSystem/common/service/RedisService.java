@@ -69,6 +69,23 @@ public class RedisService {
         }
     }
 
+    /**
+     * [CONC-01] SETNX + TTL：key 不存在时写入并返回 true；已存在返回 false。
+     * Redis 不可用时返回 false（调用方降级纯 DB）。
+     */
+    public boolean setIfAbsent(String key, String value, long ttlSeconds) {
+        if (key == null || key.isEmpty() || !inService()) {
+            return false;
+        }
+        try {
+            Boolean ok = template.opsForValue().setIfAbsent(key, value, Duration.ofSeconds(ttlSeconds));
+            return Boolean.TRUE.equals(ok);
+        } catch (Exception e) {
+            degrade("SETNX " + key, e);
+            return false;
+        }
+    }
+
     public String get(String key) {
         if (key == null || key.isEmpty() || !inService()) {
             return null;

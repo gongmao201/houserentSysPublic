@@ -133,11 +133,11 @@ public class ApplyRentController{
         }
     }
 
-    /** [P0-07] 审核驳回：0 -> 2 */
+    /** [P0-07] 审核驳回：0 -> 2；[UI-08] 接收 rejectReason（必填 1-100 字） */
     @RequestMapping(value = "{id}/reject", method = RequestMethod.POST)
-    public ResponseResult reject(@PathVariable("id") String id, HttpServletRequest request){
+    public ResponseResult reject(@PathVariable("id") String id, String rejectReason, HttpServletRequest request){
         try {
-            applyRentService.reject(id, userUtils.getUser(request));
+            applyRentService.reject(id, userUtils.getUser(request), rejectReason);
             return new ResponseResult(ResponseCodeCanstants.SUCCESS, "已驳回");
         } catch (IllegalArgumentException e) {
             return new ResponseResult(isForbidden(e) ? "403" : "400", null, e.getMessage());

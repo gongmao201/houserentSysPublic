@@ -61,6 +61,10 @@ public class AiGateway {
     @Autowired(required = false)
     private AiRuntimeSettings runtimeSettings;
 
+    /** [CMP-04] AI 指标埋点；单测未装配时跳过 */
+    @Autowired(required = false)
+    private AiMetrics metrics;
+
     @Autowired
     public AiGateway(AiProperties properties,
                      @Qualifier("localAiClient") LlmClient local,
@@ -247,6 +251,30 @@ public class AiGateway {
     }
 
     private void record(AiRequest request, LlmResult result, String status, String error) {
+        // [CMP-04] 指标埋点：调用 + token + HTTP 错误状态码
+        if (metrics != null) {
+            metrics.recordCall();
+            if (result != null && result.getTotalTokens() > 0) {
+                metrics.recordTokens(result.getTotalTokens());
+            }
+            if (error != null) {
+                int idx = error.indexOf("HTTP ");
+                if (idx >= 0) {
+                    int start = idx + 5;
+                    int end = start;
+                    while (end < error.length() && Character.isDigit(error.charAt(end))) {
+                        end++;
+                    }
+                    if (end > start) {
+                        try {
+                            metrics.recordHttpError(Integer.parseInt(error.substring(start, end)));
+                        } catch (NumberFormatException ignored) {
+                            // 状态码解析失败不影响业务
+                        }
+                    }
+                }
+            }
+        }
         if (callLogDao == null) {
             return;
         }

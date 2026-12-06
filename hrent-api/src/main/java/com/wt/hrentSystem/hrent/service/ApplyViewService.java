@@ -2,6 +2,7 @@ package com.wt.hrentSystem.hrent.service;
 
 
 import com.wt.hrentSystem.common.entity.Page;
+import com.wt.hrentSystem.common.entity.User;
 import com.wt.hrentSystem.common.service.BaseService;
 import com.wt.hrentSystem.hrent.dao.ApplyViewDao;
 import com.wt.hrentSystem.hrent.entity.ApplyView;
@@ -140,10 +141,66 @@ public class ApplyViewService extends BaseService<ApplyViewDao, ApplyView> {
     }
 
     /**
-     * 更新或插入数据
+     * 更新或插入数据 [SEC-04] 归属校验 + 状态字段剥离
+     * - 新建：applyUserId 强制当前登录人，state=0，isHandle=0；
+     * - 更新：先 canAccess；申请人本人修改时剥离 state/isHandle（禁止自助审批），
+     *   房东/管理员走 save 的 state 变更即审批/拒绝路径（M9 rejectReason 也走这里）。
      */
     public void save(ApplyView applyView){
+        User current = applyView.getCurrentUser();
+        if (current == null || current.getId() == null || current.getId().isEmpty()) {
+            throw new IllegalArgumentException("未登录");
+        }
+        boolean creating = applyView.getId() == null || applyView.getId().trim().isEmpty();
+        if (creating) {
+            applyView.setApplyUserId(current.getId());
+            applyView.setState(0);
+            applyView.setIsHandle(0);
+            super.save(applyView);
+            return;
+        }
+        ApplyView old = super.get(applyView.getId());
+        if (old == null) {
+            throw new IllegalArgumentException("申请不存在");
+        }
+        if (!canAccess(old, current)) {
+            throw new IllegalArgumentException("无权修改该申请");
+        }
+        boolean applicant = current.getId().equals(old.getApplyUserId());
+        // 申请人不可改状态/处理标记/归属/房源；房东与管理员可改 state（审批路径）
+        applyView.setApplyUserId(null);
+        applyView.setHouseId(null);
+        if (applicant) {
+            applyView.setState(null);
+            applyView.setIsHandle(null);
+        } else if (applyView.getState() != null && applyView.getState() == 2) {
+            // [UI-08] ApplyView 拒绝路径（state=2）：rejectReason 必填 1-100 字
+            String reason = applyView.getRejectReason();
+            if (reason == null || reason.trim().isEmpty()) {
+                throw new IllegalArgumentException("拒绝原因不能为空");
+            }
+            if (reason.trim().length() > 100) {
+                throw new IllegalArgumentException("拒绝原因不能超过 100 字");
+            }
+            applyView.setRejectReason(reason.trim());
+        }
         super.save(applyView);
+    }
+
+    /** [SEC-04] 本人 / 房源所属房东 / 管理员 可访问 */
+    private boolean canAccess(ApplyView apply, User current) {
+        if (current == null || current.getId() == null || current.getId().isEmpty()) {
+            return false;
+        }
+        if (current.getRole() != null && current.getRole() == 2) {
+            return true;
+        }
+        if (current.getId().equals(apply.getApplyUserId())) {
+            return true;
+        }
+        HouseResource house = houseResourceService.get(apply.getHouseId());
+        String owner = house == null || house.getCreateBy() == null ? null : house.getCreateBy().getId();
+        return owner != null && owner.equals(current.getId());
     }
 
     //查询个人的看房申请信息

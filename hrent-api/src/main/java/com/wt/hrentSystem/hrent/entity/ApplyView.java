@@ -25,6 +25,8 @@ public class ApplyView extends BaseEntity<ApplyView> {
     private Date viewTimeRe;
     //申请状态(0:申请中，1已通过，2已结束)
     private Integer state;
+    // [UI-08] 拒绝原因（跨线契约 rejectReason，1-100 字，拒绝时必填）
+    private String rejectReason;
 
     //前端需要使用的属性字段(0：未处理，1：已处理)
     private Integer isHandle;

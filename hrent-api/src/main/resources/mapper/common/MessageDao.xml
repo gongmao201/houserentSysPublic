@@ -220,6 +220,10 @@
             <if test="currentUser != null">
                 and receiver_id = #{currentUser.id}
             </if>
+        <!-- [SEC-01/PERF-02] 补服务端分页，避免个人消息全量回传 -->
+        <if test="page != null">
+            limit #{page.start}, #{page.pageSize}
+        </if>
     </select>
 
     <!--新增所有列-->
@@ -287,14 +291,14 @@
         where id = #{id}
     </update>
 
-    <!--通过主键删除-->
+    <!--通过主键删除 [SEC-01] where 1=0：空 id 必须 0 行，禁止全表软删 -->
     <delete id="delete">
         update sys_message
         <set>
             del_flag = 1,
         </set>
         where
-        1=1
+        1=0
         <if test="id != null and id != ''">
             and id = #{id}
         </if>

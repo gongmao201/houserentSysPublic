@@ -32,7 +32,7 @@ public class TokenSettings {
                          @Value("${token.expire-days:7}") long expireDays,
                          @Value("${token.legacy-secret:}") String legacySecret,
                          @Value("${token.legacy-grace-days:7}") long legacyGraceDays,
-                         @Value("${token.require-secret:false}") boolean requireSecret,
+                         @Value("${token.require-secret:true}") boolean requireSecret,
                          @Value("${spring.profiles.active:}") String activeProfiles) {
 
         boolean prod = activeProfiles != null && activeProfiles.toLowerCase().contains("prod");

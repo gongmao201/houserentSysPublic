@@ -8,6 +8,8 @@
         <result property="houseId" column="house_id" jdbcType="VARCHAR"/>
         <result property="viewTime" column="view_time" jdbcType="VARCHAR"/>
         <result property="viewTimeRe" column="view_time_re" jdbcType="VARCHAR"/>
+        <result property="state" column="state" jdbcType="INTEGER"/>
+        <result property="rejectReason" column="reject_reason" jdbcType="VARCHAR"/>
         <result property="createBy.id" column="create_by" jdbcType="VARCHAR"/>
         <result property="createDate" column="create_time" jdbcType="TIMESTAMP"/>
         <result property="updateBy.id" column="update_by" jdbcType="VARCHAR"/>
@@ -23,6 +25,7 @@
                view_time,
                view_time_re,
                state,
+               reject_reason,
                create_by,
                create_time,
                update_by,
@@ -165,11 +168,21 @@
         ) total
     </select>
 
-    <!--查询个人申请信息-->
+    <!--查询个人申请信息 [SEC-05] 按角色限定归属，防租客横向泄漏-->
     <select id="findPersonalViewApplyPage" resultMap="ApplyMap">
         select <include refid="applyCols"></include>
         from hrent_apply_view a
         where a.del_flag = 0
+        <!--归属过滤：租客只看自己的申请，房东只看自己房源的申请-->
+        <if test="currentUser != null and currentUser.id != null and currentUser.id != ''">
+            <if test="currentUser.role == 0">
+                and a.apply_user_id = #{currentUser.id}
+            </if>
+            <if test="currentUser.role == 1">
+                and a.house_id in (select id from hrent_house_resource
+                                   where del_flag = 0 and create_by = #{currentUser.id})
+            </if>
+        </if>
         <!--如果查询的是未处理的数据-->
         <if test="isHandle==0">
             <!--如果当前用户是租户，那么就查询申请通过，申请另选时间，申请拒绝等状态-->
@@ -192,6 +205,10 @@
                 and a.state in ('4','5','6')
             </if>
         </if>
+        <!-- [SEC-05] 服务端分页 -->
+        <if test="page != null">
+            limit #{page.start}, #{page.pageSize}
+        </if>
     </select>
 
     <!--查询某人看房记录条数-->
@@ -210,13 +227,14 @@
                                            view_time,
                                            view_time_re,
                                            state,
+                                           reject_reason,
                                            create_by,
                                            create_time,
                                            update_by,
                                            update_time,
                                            remake,
                                            del_flag)
-        values (#{id}, #{applyUserId}, #{houseId}, #{viewTime},#{viewTimeRe},#{state}, #{createBy.id}, #{createDate}, #{updateBy.id},
+        values (#{id}, #{applyUserId}, #{houseId}, #{viewTime},#{viewTimeRe},#{state}, #{rejectReason}, #{createBy.id}, #{createDate}, #{updateBy.id},
                 #{updateDate}, #{remake}, #{delFlag})
     </insert>
 
@@ -241,6 +259,9 @@
             </if>
             <if test="state !=null">
                 state = #{state},
+            </if>
+            <if test="rejectReason != null and rejectReason != ''">
+                reject_reason = #{rejectReason},
             </if>
             <if test="createBy != null and createBy.id != ''">
                 create_by = #{createBy.id},

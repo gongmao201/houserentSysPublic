@@ -92,12 +92,16 @@ public class ApplyViewController {
     }
 
     /**
-     * 增加或修改
+     * 增加或修改 [SEC-04] 归属校验与状态剥离在 ApplyViewService.save
      */
     @RequestMapping(value = "save", method = RequestMethod.POST)
     public ResponseResult save(@RequestBody ApplyView applyView, HttpServletRequest request){
         applyView.setCurrentUser(userUtils.getUser(request));
-        applyViewService.save(applyView);
+        try {
+            applyViewService.save(applyView);
+        } catch (IllegalArgumentException e) {
+            return new ResponseResult("400", null, e.getMessage());
+        }
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,"成功");
     }
 
