@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>房间 3D 静态预览</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="canvas-host"></div>
+
+  <div id="fps" class="fps" hidden>-- fps</div>
+
+  <!-- 加载中 -->
+  <div id="state-loading" class="overlay">
+    <div class="spinner"></div>
+    <p>正在加载 3D 预览…</p>
+  </div>
+
+  <!-- 失败 / 无 WebGL -->
+  <div id="state-error" class="overlay" hidden>
+    <div class="error-icon">!</div>
+    <p id="error-msg">当前环境不支持 WebGL，无法显示 3D 预览。</p>
+    <button id="btn-retry" type="button">重试</button>
+  </div>
+
+  <!-- 光照控制 -->
+  <div id="controls" class="controls" hidden>
+    <div class="ctrl-row">
+      <label for="azimuth">方位角 <span id="az-val">135°</span></label>
+      <input id="azimuth" type="range" min="0" max="360" step="1" value="135" />
+    </div>
+    <div class="ctrl-row">
+      <label for="elevation">高度角 <span id="el-val">45°</span></label>
+      <input id="elevation" type="range" min="10" max="80" step="1" value="45" />
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
