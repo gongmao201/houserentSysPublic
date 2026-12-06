@@ -8,6 +8,7 @@ import com.wt.hrentSystem.common.dao.UserDao;
 import com.wt.hrentSystem.common.entity.ResponseResult;
 import com.wt.hrentSystem.common.entity.User;
 import com.wt.hrentSystem.common.util.MD5Utils;
+import com.wt.hrentSystem.common.util.PasswordUtils;
 import com.wt.hrentSystem.common.util.TokenUtils;
 import com.wt.hrentSystem.common.util.UserUtils;
 import com.wt.hrentSystem.wechat.entity.WechatUser;
@@ -58,6 +59,9 @@ public class WechatService {
         if (user == null) {
             user = buildNewWechatUser(wechatUser, openId);
             userDao.insert(user);
+        } else {
+            // [SEC-06] 存量微信账号：若 password 仍是明文 openId / MD5(openId)，登录成功后立即升级 BCrypt
+            upgradeLegacyWechatPassword(user, openId);
         }
         String token = TokenUtils.sign(user);
         Map<String, Object> data = new HashMap<>(4);
@@ -80,11 +84,9 @@ public class WechatService {
         user.setOpenId(openId);
         user.setName(StringUtils.isBlank(wechatUser.getName()) ? "微信用户" : wechatUser.getName());
         user.setLoginName("wx_" + openId.substring(0, Math.min(10, openId.length())));
-        try {
-            user.setPassword(MD5Utils.EncoderByMd5(openId));
-        } catch (Exception e) {
-            user.setPassword(openId);
-        }
+        // [SEC-06] 禁止 MD5/明文 openId 作密码：UUID 随机值 + BCrypt，失败直接抛出让登录失败
+        user.setPassword(PasswordUtils.encodeBcrypt(java.util.UUID.randomUUID().toString()));
+        user.setPwdAlgo(PasswordUtils.ALGO_BCRYPT);
         user.setRole(0);
         user.setRoleStr("租户");
         User defaultUser = new User();
@@ -92,6 +94,47 @@ public class WechatService {
         user.setCurrentUser(defaultUser);
         user.preInsert();
         return user;
+    }
+
+    /**
+     * [SEC-06] 存量微信账号密码升级：password 等于 openId 或 MD5(openId) 时，
+     * 立即覆盖为 BCrypt(随机值)。仅限 login_name like 'wx_%' 的微信账号。
+     */
+    private void upgradeLegacyWechatPassword(User user, String openId) {
+        if (user == null || user.getId() == null || user.getId().isEmpty()) {
+            return;
+        }
+        String loginName = user.getLoginName();
+        if (loginName == null || !loginName.startsWith("wx_")) {
+            return;
+        }
+        String stored = user.getPassword();
+        if (PasswordUtils.looksLikeBcrypt(stored)) {
+            return;
+        }
+        boolean plainOpenId = openId != null && openId.equals(stored);
+        boolean md5OpenId = false;
+        if (!plainOpenId && openId != null) {
+            try {
+                md5OpenId = MD5Utils.EncoderByMd5(openId).equalsIgnoreCase(stored);
+            } catch (Exception ignored) {
+                // MD5 计算失败视为未命中，继续走升级（宁可多升级不可漏）
+            }
+        }
+        if (!plainOpenId && !md5OpenId && PasswordUtils.looksLikeBcrypt(stored)) {
+            return;
+        }
+        if (!plainOpenId && !md5OpenId) {
+            // 非 openId 明文/MD5 的其他旧哈希：也统一升级为 BCrypt(随机值)
+            // （微信账号密码不参与密码登录，随机值即可）
+        }
+        User upgrade = new User();
+        upgrade.setId(user.getId());
+        upgrade.setPassword(PasswordUtils.encodeBcrypt(java.util.UUID.randomUUID().toString()));
+        upgrade.setPwdAlgo(PasswordUtils.ALGO_BCRYPT);
+        userDao.update(upgrade);
+        user.setPassword(upgrade.getPassword());
+        user.setPwdAlgo(PasswordUtils.ALGO_BCRYPT);
     }
 
     private String code2session(String code) {

@@ -149,3 +149,49 @@
 
 **风险**
 - 状态过滤仍依赖 `currentUser.role`；currentUser 为空时状态分支在 MyBatis OGNL 可能报错（存量行为，归属条件已 null-safe）。
+
+---
+
+## M6 SEC-06 微信新用户明文密码
+
+**问题**
+- `WechatService.buildNewWechatUser`：MD5 失败 fallback 明文 openId 作 password。
+- 存量微信账号 password 可能是明文 openId 或 MD5(openId)。
+
+**改法**
+- 新用户：`BCrypt(UUID.randomUUID())` + `pwd_algo=bcrypt`；BCrypt 失败直接抛异常让登录失败（无明文 fallback）。
+- 存量升级：登录成功路径检测 `login_name like 'wx_%'` 且 password 非 BCrypt（明文 openId / MD5(openId) / 其他旧值）→ 立即 `BCrypt(随机值)` 覆盖。
+- 不执行批量改密；只读 SQL 清单见下，供 DBA 评估。
+
+**文件**
+- `hrent-api/src/main/java/com/wt/hrentSystem/wechat/service/WechatService.java`
+
+**验证**
+| 命令/用例 | 结果 |
+|---|---|
+| `./mvnw -q compile -DskipTests` | ✅ 通过 |
+| 明文 fallback grep | ✅ `user.setPassword(openId)` 已删除 |
+| 新用户 password 为 BCrypt（待联调） | 未验证 |
+
+**只读 SQL 清单（供 DBA 评估，不执行）**
+```sql
+-- 1) 盘点：微信账号中 password 疑似明文 openId / MD5 / 非 BCrypt
+SELECT id, login_name, LEFT(password, 12) AS pwd_prefix, pwd_algo
+FROM sys_user
+WHERE del_flag = 0
+  AND login_name LIKE 'wx_%'
+  AND (password IS NULL
+       OR password = open_id
+       OR UPPER(password) = UPPER(MD5(open_id))
+       OR pwd_algo IS NULL
+       OR pwd_algo <> 'bcrypt');
+
+-- 2) 批量升级模板（需 DBA 在评估后显式执行；不可逆，先备份）
+-- UPDATE sys_user
+-- SET password = '<bcrypt-of-random-uuid>', pwd_algo = 'bcrypt'
+-- WHERE id = ? AND login_name LIKE 'wx_%';
+```
+
+**风险**
+- 微信账号 password 不参与密码登录，随机值升级不影响微信 code 登录。
+- 非 `wx_` 前缀账号不动，避免误伤普通用户 MD5 存量。
