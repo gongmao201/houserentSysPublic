@@ -8,6 +8,8 @@
         <result property="houseId" column="house_id" jdbcType="VARCHAR"/>
         <result property="viewTime" column="view_time" jdbcType="VARCHAR"/>
         <result property="viewTimeRe" column="view_time_re" jdbcType="VARCHAR"/>
+        <result property="state" column="state" jdbcType="INTEGER"/>
+        <result property="rejectReason" column="reject_reason" jdbcType="VARCHAR"/>
         <result property="createBy.id" column="create_by" jdbcType="VARCHAR"/>
         <result property="createDate" column="create_time" jdbcType="TIMESTAMP"/>
         <result property="updateBy.id" column="update_by" jdbcType="VARCHAR"/>
@@ -23,6 +25,7 @@
                view_time,
                view_time_re,
                state,
+               reject_reason,
                create_by,
                create_time,
                update_by,
@@ -224,13 +227,14 @@
                                            view_time,
                                            view_time_re,
                                            state,
+                                           reject_reason,
                                            create_by,
                                            create_time,
                                            update_by,
                                            update_time,
                                            remake,
                                            del_flag)
-        values (#{id}, #{applyUserId}, #{houseId}, #{viewTime},#{viewTimeRe},#{state}, #{createBy.id}, #{createDate}, #{updateBy.id},
+        values (#{id}, #{applyUserId}, #{houseId}, #{viewTime},#{viewTimeRe},#{state}, #{rejectReason}, #{createBy.id}, #{createDate}, #{updateBy.id},
                 #{updateDate}, #{remake}, #{delFlag})
     </insert>
 
@@ -255,6 +259,9 @@
             </if>
             <if test="state !=null">
                 state = #{state},
+            </if>
+            <if test="rejectReason != null and rejectReason != ''">
+                reject_reason = #{rejectReason},
             </if>
             <if test="createBy != null and createBy.id != ''">
                 create_by = #{createBy.id},

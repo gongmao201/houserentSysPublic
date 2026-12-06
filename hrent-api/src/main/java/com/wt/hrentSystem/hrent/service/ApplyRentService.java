@@ -179,9 +179,10 @@ public class ApplyRentService extends BaseService<ApplyRentDao, ApplyRent> {
         }
     }
 
-    /** [P0-07] 审核驳回（0 -> 2）：同样只允许房源所属房东或管理员 */
+    /** [P0-07] 审核驳回（0 -> 2）：同样只允许房源所属房东或管理员。
+     *  [UI-08] rejectReason 必填，1-100 字，落库并由查询接口原样返回。 */
     @Transactional(rollbackFor = Exception.class)
-    public void reject(String id, User current) {
+    public void reject(String id, User current, String rejectReason) {
         ApplyRent applyRent = requireApply(id);
         HouseResource house = houseResourceService.get(applyRent.getHouseId());
         if (house == null) {
@@ -190,7 +191,15 @@ public class ApplyRentService extends BaseService<ApplyRentDao, ApplyRent> {
         if (!canReview(house, current)) {
             throw new IllegalArgumentException("只有房源所属房东或管理员可以审批");
         }
-        if (this.dao.reject(id, current.getId()) != 1) {
+        // [UI-08] 拒绝原因契约：必填，1-100 字
+        if (rejectReason == null || rejectReason.trim().isEmpty()) {
+            throw new IllegalArgumentException("拒绝原因不能为空");
+        }
+        String reason = rejectReason.trim();
+        if (reason.length() > 100) {
+            throw new IllegalArgumentException("拒绝原因不能超过 100 字");
+        }
+        if (this.dao.reject(id, current.getId(), reason) != 1) {
             throw new IllegalStateException("申请状态已变化，请刷新后重试");
         }
     }

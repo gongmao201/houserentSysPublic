@@ -24,7 +24,8 @@ public interface ApplyRentDao extends PagedDao<ApplyRent> {
     int approve(@Param("id") String id, @Param("deposit") Double deposit, @Param("operatorId") String operatorId);
 
     /** [P0-07] 审核驳回：只允许 0 -> 2 */
-    int reject(@Param("id") String id, @Param("operatorId") String operatorId);
+    int reject(@Param("id") String id, @Param("operatorId") String operatorId,
+               @Param("rejectReason") String rejectReason);
 
     /** [P0-07] 押金状态流转（1 -> 3/4，3/4 -> 5），from 为期望的当前状态，防止越级跳转 */
     int changeState(@Param("id") String id, @Param("from") Integer from,

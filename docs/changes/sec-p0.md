@@ -265,3 +265,44 @@ WHERE del_flag = 0
 - Redis 锁在 finally 释放，可能早于事务提交（提示词要求 finally）；真实兜底靠 DB CAS，极端窗口下锁失效不影响正确性。
 - 多人合租（peopleNum>1）中间名额的并发插单依赖 Redis 锁串行；Redis 断开时中间名额理论上可短暂超卖，最后名额（CAS）仍受保护。
 - `HouseResourceService.update` 不再用于置已租，改走 HouseRentLockDao，避免改 B 线文件。
+
+---
+
+## M9 UI-08 拒绝原因（后端）
+
+**问题**
+- 拒绝申请无原因字段，租客不知道被拒理由；跨线契约要求 `rejectReason`。
+
+**改法**
+- **V23**：`hrent_apply_view`、`hrent_apply_rent` 各加 `reject_reason VARCHAR(200) NULL`。
+- 实体 `ApplyRent.rejectReason` / `ApplyView.rejectReason`（Lombok @Data 自动 getter/setter），resultMap + cols + insert + update 全链路映射，查询接口原样返回。
+- `ApplyRentController {id}/reject` 接收 `rejectReason` → `ApplyRentService.reject(id, current, rejectReason)`：必填、trim 后 1-100 字，落库。
+- ApplyView 拒绝走 save（state=2）路径：房东/管理员设置 state=2 时 `rejectReason` 必填 1-100 字（M4 已允许房东改 state）。
+- 历史数据 `reject_reason=NULL` 不报错。
+
+**跨线契约（三线必须一致）**
+- 字段名：`rejectReason`（JSON）/ `reject_reason`（DB）
+- 类型：字符串，1–100 字，拒绝时必填
+- 查询接口原样返回
+
+**文件**
+- `hrent-api/src/main/resources/db/migration/V23__apply_reject_reason.sql`（新增）
+- `hrent-api/src/main/java/com/wt/hrentSystem/hrent/entity/ApplyRent.java`
+- `hrent-api/src/main/java/com/wt/hrentSystem/hrent/entity/ApplyView.java`
+- `hrent-api/src/main/java/com/wt/hrentSystem/hrent/dao/ApplyRentDao.java`
+- `hrent-api/src/main/java/com/wt/hrentSystem/hrent/service/ApplyRentService.java`
+- `hrent-api/src/main/java/com/wt/hrentSystem/hrent/service/ApplyViewService.java`
+- `hrent-api/src/main/java/com/wt/hrentSystem/hrent/controller/ApplyRentController.java`
+- `hrent-api/src/main/resources/mapper/hrent/ApplyRentDao.xml`
+- `hrent-api/src/main/resources/mapper/hrent/ApplyViewDao.xml`
+
+**验证**
+| 命令/用例 | 结果 |
+|---|---|
+| `./mvnw -q compile -DskipTests` | ✅ 通过 |
+| mapper XML well-formed | ✅ |
+| 不传原因拒绝返回业务错误（待联调） | 未验证：Service 层已拦截 |
+| 租客查询能看到原因（待联调） | 未验证：cols 已含 reject_reason |
+
+**风险**
+- ApplyView 的 state 映射此前依赖自动映射，本次显式补上 `state` resultMap 条目。

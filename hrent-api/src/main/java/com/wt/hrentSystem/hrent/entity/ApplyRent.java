@@ -31,6 +31,8 @@ public class ApplyRent extends BaseEntity<ApplyRent> {
     private Double deposit;
     //租房合同地址
     private String contractUrl;
+    // [UI-08] 拒绝原因（跨线契约 rejectReason，1-100 字，拒绝时必填）
+    private String rejectReason;
 
     //前端需要使用的属性字段(0：未处理，1：已处理)
     private Integer isHandle;

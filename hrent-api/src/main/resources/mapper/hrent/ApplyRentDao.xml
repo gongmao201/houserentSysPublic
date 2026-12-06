@@ -11,6 +11,7 @@
         <result property="state" column="state" jdbcType="INTEGER"/>
         <result property="deposit" column="deposit" jdbcType="OTHER"/>
         <result property="contractUrl" column="contract_url" jdbcType="VARCHAR"/>
+        <result property="rejectReason" column="reject_reason" jdbcType="VARCHAR"/>
         <result property="createBy.id" column="create_by" jdbcType="VARCHAR"/>
         <result property="createBy.name" column="create_name" jdbcType="VARCHAR"/>
         <result property="createDate" column="create_time" jdbcType="TIMESTAMP"/>
@@ -29,6 +30,7 @@
                state,
                deposit,
                contract_url,
+               reject_reason,
                create_by,
                (select name from sys_user su where su.id = a.create_by) as create_name,
                create_time,
@@ -224,13 +226,14 @@
                                                 state,
                                                 deposit,
                                                 contract_url,
+                                                reject_reason,
                                                 create_by,
                                                 create_time,
                                                 update_by,
                                                 update_time,
                                                 remake,
                                                 del_flag)
-        values (#{id},#{applyUserId}, #{houseId}, #{startTime}, #{endTime}, #{state}, #{deposit}, #{contractUrl}, #{createBy.id},
+        values (#{id},#{applyUserId}, #{houseId}, #{startTime}, #{endTime}, #{state}, #{deposit}, #{contractUrl}, #{rejectReason}, #{createBy.id},
                 #{createDate}, #{updateBy.id}, #{updateDate}, #{remake}, #{delFlag})
     </insert>
 
@@ -259,6 +262,9 @@
             </if>
             <if test="contractUrl != null and contractUrl != ''">
                 contract_url = #{contractUrl},
+            </if>
+            <if test="rejectReason != null and rejectReason != ''">
+                reject_reason = #{rejectReason},
             </if>
             <if test="createBy != null">
                 create_by = #{createBy.id},
@@ -315,6 +321,7 @@
     <update id="reject">
         update hrent_apply_rent
         set state = 2,
+            reject_reason = #{rejectReason},
             update_by = #{operatorId},
             update_time = now()
         where id = #{id}
