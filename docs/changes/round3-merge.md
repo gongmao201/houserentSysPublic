@@ -126,7 +126,7 @@
 - `release/round3` 集成收口提交：`6cd86ca`。
 - 合并方式：`git checkout main && git merge --no-ff release/round3`。
 - tag：`round3-done`。
-- **已推送 GitHub**：`github/main` = `d82cc29`，`github` tag `round3-done` 已创建；本地 `main` 原 `d82cc29`。
+- **已推送 GitHub**：合并代码提交 `d82cc29` 与 tag `round3-done` 已上传；本文档的推送记录随后补推。
 - `origin`（GitCode）未推送：其 `origin/main` 仍与本地历史分叉，需单独确定远端策略。
 
 ## 6. 风险与遗留
