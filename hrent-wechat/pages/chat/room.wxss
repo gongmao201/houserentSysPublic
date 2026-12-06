@@ -1,0 +1,140 @@
+/**pages/chat/room.wxss · 聊天室 · 令牌驱动*/
+page {
+  background: var(--bg-page);
+  font-family: var(--app-font-family);
+  height: 100%;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  padding: 20rpx 28rpx;
+  background: var(--bg-card);
+  border-bottom: 1rpx solid var(--border-color, #eef0f3);
+}
+
+.head-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.msg-area {
+  flex: 1;
+  min-height: 0;
+  padding: 24rpx;
+  box-sizing: border-box;
+}
+
+.msg-row {
+  display: flex;
+  margin-bottom: 20rpx;
+}
+
+.msg-row.mine {
+  justify-content: flex-end;
+}
+
+.msg-row.theirs {
+  justify-content: flex-start;
+}
+
+.bubble {
+  max-width: 72%;
+  padding: 18rpx 24rpx;
+  border-radius: 16rpx;
+  background: var(--bg-card);
+}
+
+.msg-row.mine .bubble {
+  background: var(--primary-color, #1989fa);
+}
+
+.msg-row.mine .bubble-text {
+  color: #fff;
+}
+
+.bubble-text {
+  font-size: 28rpx;
+  color: var(--text-primary);
+  word-break: break-all;
+  white-space: pre-wrap;
+}
+
+.bubble-muted {
+  background: var(--bg-page, #f7f8fa) !important;
+  border: 1rpx dashed var(--border-color, #eef0f3);
+}
+
+.bubble-muted .bubble-text {
+  color: var(--text-secondary) !important;
+  font-style: italic;
+}
+
+.bubble-meta {
+  display: flex;
+  gap: 12rpx;
+  margin-top: 8rpx;
+}
+
+.meta-flag {
+  font-size: 20rpx;
+  color: var(--warning-color, #ff976a);
+}
+
+.meta-time {
+  font-size: 20rpx;
+  color: var(--text-secondary);
+  opacity: 0.7;
+}
+
+.msg-bottom {
+  height: 4rpx;
+}
+
+.input-bar {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 16rpx 24rpx;
+  padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
+  background: var(--bg-card);
+  border-top: 1rpx solid var(--border-color, #eef0f3);
+}
+
+.input {
+  flex: 1;
+  height: 72rpx;
+  padding: 0 24rpx;
+  border-radius: 999rpx;
+  background: var(--bg-page, #f7f8fa);
+  font-size: 28rpx;
+}
+
+.disabled-tip {
+  flex: 1;
+  text-align: center;
+  font-size: 26rpx;
+  color: var(--text-secondary);
+  padding: 12rpx 0;
+}
+
+.error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16rpx;
+  padding: 80rpx 0;
+}
+
+.error-text {
+  font-size: 26rpx;
+  color: var(--text-secondary);
+}
