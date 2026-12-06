@@ -306,3 +306,46 @@ WHERE del_flag = 0
 
 **风险**
 - ApplyView 的 state 映射此前依赖自动映射，本次显式补上 `state` resultMap 条目。
+
+---
+
+## M10 CMP-03/01/04 AI 护栏 + 标识 + 指标
+
+**问题**
+- AI 输出无敏感词过滤，可输出违规内容。
+- 前端无法区分 AI 生成内容（合规需角标）。
+- 无 AI 调用/降级/token/429 指标，B 线无法做 Prometheus 告警。
+
+**改法**
+- **AiGuardrail**（`ai/llm`，新增）：本地敏感词 DFA（Trie），命中整段替换 `TEMPLATE_TEXT` + `degraded=true` + 审计日志；`registerWords` 预留外挂词库接口；不引外部云依赖。
+- **统一出口**：`AiService.recommend/reason` 与 `AiScenarioService.listingCopy/collectionScript/repairTriage`（含规则 fallback）返回前过护栏。
+- **aiGenerated=true**：上述所有响应新增（跨线契约，C 线角标）；命中时另置 `degraded=true`。
+- **AiMetrics**（新增）：Micrometer 四指标 —
+  - `hrent_ai_calls_total`（每次调用）
+  - `hrent_ai_degraded_total`（护栏替换/规则降级）
+  - `hrent_ai_tokens_total{scope="day"}`
+  - `hrent_ai_http_errors_total{status="429"}`（从上游错误串解析 HTTP 状态码）
+  - Meter 名不带 `_total`，由 Prometheus registry 补齐，避免 double 后缀。
+- 指标埋点挂在 `AiGateway.record`（统一调用账本入口）。
+
+**文件**
+- `hrent-api/src/main/java/com/wt/hrentSystem/ai/llm/AiGuardrail.java`（新增）
+- `hrent-api/src/main/java/com/wt/hrentSystem/ai/llm/AiMetrics.java`（新增）
+- `hrent-api/src/main/java/com/wt/hrentSystem/ai/llm/AiGateway.java`
+- `hrent-api/src/main/java/com/wt/hrentSystem/api/v2/AiService.java`
+- `hrent-api/src/main/java/com/wt/hrentSystem/api/v2/AiScenarioService.java`
+- `hrent-api/src/test/java/com/wt/hrentSystem/security/AiGuardrailTest.java`（新增）
+
+**验证**
+| 命令/用例 | 结果 |
+|---|---|
+| `./mvnw -q compile -DskipTests` | ✅ 通过 |
+| `./mvnw -q test -Dtest=AiGuardrailTest` | ✅ 5 个用例全过（命中替换/列表过滤/指标名） |
+| 命中敏感词返回模板 + degraded 计数 | ✅ 单测覆盖 |
+| 正常输出不受影响 | ✅ 单测覆盖 |
+| `/actuator/prometheus` 可见指标（待联调） | 未验证：AiMetrics 已注册，需启动后抓取确认 |
+
+**风险**
+- 敏感词库为演示级最小集，生产需扩充；`registerWords` 可外挂。
+- `hrent_ai_degraded` 在多个字段命中时会计多次（按字段计）；告警侧可按 rate 聚合。
+- SSE 首帧 `templateReasonItems` 未包 guardOut（List 返回）；增强后走 `reason`/`reasonOutcome` 已覆盖。

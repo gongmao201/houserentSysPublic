@@ -52,6 +52,50 @@ public class AiService {
     @Resource
     private AiGateway aiGateway;
 
+    /** [CMP-03] 本地敏感词护栏；未装配时跳过（单测） */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.wt.hrentSystem.ai.llm.AiGuardrail guardrail;
+
+    /**
+     * [CMP-01/03] 返回前统一过护栏 + 打 AI 标识。
+     * list/items[].reason 命中敏感词时替换模板文案并标 degraded=true。
+     */
+    private Map<String, Object> guardOut(Map<String, Object> data, String scene) {
+        if (data == null) {
+            return null;
+        }
+        boolean hit = false;
+        if (guardrail != null) {
+            Object list = data.get("list");
+            hit |= sanitizeItemList(list, scene);
+            Object items = data.get("items");
+            hit |= sanitizeItemList(items, scene);
+            hit |= guardrail.sanitizeMap(data, scene, "message");
+        }
+        data.put("aiGenerated", true);
+        if (hit) {
+            data.put("degraded", true);
+        }
+        return data;
+    }
+
+    private boolean sanitizeItemList(Object list, String scene) {
+        if (!(list instanceof java.util.List)) {
+            return false;
+        }
+        boolean hit = false;
+        for (Object o : (java.util.List<?>) list) {
+            if (o instanceof Map) {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> item = (Map<String, Object>) o;
+                if (guardrail != null && guardrail.sanitizeMap(item, scene + ":reason", "reason", "title")) {
+                    hit = true;
+                }
+            }
+        }
+        return hit;
+    }
+
     public Map<String, Object> recommend(Map<String, Object> body) {
         return recommend(body, null);
     }
@@ -163,7 +207,7 @@ public class AiService {
         data.put("intent", intent);
         data.put("list", list);
         data.put("total", total);
-        return resultWithMessage(data, message);
+        return guardOut(resultWithMessage(data, message), "recommend");
     }
 
     /**
@@ -193,7 +237,7 @@ public class AiService {
         data.put("items", items);
         data.put("mode", outcome.getReasons().isEmpty() ? "rule" : "llm");
         data.put("source", outcome.getProvider());
-        return data;
+        return guardOut(data, "reason");
     }
 
     /**模板理由，SSE 首帧用：不调模型，先让前端有内容可展示 */
