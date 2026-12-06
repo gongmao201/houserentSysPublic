@@ -146,9 +146,10 @@ page {
   gap: 16rpx;
 }
 
+/* [UI-13] 房源卡标题统一 28rpx/600 */
 .title {
-  font-size: var(--app-font-h2);
-  font-weight: 500;
+  font-size: 28rpx;
+  font-weight: 600;
   color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -167,8 +168,8 @@ page {
 
 .sub {
   margin-top: 8rpx;
-  font-size: 26rpx;
-  color: var(--text-secondary);
+  font-size: 24rpx;
+  color: var(--text-subtle);
 }
 
 .tag-row {
@@ -194,7 +195,7 @@ page {
 
 .unit {
   font-size: 24rpx;
-  color: #6B7280;
+  color: var(--text-subtle);
   margin-left: 8rpx;
 }
 

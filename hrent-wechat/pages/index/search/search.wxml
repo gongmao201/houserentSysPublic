@@ -115,7 +115,7 @@
         src="{{picLocal + item.picList[0].url}}"
         mode="aspectFill"
       />
-      <view wx:else class="card-cover card-cover-empty">暂无图片</view>
+      <view wx:else class="card-cover house-noimg"></view>
 
       <view class="card-body">
         <view class="card-title">{{item.rentType == 0 ? '整租' : '合租'}} · {{item.houseType}} · {{item.area}}㎡</view>

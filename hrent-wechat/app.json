@@ -3,7 +3,6 @@
   "pages": [
     "pages/index/index",
     "pages/ai/recommend",
-    "pages/logs/logs",
     "pages/userInfo/myInfo",
     "pages/index/search/search",
     "pages/index/houseInfo/houseInfo",
@@ -31,32 +30,20 @@
   },
   "tabBar": {
     "custom": true,
-    "color": "#9CA3AF",
-    "selectedColor": "#0B6EF8",
-    "backgroundColor": "#FFFFFF",
-    "borderStyle": "white",
     "list": [
       {
-        "iconPath": "images/icon/icon_home.png",
-        "selectedIconPath": "images/icon/icon_home_select.png",
         "pagePath": "pages/index/index",
         "text": "首页"
       },
       {
-        "iconPath": "images/icon/icon_ai.png",
-        "selectedIconPath": "images/icon/icon_ai_select.png",
         "pagePath": "pages/ai/recommend",
         "text": "AI 选房"
       },
       {
-        "iconPath": "images/icon/icon_message.png",
-        "selectedIconPath": "images/icon/icon_message_select.png",
         "pagePath": "pages/userInfo/message/message",
         "text": "消息"
       },
       {
-        "iconPath": "images/icon/icon_my.png",
-        "selectedIconPath": "images/icon/icon_my_select.png",
         "pagePath": "pages/userInfo/myInfo",
         "text": "我的"
       }

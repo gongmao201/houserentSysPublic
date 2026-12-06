@@ -8,10 +8,7 @@ var theme = require('./app.vant-theme')
 
 App({
   onLaunch() {
-    // 展示本地存储能力
-    const logs = wx.getStorageSync('logs') || []
-    logs.unshift(Date.now())
-    wx.setStorageSync('logs', logs)
+    // [UI-15] 移除模板遗留的 logs 存储写入（pages/logs 已解除注册）
 
     // 登录
     wx.login({
