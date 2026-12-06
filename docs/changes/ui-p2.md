@@ -87,4 +87,31 @@ git grep -n "<关键词>" -- "hrent-wechat" ":(exclude)hrent-wechat/dist" ":(exc
 
 ## 批次 E：回归与验证
 
-（构建、截图与回归结果见下节，执行后填写）
+### 构建与静态验证
+
+- Web：`npm run build` **通过**（webpack 3.12，Build complete，exit 0）；产物 dist 无任何 `.map`（SEC-16 不回退）。
+- 小程序：无 CLI，改动文件 `node --check`（app.js）与 `ConvertFrom-Json`（app.json）通过；开发者工具编译需人工确认（见 handoff §3）。
+- 第一轮审美体系抽查未回退：`--brand-warm #FF7A45`、卡片描边 `var(--border-hairline)`、empty-state 组件、`--app-font-family` 字体栈均在位。
+
+### Web 回归（dev 18087 + 代理指向 18086 后端，admin 登录）
+
+| 截图 | 内容 | 结论 |
+|---|---|---|
+| [01-workbench.jpg](screens/p2/01-workbench.jpg) | 工作台主链路入口 | ✅ 正常 |
+| [02-fund-manage.jpg](screens/p2/02-fund-manage.jpg) | 押金与支付页（Mock 提示文案在位） | ✅ 正常 |
+| [03-fund-pay-orders.jpg](screens/p2/03-fund-pay-orders.jpg) | 管理端支付订单列表 | ⚠️ 列表空，见下 |
+| [04-ai-recommend.jpg](screens/p2/04-ai-recommend.jpg) | AI 推荐页 | ⚠️ 未能验证角标（LLM 后端未配置，推荐流程走不通） |
+| [05-lookhouse-apply.jpg](screens/p2/05-lookhouse-apply.jpg) | 看房申请列表 | ⚠️ 18086 库无申请数据，拒绝原因回显未能验证 |
+| [06-list-empty-state.jpg](screens/p2/06-list-empty-state.jpg) | 列表空态组件 | ✅ 正常 |
+| [07-user-manage.jpg](screens/p2/07-user-manage.jpg) | 用户管理（重置按钮、列表） | ✅ 正常 |
+
+- **UI-17 实测**：userManage/列表页 GET 加载期间 `body > .el-loading-mask` 不存在（evaluate 验证 fullMask=false），全屏遮罩不再打断列表切换；写操作遮罩保留。
+- **发现并修复的联调阻塞**：dev 代理透传浏览器 Origin（18087）被后端 CORS 白名单（默认仅 8080）拒绝返回 403 → `hrent-web/config/index.js` 代理统一改写 Origin 为后端地址（仅影响开发代理，生产同源部署不受影响）。
+
+### 未能验证项（如实标注）
+
+1. **Mock 支付成功页**：18086 后端 `POST /api/v2/payment/orders`（channel=MOCK）返回 `422 MOCK_PAY_NOT_CONFIGURED`，Mock 通道未配置，演示链路走不通 → 已写入 handoff 交 A/B 线处理；前端按钮与提示文案核对无回退。
+2. **小程序端截图**（首页/搜索/详情/无图兜底/空态/AI 角标/拒绝原因）：本环境无微信开发者工具，全部标记「未能验证」，验证口径写入 handoff §3。
+3. **拒绝原因 Web 回显**：18086 库无已拒绝申请数据，未能实测（第一轮代码已核对在位）。
+4. 双端主链路全量回归（搜索→…→评价）：依赖可用后端数据，未能完整执行；已完成 Web 端可测部分。
+

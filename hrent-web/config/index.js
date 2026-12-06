@@ -36,10 +36,14 @@ module.exports = {
     // 后端，因此不需要在每个请求里写死 host/port。目标地址可用 HRENT_API_BASE 覆盖。
     // 键的先后顺序就是匹配优先级：SSE 必须放在 /hrent 之前，
     // 否则会被 30s 的普通超时掐断。
+    // [UI-P2] 开发代理改写 Origin：浏览器 Origin 是本地 dev 端口（如 18087），
+    // 后端 CORS 白名单默认只认 8080，透传过去会 403。代理本身就是服务端转发，
+    // 把 Origin 改成目标后端自身地址即可正常联调，不影响生产（生产为同源部署）。
     proxyTable: {
       '/hrent/api/v2/ai/reason/stream': {
         target: apiTarget,
         changeOrigin: true,
+        headers: { Origin: apiTarget },
         proxyTimeout: 300000,
         timeout: 300000,
         onError: proxyErrorHandler
@@ -48,6 +52,7 @@ module.exports = {
       '/hrent': {
         target: apiTarget,
         changeOrigin: true,
+        headers: { Origin: apiTarget },
         proxyTimeout: 30000,
         timeout: 30000,
         onError: proxyErrorHandler
