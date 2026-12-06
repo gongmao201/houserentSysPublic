@@ -13,15 +13,18 @@ spring:
       #保证 DATETIME 读写与 Java 侧 Asia/Shanghai 一致。
       connection-init-sql: "SET time_zone = '+08:00'"
       #空闲连接超时时长
-      idle-timeout: 60000
+      idle-timeout: 300000
       #连接超时时长：10s 快速失败，避免与网关 60s 超时对撞（数据库不可达时表现成 504）
       connection-timeout: 10000
-      #最大生命周期，0不过期
-      max-lifetime: 0
+      #最大生命周期：29 分钟，必须小于 MySQL wait_timeout(默认 30 分钟)，
+      #避免拿到被服务端已关闭的「僵尸连接」；原 0=永不过期
+      max-lifetime: 1740000
+      #连接保活心跳：30s 一次，防止中间网络设备清空空闲连接
+      keepalive-time: 30000
       #最小空闲连接数
-      minimum-idle: 10
+      minimum-idle: 5
       #最大连接数量
-      maximum-pool-size: 10
+      maximum-pool-size: 20
 
   # 统一序列化时区，避免接口返回时间出现 8 小时偏移
   jackson:
