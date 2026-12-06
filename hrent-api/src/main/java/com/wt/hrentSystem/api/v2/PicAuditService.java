@@ -14,6 +14,7 @@ import javax.annotation.PreDestroy;
 import javax.annotation.Resource;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Date;
@@ -165,13 +166,209 @@ public class PicAuditService {
         return map;
     }
 
-    /** 回调更新（由 MediaCheckCallbackController 调用） */
-    public boolean applyCallbackResult(String traceId, String status, String suggest,
-                                       Integer label, Integer errcode) {
+    /** 管理端只读：按 trace_id 查当前状态与最近 50 条流转日志 */
+    public Map<String, Object> queryByTraceId(String traceId) {
+        Map<String, Object> map = new HashMap<>(4);
         if (StringUtils.isBlank(traceId)) {
+            return map;
+        }
+        map.put("audit", picAuditDao.findByTraceId(traceId));
+        map.put("logs", picAuditDao.findLogsByTraceId(traceId, 50));
+        return map;
+    }
+
+    /**
+     * [CMP-02] 回调统一入口：幂等事件 + 单向状态机 + 失败落 FAILED（供定时重放）。
+     *
+     * @return APPLIED / DUPLICATE / IGNORED / FAILED
+     */
+    public String handleCallback(String traceId, String status, String suggest, Integer label,
+                                 Integer errcode, String eventId, String payload, String source) {
+        if (StringUtils.isBlank(traceId)) {
+            return "IGNORED";
+        }
+        String toStatus = StringUtils.isBlank(status) ? PicAudit.STATUS_REVIEW : status;
+        String eid = StringUtils.isBlank(eventId)
+                ? digestEvent(traceId, toStatus, suggest, label, errcode)
+                : eventId;
+        PicAuditEvent event = picAuditDao.findEventByEventId(eid);
+        if (event != null && !PicAuditEvent.STATE_FAILED.equals(event.getState())) {
+            log.info("图片审核回调重复，忽略 eventId=" + eid + " state=" + event.getState());
+            return "DUPLICATE";
+        }
+        if (event == null) {
+            event = new PicAuditEvent();
+            event.setId(UUID.randomUUID().toString().replace("-", ""));
+            event.setEventId(eid);
+            event.setTraceId(traceId);
+            event.setToStatus(toStatus);
+            event.setSuggest(suggest);
+            event.setLabel(label);
+            event.setErrcode(errcode);
+            event.setPayload(abbreviate(payload, 60000));
+            event.setSource(StringUtils.isBlank(source) ? "WECHAT" : source);
+            event.setState(PicAuditEvent.STATE_NEW);
+            event.setRetryCount(0);
+            event.setCreateDate(new Date());
+            event.setUpdateDate(event.getCreateDate());
+            try {
+                picAuditDao.insertEvent(event);
+            } catch (DuplicateKeyException e) {
+                log.info("图片审核回调并发重复 eventId=" + eid);
+                return "DUPLICATE";
+            }
+        }
+        try {
+            return applyEvent(event);
+        } catch (Exception e) {
+            String error = abbreviate(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage(), 500);
+            int retry = (event.getRetryCount() == null ? 0 : event.getRetryCount()) + 1;
+            picAuditDao.markEventFailed(eid, error, retry);
+            picAuditDao.markCallbackFailed(traceId, error);
+            log.warn("图片审核回调处理失败，已置 FAILED 待重试 eventId=" + eid + " : " + error);
+            return "FAILED";
+        }
+    }
+
+    /** 应用单条回调事件；状态只允许向前走，重复/回退记为 IGNORED，不覆盖终态 */
+    private String applyEvent(PicAuditEvent event) {
+        PicAudit audit = picAuditDao.findByTraceId(event.getTraceId());
+        if (audit == null) {
+            picAuditDao.markEventIgnored(event.getEventId(), "trace_id 未匹配到 pic_audit");
+            writeLog(event, null, event.getToStatus(), "IGNORED", "trace_id 未匹配到 pic_audit");
+            log.warn("图片审核回调未匹配到记录 traceId=" + event.getTraceId());
+            return "IGNORED";
+        }
+        String from = StringUtils.isBlank(audit.getStatus()) ? PicAudit.STATUS_PENDING : audit.getStatus();
+        String to = event.getToStatus();
+        if (StringUtils.isBlank(event.getFileName())) {
+            event.setFileName(audit.getFileName());
+        }
+        if (!canTransit(from, to)) {
+            picAuditDao.markEventIgnored(event.getEventId(), "非法状态迁移 " + from + " -> " + to);
+            writeLog(event, from, to, "IGNORED", "非法状态迁移 " + from + " -> " + to);
+            log.warn("图片审核回调状态迁移被拒 traceId=" + event.getTraceId() + " " + from + " -> " + to);
+            return "IGNORED";
+        }
+        if (to.equals(from)) {
+            picAuditDao.markEventApplied(event.getEventId(), to, audit.getFileName());
+            writeLog(event, from, to, "DUPLICATE", "状态未变化");
+            return "DUPLICATE";
+        }
+        int updated = picAuditDao.updateResultIfAllowed(event.getTraceId(), allowedFrom(to), to,
+                event.getSuggest(), event.getLabel(), event.getErrcode(), event.getEventId());
+        if (updated > 0) {
+            picAuditDao.markEventApplied(event.getEventId(), to, audit.getFileName());
+            String detail = "suggest=" + event.getSuggest() + " label=" + event.getLabel()
+                    + " errcode=" + event.getErrcode();
+            writeLog(event, from, to, "APPLIED", detail);
+            if (PicAudit.STATUS_REJECT.equals(to)) {
+                // 管理端通知占位：日志表 + WARN 标记，C 线可据此做红点/消息中心
+                writeLog(event, from, to, "ADMIN_NOTIFY", "图片违规已标记，展示层将自动剔除该图");
+                log.warn("[CMP-02][ADMIN-NOTIFY] 图片审核命中违规 traceId=" + event.getTraceId()
+                        + " file=" + audit.getFileName() + " label=" + event.getLabel());
+            }
+            return "APPLIED";
+        }
+        // 并发回调：可能已被另一条事件更新为终态
+        PicAudit latest = picAuditDao.findByTraceId(event.getTraceId());
+        if (latest != null && to.equals(latest.getStatus())) {
+            picAuditDao.markEventApplied(event.getEventId(), to, latest.getFileName());
+            writeLog(event, from, to, "DUPLICATE", "并发重复回调");
+            return "DUPLICATE";
+        }
+        picAuditDao.markEventIgnored(event.getEventId(), "状态已被其他回调占用");
+        writeLog(event, from, to, "IGNORED", "状态已被其他回调占用");
+        return "IGNORED";
+    }
+
+    /** 状态机：PENDING/FAILED/ERROR -> PASS|REVIEW|REJECT；REVIEW 只能再升级为 REJECT */
+    private boolean canTransit(String from, String to) {
+        if (to == null) {
             return false;
         }
-        return picAuditDao.updateResultByTraceId(traceId, status, suggest, label, errcode) > 0;
+        if (to.equals(from)) {
+            return true;
+        }
+        return allowedFrom(to).contains(from);
+    }
+
+    private List<String> allowedFrom(String to) {
+        if (PicAudit.STATUS_PASS.equals(to) || PicAudit.STATUS_REVIEW.equals(to)) {
+            return Arrays.asList(PicAudit.STATUS_PENDING, PicAudit.STATUS_FAILED, PicAudit.STATUS_ERROR);
+        }
+        if (PicAudit.STATUS_REJECT.equals(to)) {
+            return Arrays.asList(PicAudit.STATUS_PENDING, PicAudit.STATUS_FAILED,
+                    PicAudit.STATUS_ERROR, PicAudit.STATUS_REVIEW);
+        }
+        return Collections.emptyList();
+    }
+
+    private void writeLog(PicAuditEvent event, String from, String to, String action, String detail) {
+        try {
+            PicAuditLog row = new PicAuditLog();
+            row.setId(UUID.randomUUID().toString().replace("-", ""));
+            row.setEventId(event.getEventId());
+            row.setTraceId(event.getTraceId());
+            row.setFileName(event.getFileName());
+            row.setFromStatus(from);
+            row.setToStatus(to);
+            row.setAction(action);
+            row.setDetail(abbreviate(detail, 1000));
+            row.setCreateDate(new Date());
+            picAuditDao.insertLog(row);
+        } catch (Exception e) {
+            log.warn("写图片审核日志失败（不影响状态）: " + e.getMessage());
+        }
+    }
+
+    /** 无外部 event_id 时，用 trace + 结果生成稳定摘要，保证微信重试同一报文只处理一次 */
+    private String digestEvent(String traceId, String status, String suggest, Integer label, Integer errcode) {
+        String raw = traceId + "|" + status + "|" + suggest + "|" + label + "|" + errcode;
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] digest = md.digest(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder(digest.length * 2);
+            for (byte b : digest) {
+                sb.append(String.format("%02x", b & 0xff));
+            }
+            return "auto-" + sb;
+        } catch (Exception e) {
+            return "auto-" + UUID.randomUUID().toString().replace("-", "");
+        }
+    }
+
+    private String abbreviate(String value, int max) {
+        if (value == null) {
+            return null;
+        }
+        return value.length() <= max ? value : value.substring(0, max);
+    }
+
+    /** 每分钟重放处理失败的回调事件（最多 MAX_RETRY 次），队列满/DB 抖动均可自愈 */
+    @Scheduled(fixedDelay = 60_000L, initialDelay = 90_000L)
+    public void retryFailedCallbacks() {
+        List<PicAuditEvent> events;
+        try {
+            events = picAuditDao.findRetryEvents(20, MAX_RETRY);
+        } catch (Exception e) {
+            log.warn("图片审核回调补偿扫描失败: " + e.getMessage());
+            return;
+        }
+        for (PicAuditEvent event : events) {
+            try {
+                applyEvent(event);
+            } catch (Exception e) {
+                String error = abbreviate(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage(), 500);
+                int retry = (event.getRetryCount() == null ? 0 : event.getRetryCount()) + 1;
+                picAuditDao.markEventFailed(event.getEventId(), error, retry);
+                picAuditDao.markCallbackFailed(event.getTraceId(), error);
+                log.warn("图片审核回调重放失败 eventId=" + event.getEventId() + " retry=" + retry);
+            }
+        }
+        if (!events.isEmpty()) {
+            log.info("图片审核回调补偿扫描：待重放 " + events.size() + " 条");
+        }
     }
 
     /** 每分钟补偿：队列满/限流/网络失败而滞留在 PENDING 的任务重新投递 */
