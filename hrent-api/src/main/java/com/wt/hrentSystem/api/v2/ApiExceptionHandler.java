@@ -18,7 +18,8 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
         "com.wt.hrentSystem.api.v2",
         "com.wt.hrentSystem.fund.api",
         "com.wt.hrentSystem.billing.api",
-        "com.wt.hrentSystem.contract.api"
+        "com.wt.hrentSystem.contract.api",
+        "com.wt.hrentSystem.chat"
 })
 public class ApiExceptionHandler {
 
