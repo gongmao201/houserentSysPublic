@@ -94,3 +94,29 @@
 
 **风险**
 - `RentService` 不在白名单，归属校验放在 Controller + DAO 兜底，未改 Service。
+
+---
+
+## M4 SEC-04 看房申请 save 直通
+
+**问题**
+- `ApplyViewService.save` 直通 `super.save`，A 可把 B 的看房申请改成任意状态。
+- 审计文档写 canAccess 在 Service 127-141 行，实际在 `ApplyViewController`（行号漂移，按实际代码修）。
+
+**改法**
+- `ApplyViewService.save`：新建强制 `applyUserId=当前人`、`state=0`、`isHandle=0`；更新先 `canAccess`（本人/房源房东/管理员，与 Controller 同名方法同语义，Service 内私有副本）。
+- 字段剥离：申请人本人更新时剥离 `state/isHandle`（禁自助审批）；房东/管理员可改 `state`（审批/拒绝路径，M9 rejectReason 也走这里）；`applyUserId/houseId` 一律剥离。
+- Controller.save 捕获 `IllegalArgumentException` 返回 `400`（与 ApplyRentController 口径一致）。
+
+**文件**
+- `hrent-api/src/main/java/com/wt/hrentSystem/hrent/service/ApplyViewService.java`
+- `hrent-api/src/main/java/com/wt/hrentSystem/hrent/controller/ApplyViewController.java`
+
+**验证**
+| 命令/用例 | 结果 |
+|---|---|
+| `./mvnw -q compile -DskipTests` | ✅ 通过 |
+| A 把 B 的申请改成任意状态（待联调） | 未验证：canAccess + state 剥离已落地 |
+
+**风险**
+- M4 原文要求「更新时剥离 state」与 M9「ApplyView 走 save 拒绝路径（state=2）」冲突；按「申请人剥离 state、房东/管理员可改 state」化解，M9 在此基础上接 rejectReason。
