@@ -1,0 +1,36 @@
+<!--pages/chat/list.wxml · 聊天会话列表（阶段三 chat-mvp）-->
+<view class="page">
+  <view class="body">
+    <van-skeleton wx:if="{{loading && list.length === 0}}" row="4" title />
+    <empty-state
+      wx:elif="{{!loading && !error && list.length === 0}}"
+      image="message"
+      title="暂无会话"
+      desc="对房源发起咨询后，会话会出现在这里"
+    />
+    <view wx:elif="{{error}}" class="error-state">
+      <text class="error-text">会话加载失败</text>
+      <van-button size="mini" type="primary" bind:tap="retry">重试</van-button>
+    </view>
+    <block wx:else>
+      <view
+        class="conv-card"
+        wx:for="{{list}}"
+        wx:key="id"
+        data-item="{{item}}"
+        bindtap="onOpen"
+      >
+        <view class="conv-main">
+          <view class="conv-title">
+            <text class="conv-house">房源 {{item.houseId}}</text>
+            <van-tag size="mini" type="{{item.tagType}}">{{item.statusText}}</van-tag>
+          </view>
+          <view class="conv-meta">
+            <text>最后消息 {{item.lastMessageAt || '暂无消息'}}</text>
+          </view>
+        </view>
+        <van-icon name="arrow" class="conv-arrow" />
+      </view>
+    </block>
+  </view>
+</view>

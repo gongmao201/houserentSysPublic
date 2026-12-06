@@ -81,7 +81,11 @@ const path={
   v2FileUpload:'api/v2/file/upload',
   //v2 AI
   v2AiRecommend:'api/v2/ai/recommend',
-  v2AiFeedback:'api/v2/ai/feedback'
+  v2AiFeedback:'api/v2/ai/feedback',
+  //v2 聊天（chat-mvp）
+  v2ChatConversations:'api/v2/chat/conversations',
+  v2ChatPrefix:'api/v2/chat/',
+  v2ChatPoll:'api/v2/chat/poll'
 }
 
 module.exports={

@@ -1,0 +1,64 @@
+<!--pages/chat/room.wxml · 聊天室（阶段三 chat-mvp）-->
+<view class="page">
+  <view class="head">
+    <text class="head-title">房源 {{houseId}}</text>
+    <van-tag wx:if="{{status === 1}}" type="warning" size="mini">已警告</van-tag>
+    <van-tag wx:if="{{status === 2}}" type="danger" size="mini">租客禁言</van-tag>
+    <van-tag wx:if="{{status === 3}}" type="danger" size="mini">房东禁言</van-tag>
+    <van-tag wx:if="{{status === 4}}" type="default" size="mini">已关闭</van-tag>
+  </view>
+
+  <scroll-view class="msg-area" scroll-y scroll-into-view="{{scrollInto}}">
+    <van-skeleton wx:if="{{loading && messages.length === 0}}" row="5" />
+    <view wx:elif="{{error}}" class="error-state">
+      <text class="error-text">消息加载失败</text>
+      <van-button size="mini" type="primary" bind:tap="retry">重试</van-button>
+    </view>
+    <empty-state
+      wx:elif="{{messages.length === 0}}"
+      image="message"
+      title="暂无消息"
+      desc="发一句打个招呼吧"
+    />
+    <block wx:else>
+      <view
+        wx:for="{{messages}}"
+        wx:key="id"
+        class="msg-row {{item.senderId === myId ? 'mine' : 'theirs'}}"
+      >
+        <view class="bubble {{item.contentHidden ? 'bubble-muted' : ''}}">
+          <text class="bubble-text">{{item.content}}</text>
+          <view class="bubble-meta">
+            <text wx:if="{{item.contentHidden}}" class="meta-flag">审核中</text>
+            <text class="meta-time">{{item.createTime}}</text>
+          </view>
+        </view>
+      </view>
+      <view id="msg-bottom" class="msg-bottom"></view>
+    </block>
+  </scroll-view>
+
+  <view class="input-bar">
+    <block wx:if="{{inputDisabled}}">
+      <view class="disabled-tip">{{disabledTip}}</view>
+    </block>
+    <block wx:else>
+      <input
+        class="input"
+        value="{{input}}"
+        placeholder="输入消息…"
+        confirm-type="send"
+        disabled="{{sending}}"
+        bindinput="onInput"
+        bindconfirm="send"
+      />
+      <van-button
+        type="info"
+        size="small"
+        loading="{{sending}}"
+        disabled="{{!input}}"
+        bind:click="send"
+      >发送</van-button>
+    </block>
+  </view>
+</view>

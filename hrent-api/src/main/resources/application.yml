@@ -130,6 +130,10 @@ hrent:
   trusted-proxies: ${HRENT_TRUSTED_PROXIES:}
   cors:
     allowed-origins: ${HRENT_CORS_ORIGINS:http://localhost:8080,http://127.0.0.1:8080}
+  # [CHAT] 聊天 MVP 总开关（收口约定 FEATURE_CHAT_ENABLED，默认 false）：
+  # false 时聊天接口整体 403，数据保留；入口注册也在集成阶段统一加。
+  feature:
+    chat-enabled: ${FEATURE_CHAT_ENABLED:false}
 
 #存量接口鉴权（docs/46 P0-1）
 #  shadow=true 只记日志不阻断，用于上线前灰度；enforce-reads=false 时仅写接口强制 600
