@@ -61,6 +61,15 @@
         where id = #{id}
     </select>
 
+    <!-- [SEC-11] 公开详情：已上架且未软删；管理端/内部流程继续用 get(id) -->
+    <select id="getPublic" resultMap="HouseResourceMap">
+        select <include refid="houseResourceCols"></include>
+        from hrent_house_resource a
+        where a.id = #{id}
+          and a.del_flag = 0
+          and a.state = 1
+    </select>
+
     <!--通过实体作为筛选条件查询-->
     <select id="findList" resultMap="HouseResourceMap">
         select

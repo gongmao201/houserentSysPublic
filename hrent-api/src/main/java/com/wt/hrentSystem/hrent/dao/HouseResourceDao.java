@@ -38,4 +38,7 @@ public interface HouseResourceDao extends PagedDao<HouseResource> {
 
     //查询地址数据数量
     Integer findScaleCount(HouseResource houseResource);
+
+    /** [SEC-11] 公开详情：只允许已上架（state=1）且未软删（del_flag=0）的房源 */
+    HouseResource getPublic(@Param("id") String id);
 }
