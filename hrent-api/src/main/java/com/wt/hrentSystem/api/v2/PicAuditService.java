@@ -1,5 +1,6 @@
 package com.wt.hrentSystem.api.v2;
 
+import com.wt.hrentSystem.api.dao.PicAuditDao;
 import org.apache.commons.lang.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

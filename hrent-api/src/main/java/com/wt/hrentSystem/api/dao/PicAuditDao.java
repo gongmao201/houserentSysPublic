@@ -1,5 +1,6 @@
-package com.wt.hrentSystem.api.v2;
+package com.wt.hrentSystem.api.dao;
 
+import com.wt.hrentSystem.api.v2.PicAudit;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -7,6 +8,9 @@ import java.util.List;
 
 /**
  * [CMP-02] 图片审核记录 DAO。所有 SQL 均在 mapper/audit/PicAuditDao.xml，全部参数化。
+ *
+ * 放在 api.dao 下是为了命中启动类已有的 @MapperScan("com.wt.hrentSystem.*.dao")，
+ * 与 StatsMapper / V2Mapper 同一约定；不要放到 api.v2（不会被扫描）。
  */
 @Mapper
 public interface PicAuditDao {
