@@ -60,9 +60,18 @@ page {
 }
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 16rpx;
   margin-top: 18rpx;
   justify-content: flex-end;
+}
+/* [UI-05] 按钮区上方说明行 */
+.actions-tip {
+  width: 100%;
+  text-align: right;
+  font-size: 24rpx;
+  color: var(--text-muted);
+  margin-bottom: 4rpx;
 }
 .actions button {
   margin: 0;
@@ -159,6 +168,14 @@ page {
   color: var(--text-muted);
   margin-top: 8rpx;
   line-height: 1.5;
+}
+
+/* [UI-05] 状态解释灰字 */
+.status-tip {
+  font-size: 24rpx;
+  color: var(--text-muted);
+  margin-top: 6rpx;
+  text-align: right;
 }
 
 /* [UI-08] 拒绝原因输入弹窗 */

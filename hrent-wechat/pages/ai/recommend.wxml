@@ -105,9 +105,9 @@
       data-index="{{index}}"
       bindtap="toHouse"
     >
-      <view class="cover">
-        <van-icon name="wap-home-o" size="44rpx" color="#B9C6D4" />
-      </view>
+      <!-- [UI-10] 真实封面，无图用统一空态插画占位 -->
+      <image wx:if="{{item.cover}}" class="cover cover-img" src="{{item.cover}}" mode="aspectFill" />
+      <view wx:else class="cover cover-empty"></view>
       <view class="card-body">
         <view class="card-title">{{item.title}}</view>
         <view class="card-row">

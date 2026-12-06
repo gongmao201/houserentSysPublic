@@ -49,6 +49,8 @@ Page({
     chooseTags:[],
     region: ['四川省', '成都市', '全部'],
     customItem: '全部',
+    // [UI-07] 已选筛选条件 chips（点 × 单独清除并刷新）
+    chips: [],
     houseList:[],
     pageData:{
       pageNo:1,
@@ -231,13 +233,13 @@ Page({
      this.setData({
        rentType: this.data.rentType === id ? null : id,
        rentTypeStr: this.data.rentType === id ? '请选择' : name
-     })
+     }, () => this.buildChips())
    },
    //抽屉里面积/租金输入
    onFilterInput(e){
      const field = e.currentTarget.dataset.field
      const value = e.detail.value
-     this.setData({ [field]: value === '' ? null : value })
+     this.setData({ [field]: value === '' ? null : value }, () => this.buildChips())
    },
    //抽屉里点标签，点一下加上，再点取消
    toggleTag(e){
@@ -254,7 +256,7 @@ Page({
      this.setData({
        chooseTags: list,
        tagOptions: this.data.tagOptions.map(t => ({ ...t, active: ids.indexOf(t.id) > -1 }))
-     })
+     }, () => this.buildChips())
    },
    remove:function(e){
      //获取点击标签的id
@@ -269,10 +271,14 @@ Page({
      }
    },
    bindRegionChange: function (e) {
-    // console.log('picker发送选择改变，携带值为', e.detail.value)
     this.setData({
       region: e.detail.value
-    })
+    }, () => this.buildChips())
+  },
+  //清空选择的信息并立即刷新列表
+  clearAndSearch(){
+    this.clearInfo()
+    this.searchHouse()
   },
   //清空选择的信息
   clearInfo(){
@@ -286,7 +292,52 @@ Page({
       region: ['四川省', '成都市', '全部'],
       chooseTags:[],
       tagOptions: this.data.tagOptions.map(t => ({ ...t, active:false }))
-    })
+    }, () => this.buildChips())
+  },
+
+  // [UI-07] 由当前筛选状态生成已选条件 chips
+  buildChips(){
+    const d = this.data
+    const chips = []
+    if (d.rentType !== null && d.rentType !== '') {
+      chips.push({ key: 'rentType', label: d.rentType === '0' ? '整租' : '合租' })
+    }
+    if (d.minArea || d.maxArea) {
+      chips.push({ key: 'area', label: '面积 ' + (d.minArea || '不限') + '-' + (d.maxArea || '不限') + '㎡' })
+    }
+    if (d.minRentMoney || d.maxRentMoney) {
+      chips.push({ key: 'money', label: '租金 ' + (d.minRentMoney || '不限') + '-' + (d.maxRentMoney || '不限') + '元' })
+    }
+    (d.chooseTags || []).forEach(t => chips.push({ key: 'tag:' + t.id, label: t.name }))
+    const county = d.region && d.region[2]
+    if (county && county !== '全部') {
+      chips.push({ key: 'region', label: county })
+    }
+    this.setData({ chips })
+  },
+
+  // [UI-07] 点 × 单独清除一个条件并刷新
+  removeChip(e){
+    const key = e.currentTarget.dataset.key
+    if (key === 'rentType') {
+      this.setData({ rentType: null, rentTypeStr: '请选择' })
+    } else if (key === 'area') {
+      this.setData({ minArea: null, maxArea: null })
+    } else if (key === 'money') {
+      this.setData({ minRentMoney: null, maxRentMoney: null })
+    } else if (key.indexOf('tag:') === 0) {
+      const id = key.slice(4)
+      const list = this.data.chooseTags.filter(t => String(t.id) !== String(id))
+      const ids = list.map(t => t.id)
+      this.setData({
+        chooseTags: list,
+        tagOptions: this.data.tagOptions.map(t => ({ ...t, active: ids.indexOf(t.id) > -1 }))
+      })
+    } else if (key === 'region') {
+      this.setData({ region: ['四川省', '成都市', '全部'] })
+    }
+    this.buildChips()
+    this.searchHouse()
   },
   //根据条件筛选符合条件的房源
   searchInfo(){
@@ -326,12 +377,11 @@ Page({
         pageData:this.data.pageData,
         showRight:false,
       })
-      //关闭筛选条件框
+      this.buildChips()
 
     }).catch(err => {
       console.log(err)
     });
-    // console.log(params)
   },
   minAreaChange(e){
     this.setData({

@@ -192,3 +192,11 @@ page {
 
 /* [UI-D6] 状态 tag 小图标 */
 .tag-icon { margin-right: 6rpx; vertical-align: middle; }
+
+/* [UI-06] 三步流程条 */
+.flow-bar { display: flex; align-items: center; justify-content: center; gap: 8rpx; margin-bottom: 16rpx; }
+.flow-step { display: flex; align-items: center; gap: 4rpx; font-size: 22rpx; color: var(--text-muted); }
+.flow-step.done { color: var(--color-success); }
+.flow-step.current { color: var(--brand-primary); font-weight: 600; }
+.flow-no { font-size: 22rpx; }
+.flow-arrow { font-size: 22rpx; color: var(--text-muted); }

@@ -59,6 +59,14 @@
     </view>
 
     <view class="footer" wx:if="{{canMark}}">
+      <!-- [UI-06] 三步流程条：让租客先看懂链路再操作 -->
+      <view class="flow-bar">
+        <view class="flow-step done"><text class="flow-no">①</text>线下转账</view>
+        <text class="flow-arrow">→</text>
+        <view class="flow-step current"><text class="flow-no">②</text>标记已缴</view>
+        <text class="flow-arrow">→</text>
+        <view class="flow-step"><text class="flow-no">③</text>房东确认</view>
+      </view>
       <van-button type="primary" block loading="{{submitting}}" bind:click="markPaid">
         我已线下转账，标记已缴
       </van-button>

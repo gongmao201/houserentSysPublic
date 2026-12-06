@@ -70,6 +70,8 @@
       <view class="msg-top">
         <view class="msg-title">{{item.title || '系统消息'}}</view>
         <view class="dot" wx:if="{{!item._read}}"></view>
+        <!-- [UI-06] 更多操作：弹出删除 -->
+        <text class="msg-more" data-id="{{item.id}}" catchtap="showMore">···</text>
       </view>
       <view class="msg-text {{item.open ? 'msg-text-open' : ''}}">{{item.text}}</view>
       <view class="msg-foot">
@@ -81,6 +83,27 @@
 
     <empty-state wx:if="{{!list.length}}" image="message" title="还没有消息" desc="{{isLandlord ? '房客提交申请后会推到这里' : '账单逾期、报修进度、退租确认都会推到这里'}}" />
 
-    <view class="foot-tip" wx:if="{{list.length}}">点开可展开全文，长按可删除</view>
+    <view class="foot-tip" wx:if="{{list.length}}">点开可展开全文，长按或点「···」可删除</view>
   </block>
+
+  <!-- [UI-08] 拒绝原因弹窗：必填、≤100 字、带计数器 -->
+  <view wx:if="{{rejectVisible}}">
+    <view class="reject-mask" bindtap="rejectCancel" />
+    <view class="reject-box">
+      <view class="reject-title">填写拒绝原因</view>
+      <textarea
+        class="reject-input"
+        value="{{rejectText}}"
+        placeholder="告诉租客为什么拒绝，租客可见"
+        maxlength="100"
+        auto-height
+        bindinput="rejectInput"
+      ></textarea>
+      <view class="reject-counter">{{rejectText.length}}/100</view>
+      <view class="reject-foot">
+        <view class="reject-btn reject-btn-ghost" bindtap="rejectCancel">取消</view>
+        <view class="reject-btn reject-btn-primary {{rejectSubmitting ? 'reject-btn-disabled' : ''}}" bindtap="rejectConfirm">{{rejectSubmitting ? '提交中…' : '确认拒绝'}}</view>
+      </view>
+    </view>
+  </view>
 </view>

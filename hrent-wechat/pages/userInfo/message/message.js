@@ -12,7 +12,13 @@ Page({
     unread: 0,
     isLandlord: false,
     applies: [],
-    applyLoading: false
+    applyLoading: false,
+    // [UI-08] 拒绝原因弹窗（消息页内联审批同样必填原因）
+    rejectVisible: false,
+    rejectType: 'view',
+    rejectId: '',
+    rejectText: '',
+    rejectSubmitting: false
   },
 
   onShow() {
@@ -100,35 +106,77 @@ Page({
     return isNaN(stamp) ? 0 : stamp
   },
 
-  // 房东审批：state=1 通过，看房拒绝为 3，租房拒绝为 2
+  // 房东审批：state=1 通过；拒绝必须填原因（[UI-08] 走自定义弹窗）
   handleApply(e) {
     const ds = e.currentTarget.dataset
     const type = ds.type
     const id = ds.id
     const state = Number(ds.state)
-    const action = state === 1 ? '通过' : '拒绝'
+    if (state !== 1) {
+      this.setData({ rejectVisible: true, rejectType: type, rejectId: id, rejectText: '' })
+      return
+    }
     wx.showModal({
       title: (TYPE_TEXT[type] || '申请') + '处理',
-      content: '确定' + action + '这条' + (TYPE_TEXT[type] || '申请') + '吗？',
+      content: '确定通过这条' + (TYPE_TEXT[type] || '申请') + '吗？',
       success: res => {
         if (!res.confirm) return
         // [P0-07] 租房申请改走独立审批端点；看房申请仍走 save（本期未改其状态机）
         const url = type === 'view'
           ? path.path.saveViewApply
-          : (state === 1
-            ? path.path.approveRentApply + id + '/approve'
-            : path.path.rejectRentApply + id + '/reject')
+          : path.path.approveRentApply + id + '/approve'
         api.post(url, type === 'view' ? { id, state } : {}).then(res2 => {
           if (!(res2.code === '200' || res2.code === 200)) {
             throw new Error((res2 && res2.message) || '操作失败')
           }
-          wx.showToast({ title: '已' + action, icon: 'success' })
+          wx.showToast({ title: '已通过', icon: 'success' })
           this.loadApplies()
         }).catch(err => {
           console.log(err)
           wx.showToast({ title: (err && err.message) || '操作失败', icon: 'none' })
         })
       }
+    })
+  },
+
+  rejectInput(e) {
+    this.setData({ rejectText: e.detail.value })
+  },
+
+  rejectCancel() {
+    this.setData({ rejectVisible: false, rejectId: '', rejectText: '' })
+  },
+
+  rejectConfirm() {
+    if (this.data.rejectSubmitting) return
+    const reason = (this.data.rejectText || '').trim()
+    if (!reason) {
+      wx.showToast({ title: '请填写拒绝原因', icon: 'none' })
+      return
+    }
+    if (reason.length > 100) {
+      wx.showToast({ title: '拒绝原因不能超过 100 字', icon: 'none' })
+      return
+    }
+    const type = this.data.rejectType
+    const id = this.data.rejectId
+    this.setData({ rejectSubmitting: true })
+    // [UI-08] 跨线契约：view 走 save(state=3)+rejectReason；rent 走 {id}/reject+rejectReason
+    const req = type === 'view'
+      ? api.post(path.path.saveViewApply, { id, state: 3, rejectReason: reason })
+      : api.post(path.path.rejectRentApply + id + '/reject', { rejectReason: reason })
+    req.then(res2 => {
+      this.setData({ rejectSubmitting: false })
+      if (!(res2.code === '200' || res2.code === 200)) {
+        throw new Error((res2 && res2.message) || '操作失败')
+      }
+      this.rejectCancel()
+      wx.showToast({ title: '已拒绝', icon: 'success' })
+      this.loadApplies()
+    }).catch(err => {
+      this.setData({ rejectSubmitting: false })
+      console.log(err)
+      wx.showToast({ title: (err && err.message) || '操作失败', icon: 'none' })
     })
   },
 
@@ -161,8 +209,22 @@ Page({
     }).catch(err => console.log(err))
   },
 
-  remove(e) {
+  // [UI-06] 「···」更多操作弹层（删除），长按保留
+  showMore(e) {
     const id = e.currentTarget.dataset.id
+    wx.showActionSheet({
+      itemList: ['删除这条消息'],
+      success: res => {
+        if (res.tapIndex === 0) this.removeById(id)
+      }
+    })
+  },
+
+  remove(e) {
+    this.removeById(e.currentTarget.dataset.id)
+  },
+
+  removeById(id) {
     const self = this
     wx.showModal({
       title: '删除消息',

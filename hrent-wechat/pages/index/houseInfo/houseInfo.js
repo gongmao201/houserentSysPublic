@@ -196,11 +196,18 @@ Page({
       houseId:this.data.houseReource.id
     }
     api.post(path.path.getViewApplyByEntity,params).then(res=>{
-      //如果查询出来的数据还有状态没有处理的，并且在预约时间之内的，就提示用户
+      //如果查询出来的数据还有状态没有处理的，提示用户先取消旧申请
       if(res.data!=null){
         if(res.data.state==0||res.data.state==2){
-          $Toast({
-            content:'请将其余这个房源的其余看房申请结束之后再次申请'
+          // [UI-05] 病句改写 + 「去取消」直达申请页
+          wx.showModal({
+            title: '已有进行中的申请',
+            content: '你已有一个进行中的看房申请（申请中/待改约确认）。可先取消旧申请，再来预约',
+            confirmText: '去取消',
+            cancelText: '知道了',
+            success: r => {
+              if (r.confirm) wx.navigateTo({ url: '/pages/apply/apply' })
+            }
           })
           return;
         }
@@ -222,11 +229,18 @@ Page({
       houseId:this.data.houseReource.id
     }
     api.post(path.path.getRentApplyByEntity,params).then(res=>{
-      //如果查询出来的数据还有状态没有处理的，并且在预约时间之内的，就提示用户
+      //如果查询出来的数据还有状态没有处理的，提示用户先处理旧申请
       if(res.data!=null){
         if(res.data.state==0||res.data.state==1){
-          $Toast({
-            content:'请将其余这个房源的其余租房申请结束之后再次申请'
+          // [UI-05] 病句改写 + 「去查看」直达申请页
+          wx.showModal({
+            title: '已有进行中的申请',
+            content: '你已有一个进行中的租房申请（待审批/已通过待付押金）。可先在【我的-租房申请】处理，再来申请',
+            confirmText: '去查看',
+            cancelText: '知道了',
+            success: r => {
+              if (r.confirm) wx.navigateTo({ url: '/pages/apply/apply' })
+            }
           })
           return;
         }

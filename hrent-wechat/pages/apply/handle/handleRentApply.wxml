@@ -21,9 +21,11 @@
       <button size="mini" type="primary" data-id="{{item.id}}" data-state="1" bindtap="handle">通过</button>
       <button size="mini" type="warn" data-id="{{item.id}}" data-state="2" bindtap="handle">拒绝</button>
     </view>
+    <!-- [UI-05] 押金动作改「登记」语义，避免误解为线上收款 -->
     <view class="actions" wx:if="{{item.state == 1}}">
-      <button size="mini" data-id="{{item.id}}" data-state="3" bindtap="handle">押金已付</button>
-      <button size="mini" type="warn" data-id="{{item.id}}" data-state="4" bindtap="handle">押金未付</button>
+      <view class="actions-tip">线下收到押金后再登记；系统只记录状态，不发起扣款。</view>
+      <button size="mini" data-id="{{item.id}}" data-state="3" bindtap="handle">登记押金已收 {{item._deposit}}</button>
+      <button size="mini" type="warn" data-id="{{item.id}}" data-state="4" bindtap="handle">标记押金未收</button>
     </view>
   </view>
   <empty-state wx:if="{{!list.length}}" image="message" title="暂无待处理的租房申请" desc="有新的申请时会实时提醒你" />

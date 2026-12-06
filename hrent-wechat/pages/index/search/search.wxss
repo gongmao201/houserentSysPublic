@@ -196,6 +196,33 @@ page{
 }
 
 /* ===== 房源卡片 ===== */
+/* [UI-07] 已选条件 chips */
+.chips-row{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--app-space-2) var(--app-space-3) 0;
+}
+.chips-row .chip{
+  height: 56rpx;
+  line-height: 56rpx;
+  padding: 0 var(--app-space-2) 0 var(--app-space-3);
+  margin: 0 var(--app-space-2) var(--app-space-2) 0;
+  font-size: 24rpx;
+}
+.chip-x{
+  margin-left: 10rpx;
+  font-size: 28rpx;
+  color: var(--brand-primary);
+}
+.chips-clear{
+  font-size: 24rpx;
+  color: var(--text-muted);
+  padding: 0 var(--app-space-1);
+  margin-bottom: var(--app-space-2);
+}
 .houseList{
   width: 100%;
   box-sizing: border-box;

@@ -97,10 +97,17 @@
         <van-icon name="arrow" size="12px" class="chevron" />
       </view>
     </view>
+    <!-- [UI-05] 拆分：房东/管理员账号登录 与 退出登录 -->
     <view class="cell" bindtap="changeLogin">
-      <text class="cell-label">切换账号 / 退出登录</text>
+      <text class="cell-label">房东 / 管理员登录</text>
       <view class="cell-right">
         <van-icon name="arrow" size="12px" class="chevron" />
+      </view>
+    </view>
+    <view class="cell" wx:if="{{user.name}}" bindtap="logout">
+      <text class="cell-label cell-danger">退出登录</text>
+      <view class="cell-right">
+        <van-icon name="cross" size="12px" class="chevron" />
       </view>
     </view>
   </view>

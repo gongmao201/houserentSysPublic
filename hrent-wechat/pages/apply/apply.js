@@ -66,8 +66,28 @@ Page({
       _addr: addr || '地址待补充',
       _time: time,
       _status: statusMap[item.state] || '状态未知',
+      // [UI-05] 三态状态卡各加一句解释，降低“看不懂状态”的咨询
+      _statusTip: this.statusTip(item.state, isView),
       _gray: Number(item.state) !== 0
     })
+  },
+
+  statusTip(state, isView) {
+    const s = Number(state)
+    if (isView) {
+      if (s === 0) return '等待房东回应，可随时取消'
+      if (s === 1 || s === 6) return '房东已同意，按约定时间去看房即可'
+      if (s === 2) return '房东想换个时间，等他确认新时段'
+      if (s === 3 || s === 4) return '这次没约成，可重新预约其他时间'
+      if (s === 5) return '看房已结束'
+      return ''
+    }
+    if (s === 0) return '等待房东回应，可随时取消'
+    if (s === 1) return '房东已通过，请与房东确认押金支付'
+    if (s === 3 || s === 4) return '押金状态由房东登记，有疑问直接联系房东'
+    if (s === 2) return '这次没申请上，可以看看其他房源'
+    if (s === 5) return '租约已结束'
+    return ''
   },
 
   cancel(e) {

@@ -199,6 +199,11 @@ page {
   color: var(--text-primary);
 }
 
+/* [UI-05] 退出登录 */
+.cell-danger {
+  color: var(--brand-danger);
+}
+
 .cell-right {
   display: flex;
   align-items: center;

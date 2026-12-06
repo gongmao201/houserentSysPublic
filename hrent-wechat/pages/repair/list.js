@@ -20,11 +20,12 @@ const TYPE = {
   OTHER: '其他'
 }
 
+// [UI-05] 五组 tab：全部 / 待处理 / 进行中(已接单+维修中) / 待验收 / 已完成
 const TABS = [
   { label: '全部', value: '' },
   { label: '待处理', value: 'CREATED' },
-  { label: '处理中', value: 'ACCEPTED' },
-  { label: '已完工', value: 'COMPLETED' },
+  { label: '进行中', value: 'RUNNING', filter: ['ACCEPTED', 'ON_SITE'] },
+  { label: '待验收', value: 'COMPLETED' },
   { label: '已完成', value: 'ACCEPTED_BY_TENANT' }
 ]
 
@@ -34,6 +35,9 @@ Page({
   data: {
     tabs: TABS,
     active: '',
+    // [UI-05] 后端 mine 接口仅支持单状态；多状态 tab 拉全量后本地过滤
+    tabValue: '',
+    activeFilter: null,
     list: [],
     loading: true,
     error: false,
@@ -82,12 +86,14 @@ Page({
       pageSize: this.data.pageSize
     }).then((res) => {
       const body = (res && res.data) || {}
-      const list = (body.list || []).map((r) => this.decorate(r))
+      let list = (body.list || []).map((r) => this.decorate(r))
+      const filter = this.data.activeFilter
+      if (filter) list = list.filter(r => filter.indexOf(r.status) > -1)
       const merged = reset ? list : this.data.list.concat(list)
       this.setData({
         list: merged,
         pageNo: pageNo,
-        noMore: merged.length >= (body.count || 0),
+        noMore: !filter && merged.length >= (body.count || 0),
         loading: false,
         loadedOnce: true
       })
@@ -104,8 +110,14 @@ Page({
 
   onTab(e) {
     const v = e.currentTarget.dataset.v || ''
-    if (v === this.data.active) return
-    this.setData({ active: v, list: [], pageNo: 1, noMore: false }, () => this.load(true))
+    if (v === this.data.tabValue) return
+    const tab = TABS.filter(t => t.value === v)[0] || {}
+    this.setData({
+      tabValue: v,
+      active: tab.filter ? '' : v,
+      activeFilter: tab.filter || null,
+      list: [], pageNo: 1, noMore: false
+    }, () => this.load(true))
   },
 
   toSubmit() {

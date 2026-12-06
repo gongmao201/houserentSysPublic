@@ -26,10 +26,19 @@ Page({
       const list = (body.list || []).filter(item => Number(item.state) === 0).map(item => {
         const h = item.houseResource || {}
         const addr = [h.province, h.city, h.county, h.address].filter(Boolean).join('')
+        // [UI-09] 申请人显示姓名+脱敏电话（wechatGet 已回 name），不再用 openId 前缀
+        const u = item.applyUser || {}
+        const name = item.applyUserName || u.name || ''
+        const phone = String(item.applyUserPhone || u.phone || '')
+        const masked = phone.length >= 7 ? phone.slice(0, 3) + '****' + phone.slice(-4) : ''
+        const user = name
+          ? (masked ? name + ' · ' + masked : name)
+          : (item.applyUserId ? String(item.applyUserId).slice(0, 8) + '…' : '租客')
         return Object.assign({}, item, {
           _title: (Number(h.rentType) === 0 ? '整租' : '合租') + ' · ' + (h.houseType || '房源'),
           _addr: addr || '地址待补充',
           _time: item.viewTime || '待确认',
+          _user: user,
           _pic: h.picList && h.picList.length ? this.data.picLocal + h.picList[0].url : '/images/icon/icon_home.png'
         })
       })

@@ -4,7 +4,7 @@
     <view
       wx:for="{{tabs}}"
       wx:key="value"
-      class="tab {{active === item.value ? 'tab-active' : ''}}"
+      class="tab {{tabValue === item.value ? 'tab-active' : ''}}"
       data-v="{{item.value}}"
       bindtap="onTab"
     >{{item.label}}</view>
