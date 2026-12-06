@@ -17,7 +17,8 @@
 ## 技术栈与产物
 
 - Vite 5.4.21 + three 0.160.1（r160 ≥ r150）+ vite-plugin-singlefile（构建期插件，运行时零额外依赖）。
-- 产物为**单文件** `hrent-web/public/preview3d/index.html`（457KB，gzip 117KB），JS/CSS 全内联，可用 `file://` 独立打开（规避 ES module 的 file:// CORS 限制）。
+- 产物为**单文件** `hrent-web/static/preview3d/index.html`（约 485KB，gzip 126KB），JS/CSS 全内联，可用 `file://` 独立打开（规避 ES module 的 file:// CORS 限制）。
+- 构建出口已收敛为 `static/preview3d/`（Vite `outDir` 直写），由 webpack `CopyWebpackPlugin` 随 Web 构建拷进 `dist/static/`，Spring 从 `/web/static/` 提供；不再有 `public/preview3d` 第二份副本。
 - dev/preview 端口 18094（`npm run dev` / `npm run preview`）。无后端依赖，schema/Redis/18093 本轮未使用。
 
 ## 滑块验证结果
@@ -46,8 +47,9 @@
 
 ## 风险与遗留
 
-1. **public/ 不被 webpack 拷贝**：hrent-web（vue-cli2/webpack3）的 `CopyWebpackPlugin` 只拷 `static/ → dist 根`，不识别 `public/`。红线禁改 `hrent-web/build/**`，故产物按任务要求放在 `public/preview3d/`，**集成阶段需人工二选一**：把 `public/preview3d/` 复制进 `static/preview3d/`（随 Web 构建发布），或由 nginx 独立托管该目录。
-2. 单文件 457KB（gzip 117KB）：web-view 首载可接受；如需进一步瘦身需拆 chunk，代价是失去 file:// 独立打开能力，本轮不做。
+1. **产物路径已修复**：Vite `outDir` 直写 `hrent-web/static/preview3d/`，webpack 只拷 `static/ → dist 根`，因此构建即发布，不再需要“人工复制 public → static”。`public/preview3d/` 已删除，避免双副本漂移。
+2. 单文件约 485KB（gzip 126KB）：web-view 首载可接受；如需进一步瘦身需拆 chunk，代价是失去 file:// 独立打开能力，本轮不做。
+3. 已接入真实户型：容器页传 `?houseId=`，H5 请求 `GET /api/v2/house/{id}/layout`（已上架房源公开可读），按 walls/rooms/doors/windows 生成场景；无 houseId 时仍渲染演示房。`?demoNowebgl` 保留为降级验收开关。
 3. 基线偏差：基于 round1-done 而非 round2-done（已人工确认），集成时 rebase。
 4. `?demoNowebgl` 为验收开关，生产无副作用；如介意可在集成阶段移除（一行）。
 5. 相机固定、无 OrbitControls：任务标注"可选"，本轮取最简；如需拖拽转视角，加 `three/examples/jsm/controls/OrbitControls.js` 约 20 行。

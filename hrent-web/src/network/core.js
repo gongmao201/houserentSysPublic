@@ -82,6 +82,11 @@ function handleAuthCode(body) {
     Message.warning(body.message || '当前账号无权执行该操作');
     return true;
   }
+  // [P0-01] 601：初始口令未改，后端拦截写操作/管理端点
+  if (body && (body.code === '601' || body.code === 601)) {
+    Message.warning(body.message || '当前为初始口令，请先修改密码后再操作');
+    return true;
+  }
   return false;
 }
 

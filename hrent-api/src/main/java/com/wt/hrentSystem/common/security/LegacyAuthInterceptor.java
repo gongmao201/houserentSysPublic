@@ -131,11 +131,21 @@ public class LegacyAuthInterceptor implements HandlerInterceptor {
         String token = resolveToken(request);
         String userId = TokenUtils.getUserId(token);
         if (userId != null && !userId.isEmpty() && !tokenBlacklistService.isRevoked(token)) {
-            // [P1-07] 管理类端点再校验一次角色，避免「已登录即可管理」
-            if (isAdminOnly(path) && !isAdmin(userId)) {
-                log.warn("[auth] 拒绝非管理员访问管理端点：userId={} path={}", userId, path);
-                writeForbidden(response);
-                return false;
+            // [P1-07][P0-01] 写操作 / 管理端点才查库：既做角色校验，也做「初始口令强制改密」拦截。
+            // 只读接口不查库，保持原有性能；改密接口本身必须放行，否则会锁死。
+            if (isAdminOnly(path) || isWrite(path)) {
+                User dbUser = loadUser(userId);
+                if (dbUser != null && isDefaultPassword(dbUser)
+                        && !"/user/changePassword".equals(path)) {
+                    log.warn("[auth] 初始口令未修改，拒绝写操作/管理端点：userId={} path={}", userId, path);
+                    writeMustChangePassword(response);
+                    return false;
+                }
+                if (isAdminOnly(path) && !isAdmin(dbUser)) {
+                    log.warn("[auth] 拒绝非管理员访问管理端点：userId={} path={}", userId, path);
+                    writeForbidden(response);
+                    return false;
+                }
             }
             return true;
         }
@@ -181,15 +191,28 @@ public class LegacyAuthInterceptor implements HandlerInterceptor {
         return false;
     }
 
-    /** [P1-07] 从库中取当前用户角色，存量为 sys_user.role 单值口径（2=超管） */
-    private boolean isAdmin(String userId) {
+    /** [P1-07] 从库中取当前用户（写操作/管理端点才调用） */
+    private User loadUser(String userId) {
         try {
-            User user = userDao.get(userId);
-            return user != null && user.getRole() != null && user.getRole() == 2;
+            return userDao.get(userId);
         } catch (Exception e) {
-            log.error("[auth] 角色校验失败，按非管理员处理 userId={}", userId, e);
-            return false;
+            log.error("[auth] 用户查询失败，按非管理员/不拦截处理 userId={}", userId, e);
+            return null;
         }
+    }
+
+    /** [P1-07] 存量为 sys_user.role 单值口径（2=超管） */
+    private boolean isAdmin(User user) {
+        return user != null && user.getRole() != null && user.getRole() == 2;
+    }
+
+    /**
+     * [P0-01] 初始口令账号：must_change_password=1。
+     * 只约束管理员——演示用的租客/房东种子账号没有改密 UI，强行拦截会让小程序端不可用。
+     */
+    private boolean isDefaultPassword(User user) {
+        return user != null && user.getRole() != null && user.getRole() == 2
+                && Integer.valueOf(1).equals(user.getMustChangePassword());
     }
 
     private void writeForbidden(HttpServletResponse response) throws IOException {
@@ -216,6 +239,14 @@ public class LegacyAuthInterceptor implements HandlerInterceptor {
         response.setCharacterEncoding("UTF-8");
         response.setContentType("application/json;charset=UTF-8");
         response.getWriter().write("{\"code\":\"600\",\"data\":null,\"message\":\"未登录或登录已过期\"}");
+    }
+
+    /** [P0-01] 初始口令未修改：HTTP 200 + 601，前端按业务码引导到改密 */
+    private void writeMustChangePassword(HttpServletResponse response) throws IOException {
+        response.setStatus(HttpServletResponse.SC_OK);
+        response.setCharacterEncoding("UTF-8");
+        response.setContentType("application/json;charset=UTF-8");
+        response.getWriter().write("{\"code\":\"601\",\"data\":null,\"message\":\"当前为初始口令，请先修改密码后再操作\"}");
     }
 
     /** [SEC-08] 与登录限流同一口径：仅可信代理后才解析 XFF，直连伪造不生效 */

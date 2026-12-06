@@ -50,8 +50,9 @@ hrent-web/dist/
 /hrent-web/target/
 /hrent-web/dev.*.log
 /target/
-# 微信开发者工具 npm 构建产物（按 project.config.json 本地构建）
-hrent-wechat/miniprogram_npm/
+# 微信开发者工具 npm 构建产物：必须入库，保证 fresh clone 可直接编译
+# （13 个页面引用 @vant/weapp/*，不提交则开发者工具打开即报“未找到组件”）
+# 重新构建：hrent-wechat 目录执行 npm i，开发者工具「工具 → 构建 npm」
 
 # 本地 Agent 工作记忆（非项目源码，含会话细节，禁止提交）
 .workbuddy/

@@ -21,7 +21,12 @@ Page({
     const app = getApp()
     const env = (app && app.globalData && app.globalData.env) || 'develop'
     const table = host.preview3d || {}
-    const base = table[env] || table.develop || ''
+    // trial/release 未单独配置时，从后端 baseUrl 推导（Spring 托管 dist 的固定路径），
+    // 避免“配了后端域名但 3D 忘配”导致功能假死。
+    const base = table[env] || table.develop ||
+      (app && app.globalData && app.globalData.baseUrl
+        ? app.globalData.baseUrl + 'web/static/preview3d/index.html'
+        : '')
     if (!base) {
       this.setData({
         enabled: false,
@@ -31,8 +36,12 @@ Page({
     }
 
     const houseId = options && options.houseId ? String(options.houseId) : ''
+    const apiBase = (app && app.globalData && app.globalData.baseUrl) || ''
+    const params = []
+    if (houseId) params.push('houseId=' + encodeURIComponent(houseId))
+    if (apiBase) params.push('apiBase=' + encodeURIComponent(apiBase))
     const sep = base.indexOf('?') >= 0 ? '&' : '?'
-    const url = base + (houseId ? sep + 'houseId=' + encodeURIComponent(houseId) : '')
+    const url = base + (params.length ? sep + params.join('&') : '')
     this.setData({ enabled: true, url: url, reason: '' })
   }
 })

@@ -27,11 +27,13 @@ Vue.use(ElementUI, { size: 'small' })
 // Vue.prototype.$echarts = echarts
 
 /* eslint-disable no-new */
+// [FIX] 必须用 render 函数挂载，不能用 template 字符串：
+// template 走 Vue 运行时编译器（内部 new Function），会被后端 CSP（已去掉 unsafe-eval）拦掉，
+// 结果是 #app 被替换成空注释、整页白屏。render 函数由 vue-loader 预编译，不需要 eval。
 new Vue({
   el: '#app',
   router,
-  components: { App },
-  template: '<App/>',
+  render: h => h(App),
   store: store,
 })
 

@@ -38,9 +38,48 @@ Page({
       myRole: myRole
     })
     this.applyInputState(status)
-    this.load()
-    // 轮询增量消息（页面隐藏/卸载时在 onHide/onUnload 清理）
+    // [ROUND3-ENTRY] 从房源详情“咨询房东”进入时只有 houseId：先 get-or-create 会话
+    if (convId) {
+      this.load()
+      this.startPolling()
+    } else if (this.data.houseId) {
+      this.createConversation(this.data.houseId)
+    } else {
+      this.setData({ loading: false, error: true })
+    }
+  },
+
+  startPolling() {
+    if (this.timer) return
     this.timer = setInterval(() => this.poll(), POLL_MS)
+  },
+
+  /** 无 convId 时按 houseId 建会话（服务端有业务关系校验，失败给出明确提示） */
+  createConversation(houseId) {
+    this.setData({ loading: true, error: false })
+    api.post(path.path.v2ChatConversations, { houseId: houseId })
+      .then((res) => {
+        const code = res && String(res.code)
+        if (code === '200' && res.data && res.data.id) {
+          const c = res.data
+          this.setData({
+            convId: c.id,
+            houseId: c.houseId || houseId,
+            status: c.status == null ? 0 : c.status,
+            myRole: this.data.myId && this.data.myId === c.landlordId ? 1 : 0
+          })
+          this.applyInputState(this.data.status)
+          this.load()
+          this.startPolling()
+        } else {
+          this.setData({ loading: false, error: true })
+          wx.showToast({ title: (res && res.message) || '无法发起会话', icon: 'none' })
+        }
+      })
+      .catch(() => {
+        this.setData({ loading: false, error: true })
+        wx.showToast({ title: '网络异常，请稍后重试', icon: 'none' })
+      })
   },
 
   onHide() {
@@ -103,6 +142,7 @@ Page({
 
   // 增量轮询：以最后一条消息 id 为游标
   poll() {
+    if (!this.data.convId) return
     const list = this.data.messages
     const lastId = list.length ? list[list.length - 1].id : ''
     api.get(path.path.v2ChatPrefix + this.data.convId + '/messages', {
@@ -132,6 +172,10 @@ Page({
   send() {
     const content = (this.data.input || '').trim()
     if (!content || this.data.sending || this.data.inputDisabled) return
+    if (!this.data.convId) {
+      wx.showToast({ title: '会话尚未建立', icon: 'none' })
+      return
+    }
     this.setData({ sending: true })
     // clientMsgId 幂等：同一次编辑内容生成稳定键，失败重试不重复入库
     const clientMsgId = 'wx-' + Date.now() + '-' + Math.floor(Math.random() * 100000)
@@ -153,7 +197,11 @@ Page({
   },
 
   retry() {
-    this.load()
+    if (this.data.convId) {
+      this.load()
+    } else if (this.data.houseId) {
+      this.createConversation(this.data.houseId)
+    }
   },
 
   scrollToBottom() {

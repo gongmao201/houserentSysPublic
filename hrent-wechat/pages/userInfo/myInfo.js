@@ -236,6 +236,10 @@ Page({
       url: '/pages/userInfo/message/message',
     })
   },
+  // [ROUND3-ENTRY] 聊天会话列表入口（此前该页面无任何 UI 入口）
+  toChatList(){
+    this.nav('/pages/chat/list')
+  },
   changeLogin(){
     //切换登录方式，使用管理系统的账号登录
     wx.navigateTo({

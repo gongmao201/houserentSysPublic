@@ -237,6 +237,9 @@ public class HouseResourceController {
         private static final int MAX_DOORS = 50;
         private static final int MAX_WINDOWS = 50;
         private static final int MAX_ROOMS = 50;
+        /** [P2] 留言数量与单条文本上限：原来是唯一没设上限的数组，可塞满 64KB */
+        private static final int MAX_COMMENTS = 200;
+        private static final int MAX_COMMENT_TEXT = 200;
 
         @Resource
         private HouseResourceService houseResourceService;
@@ -404,7 +407,31 @@ public class HouseResourceController {
             if (error == null) {
                 error = checkArray(layout, "rooms", MAX_ROOMS);
             }
+            if (error == null) {
+                error = checkArray(layout, "comments", MAX_COMMENTS);
+            }
+            if (error == null) {
+                error = checkCommentText(layout);
+            }
             return error;
+        }
+
+        /** 单条留言文本上限，避免一条留言塞满整个 layout */
+        private String checkCommentText(JsonNode layout) {
+            JsonNode node = layout.get("comments");
+            if (node == null || !node.isArray()) {
+                return null;
+            }
+            for (JsonNode comment : node) {
+                if (comment == null || !comment.isObject()) {
+                    continue;
+                }
+                JsonNode text = comment.get("text");
+                if (text != null && text.isTextual() && text.asText().length() > MAX_COMMENT_TEXT) {
+                    return "单条留言不能超过 " + MAX_COMMENT_TEXT + " 字";
+                }
+            }
+            return null;
         }
 
         private String checkArray(JsonNode layout, String field, int max) {

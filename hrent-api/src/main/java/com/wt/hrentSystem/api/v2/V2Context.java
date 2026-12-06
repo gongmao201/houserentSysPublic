@@ -49,6 +49,12 @@ public class V2Context {
         if (user == null) {
             throw new ApiException(ApiCodes.UNAUTHORIZED, "登录用户不存在");
         }
+        // [P0-01] 管理员初始口令未改：v2 写/读接口统一拒绝，避免默认口令账号操作业务数据。
+        // 只约束 role=2（演示租客/房东账号无改密入口，不阻塞其正常使用）。
+        if (user.getRole() != null && user.getRole() == 2
+                && Integer.valueOf(1).equals(user.getMustChangePassword())) {
+            throw new ApiException(ApiCodes.MUST_CHANGE_PASSWORD, "当前为初始口令，请先在 Web 端修改密码");
+        }
         return user;
     }
 

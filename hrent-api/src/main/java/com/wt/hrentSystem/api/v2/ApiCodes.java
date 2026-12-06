@@ -16,6 +16,8 @@ public final class ApiCodes {
     public static final int SERVER_ERROR = 500;
     /** 沿用存量：未登录 / token 过期，不改成 401 */
     public static final int UNAUTHORIZED = 600;
+    /** 首次登录（初始口令）必须改密后才能执行管理/写操作 */
+    public static final int MUST_CHANGE_PASSWORD = 601;
 
     private ApiCodes() {
     }

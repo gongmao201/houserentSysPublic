@@ -67,10 +67,11 @@
 
 ### 3.4 3D 静态产物
 
-- 源：`hrent-web/public/preview3d/index.html`（461,149 B）。
-- 发布副本：`hrent-web/static/preview3d/index.html`（461,149 B），随 webpack `CopyWebpackPlugin` 输出到 `dist/static/preview3d/index.html`。
+- 唯一源与发布副本统一为：`hrent-web/static/preview3d/index.html`（Vite `outDir` 直写，当前约 485.6 KB / gzip 126 KB）。
+- `hrent-web/public/preview3d/` 已删除（webpack 只拷 `static/`，保留 public 副本会双份漂移）。
+- 随 webpack `CopyWebpackPlugin` 输出到 `dist/static/preview3d/index.html`。
 - 本地 H5 地址：`http://127.0.0.1:8888/hrent/web/static/preview3d/index.html`（`host.js` develop）。
-- `dist/preview3d/index.html` 不存在，实际路径是 `dist/static/preview3d/index.html`，与 nginx location 匹配。
+- 已接入真实户型：容器页传 `?houseId=`，H5 请求 `GET /api/v2/house/{id}/layout` 生成 walls/rooms/doors/windows；未保存户型时显示“演示房”角标，不冒充真实数据。
 
 ## 4. 合并后验证
 

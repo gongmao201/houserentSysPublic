@@ -69,4 +69,49 @@ public class ChatModerationCheckerTest {
         assertFalse(checker.scan(null).isFlagged());
         assertFalse(checker.scan("").isFlagged());
     }
+
+    // ---------- [P1] 归一化：插空格/符号/全角/拼音不应绕过 ----------
+
+    @Test
+    public void spaceSeparatedWordFlagged() {
+        assertTrue(checker.scan("你个傻 逼").isFlagged());
+    }
+
+    @Test
+    public void symbolSeparatedWordFlagged() {
+        assertTrue(checker.scan("傻*逼").isFlagged());
+    }
+
+    @Test
+    public void separatedScamPhraseFlagged() {
+        ChatModerationChecker.FlagResult r = checker.scan("刷 单 返 利，日结");
+        assertTrue(r.isFlagged());
+        assertTrue(r.getReason().contains("刷单返利"));
+    }
+
+    @Test
+    public void pinyinVariantFlagged() {
+        assertTrue(checker.scan("sabi 一个").isFlagged());
+    }
+
+    @Test
+    public void fullWidthPhoneFlagged() {
+        ChatModerationChecker.FlagResult r = checker.scan("电话１３８１２３４５６７８");
+        assertTrue(r.isFlagged());
+        assertTrue(r.getReason().contains("疑似手机号"));
+    }
+
+    @Test
+    public void separatedPhoneFlagged() {
+        ChatModerationChecker.FlagResult r = checker.scan("1-3-8-1234-5678");
+        assertTrue(r.isFlagged());
+        assertTrue(r.getReason().contains("疑似手机号"));
+    }
+
+    @Test
+    public void addWechatWithDigitsFlagged() {
+        ChatModerationChecker.FlagResult r = checker.scan("加V 12345 聊");
+        assertTrue(r.isFlagged());
+        assertTrue(r.getReason().contains("疑似微信"));
+    }
 }

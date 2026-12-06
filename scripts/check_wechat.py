@@ -30,7 +30,9 @@ def load_json(path):
 def main():
     app = load_json(os.path.join(WX, "app.json"))
     pages = app.get("pages", [])
-    check("app.json 页面数", len(pages) == 20, str(len(pages)))
+    # 阶段三新增 chat/list、chat/room、layout/editor、preview3d/webview 后为 23 页；
+    # 这里只做下限守卫（防止误删注册），不再锁死具体数字。
+    check("app.json 页面数", len(pages) >= 20, str(len(pages)))
 
     missing = []
     for page in pages:

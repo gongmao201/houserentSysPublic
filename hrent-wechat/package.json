@@ -1,7 +1,7 @@
 {
   "name": "hrent-wechat",
   "version": "1.0.0",
-  "description": "",
+  "description": "HouseRent 微信小程序。UI 依赖：@vant/weapp（走「构建 npm」，产物 miniprogram_npm 已入库）；iView Weapp 0.5.x 以源码形式内置在 dist/，不参与 npm 构建。",
   "main": ".eslintrc.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
@@ -12,5 +12,6 @@
   "dependencies": {
     "@vant/weapp": "^1.10.2",
     "miniprogram-sm-crypto": "^0.3.7"
-  }
+  },
+  "vendoredUi": "iView Weapp 0.5.x bundled in dist/ (vendored, not built by npm)"
 }

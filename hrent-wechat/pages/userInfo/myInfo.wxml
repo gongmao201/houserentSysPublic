@@ -84,6 +84,13 @@
         <van-icon name="arrow" size="12px" class="chevron" />
       </view>
     </view>
+    <view class="cell" bindtap="toChatList">
+      <text class="cell-label">我的聊天</text>
+      <view class="cell-right">
+        <van-icon name="chat-o" size="14px" />
+        <van-icon name="arrow" size="12px" class="chevron" />
+      </view>
+    </view>
     <view class="cell" bindtap="toMessage">
       <text class="cell-label">消息中心</text>
       <view class="cell-right">

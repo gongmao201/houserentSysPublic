@@ -104,10 +104,24 @@
     </view>
   </view>
 
+  <!-- [ROUND3-ENTRY] 户型入口：3D 预览对所有访客开放；编辑仅房东可见（后端二次校验） -->
+  <view class="card">
+    <view class="card-title">房源户型</view>
+    <view class="layout-actions">
+      <view wx:if="{{preview3dEnabled}}" class="btn btn-ghost layout-btn" bindtap="onPreview3d">3D 户型预览</view>
+      <view wx:if="{{isOwner}}" class="btn btn-ghost layout-btn" bindtap="onEditLayout">编辑户型</view>
+      <text wx:if="{{!preview3dEnabled && !isOwner}}" class="layout-tip">房东暂未上传户型图</text>
+    </view>
+  </view>
+
   <view class="action-bar">
     <view class="action-fav" bindtap="collectionChange">
       <van-icon name="{{collection ? 'star' : 'star-o'}}" size="20px" color="{{collection ? 'var(--brand-accent)' : 'var(--text-muted)'}}" />
       <text class="action-fav-text">{{collection ? '已收藏' : '收藏'}}</text>
+    </view>
+    <view class="action-fav" bindtap="onConsult">
+      <van-icon name="chat-o" size="20px" color="var(--text-muted)" />
+      <text class="action-fav-text">咨询</text>
     </view>
     <view class="btn btn-ghost" bindtap="toApplyLook">预约看房</view>
     <button class="btn btn-primary" open-type="getPhoneNumber" bindgetphonenumber="toApplyRent">我要租房</button>

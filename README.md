@@ -241,6 +241,11 @@ start.cmd                     # Windows
 2. **凭据只写 `.env`**，且 `.env` 已被 `.gitignore` 忽略。`.env.example` 里全是 `change-me` 占位符。
 3. **JDK 8 与 9+ 的启动参数不同**：`--add-opens` 只有 JDK 9+ 认识，JDK 8 传了会直接报错退出。脚本按 `java -version` 自动分支。
 4. **Redis 是可选增强**：Windows `start.cmd` 会自动尝试拉起本机 Redis；找不到、端口被占或 `--skip-redis` 时后端降级纯 DB，房源并发仍由 `hrent_house_resource.version` 乐观锁兜底。
+5. **上线前必做（P0）**：
+   - `TOKEN_SECRET` 必须注入随机长串（默认 `token.require-secret=true`，不配直接启动失败）；
+   - 首次登录后立即修改 admin 口令（默认口令账号带 `must_change_password=1`，未改密前管理/写操作返回 `code=601`）；
+   - 置 `HRENT_REJECT_DEFAULT_ADMIN=true`，让启动自检在检测到默认口令时拒绝启动；
+   - 小程序 `hrent-wechat/miniprogram_npm/` 已入库，fresh clone 可直接编译；改依赖后需重新「构建 npm」并提交。
 
 ### 8.3 服务器部署（三步）
 

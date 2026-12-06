@@ -25,7 +25,10 @@ public class SecurityHeadersFilter implements Filter {
     private static final String CSP =
             "default-src 'self'; img-src 'self' data: https: blob:; "
                     + "style-src 'self' 'unsafe-inline'; "
-                    + "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://map.qq.com https://*.map.qq.com; "
+                    // [P2] 生产构建产物不含 eval：入口用 render 函数挂载（hrent-web/src/main.js），
+                    // 全部页面由 vue-loader 预编译，ECharts 亦不需 eval，故不收 'unsafe-eval'。
+                    // 注意：任何地方再用 template:'<App/>' 这类字符串模板都会因 CSP 白屏。
+                    + "script-src 'self' 'unsafe-inline' https://map.qq.com https://*.map.qq.com; "
                     + "connect-src 'self' https://apis.map.qq.com https://map.qq.com https://*.map.qq.com https://*.map.gtimg.com https://*.qpic.cn; "
                     + "worker-src 'self' blob:; "
                     + "object-src 'none'; frame-ancestors 'self'; base-uri 'self'";

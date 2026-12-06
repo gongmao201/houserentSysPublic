@@ -20,11 +20,29 @@ public class YmlUtil {
 
     private static final Properties PROPS = new Properties();
     private static boolean loaded = false;
+    /** 已加载的文件名：同一文件重复调用直接复用，避免每个分页请求都做一次磁盘 IO + YAML 解析 */
+    private static String loadedFile = null;
 
     /**
-     * 加载 classpath 下的 yml 配置（重复调用会重新加载，与原项目行为一致）
+     * 加载 classpath 下的 yml 配置。
+     * 幂等：同一文件已加载则直接返回（原实现每次 clear+重解析，Page 构造器每请求调用一次）。
+     * 需要强制刷新时调用 {@link #reloadYml(String)}。
      */
-    public static void loadYml(String fileName) {
+    public static synchronized void loadYml(String fileName) {
+        if (loaded && fileName != null && fileName.equals(loadedFile)) {
+            return;
+        }
+        doLoad(fileName);
+    }
+
+    /** 强制重新加载（运维热更新配置时显式调用） */
+    public static synchronized void reloadYml(String fileName) {
+        loaded = false;
+        loadedFile = null;
+        doLoad(fileName);
+    }
+
+    private static void doLoad(String fileName) {
         try (InputStream in = YmlUtil.class.getClassLoader().getResourceAsStream(fileName)) {
             if (in == null) {
                 return;
@@ -38,6 +56,7 @@ public class YmlUtil {
                 flatten(map, "");
             }
             loaded = true;
+            loadedFile = fileName;
         } catch (Exception e) {
             // 保留已加载的旧配置，避免因单次读取失败影响运行
             System.err.println("[YmlUtil] 加载 " + fileName + " 失败: " + e.getMessage());

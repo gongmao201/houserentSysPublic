@@ -1,5 +1,17 @@
 /* custom-tab-bar/index.wxss · 自定义 tabBar
-   [UI-D7] 去硬编码色值：page{} 规则与页面共享样式层，可直接引用 tokens.wxss 的 CSS 变量 */
+   [FIX] 背景透明的根因：custom-tab-bar 是独立自定义组件（样式隔离），
+   拿不到 app.wxss 里 `page { --bg-card: … }` 定义的 CSS 变量，
+   于是 `background: var(--bg-card)` 解析失败 → 背景变成 transparent，
+   列表卡片会从 tabBar 后面透出来（看起来「底部透明」）。
+   修法：在组件根 :host 上补一份同值变量（改 tokens.wxss 时同步这里），
+   并给 var() 全部加字面量兜底，避免变量再次失效时又变透明。 */
+:host {
+  --bg-card: #FFFFFF;
+  --border-base: #E5E7EB;
+  --text-muted: #9CA3AF;
+  --brand-primary: #0B6EF8;
+}
+
 .tabbar {
   position: fixed;
   left: 0;
@@ -10,8 +22,8 @@
   align-items: center;
   height: 100rpx;
   padding-bottom: env(safe-area-inset-bottom);
-  background: var(--bg-card);
-  border-top: 1rpx solid var(--border-base);
+  background: var(--bg-card, #FFFFFF);
+  border-top: 1rpx solid var(--border-base, #E5E7EB);
 }
 
 .tab {
@@ -32,9 +44,9 @@
   margin-top: 4rpx;
   font-size: 20rpx;
   line-height: 28rpx;
-  color: var(--text-muted);
+  color: var(--text-muted, #9CA3AF);
 }
 
 .tab-text.on {
-  color: var(--brand-primary);
+  color: var(--brand-primary, #0B6EF8);
 }

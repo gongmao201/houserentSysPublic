@@ -2,6 +2,7 @@
 import api from '../../../config/api'
 import path from '../../../config/path'
 import baseMessage from '../../../config/message'
+const host = require('../../../config/host')
 const app = getApp()
 const {
   $Message
@@ -39,6 +40,9 @@ Page({
     },
     baseHeadPic: app.globalData.picLocal + "/default/head/head.png",
     picLocal: app.globalData.picLocal,
+    // [ROUND3-ENTRY] 户型 / 3D 入口状态
+    isOwner: false,
+    preview3dEnabled: !!(host.features && host.features.preview3dEnabled),
     showModal: false,
     viewTime: '',
     viewDate: '',
@@ -68,8 +72,12 @@ Page({
       id: this.data.id
     }
     api.post(path.path.getHouseById, params).then(res => {
+      // [ROUND3-ENTRY] 判断当前登录用户是否房源房东（决定是否显示“编辑户型”）
+      var login = wx.getStorageSync('loginData') || {}
+      var ownerId = res.data && res.data.createBy ? res.data.createBy.id : ''
       this.setData({
-        houseReource: res.data
+        houseReource: res.data,
+        isOwner: !!(login && login.id && ownerId && login.id === ownerId)
       })
       //console.log(this.data.houseReource)
       //根据房源信息查找房东信息
@@ -293,6 +301,72 @@ Page({
       console.log(err)
     })
   },
+  // [ROUND3-ENTRY] 咨询房东：POST /chat/conversations get-or-create，再进聊天室
+  onConsult() {
+    const login = wx.getStorageSync('loginData') || {}
+    if (!login.id) {
+      wx.showToast({ title: '请先登录', icon: 'none' })
+      return
+    }
+    if (this.data.isOwner) {
+      wx.showToast({ title: '这是您自己的房源', icon: 'none' })
+      return
+    }
+    const houseId = this.data.houseReource && this.data.houseReource.id
+    if (!houseId) {
+      wx.showToast({ title: '房源信息未加载', icon: 'none' })
+      return
+    }
+    wx.showLoading({ title: '正在进入…', mask: true })
+    api.post(path.path.v2ChatConversations, { houseId: houseId }).then(res => {
+      wx.hideLoading()
+      const code = res && String(res.code)
+      if (code === '200' && res.data && res.data.id) {
+        const c = res.data
+        wx.navigateTo({
+          url: '/pages/chat/room?convId=' + encodeURIComponent(c.id) +
+            '&houseId=' + encodeURIComponent(houseId) +
+            '&landlordId=' + encodeURIComponent(c.landlordId || '') +
+            '&status=' + (c.status == null ? 0 : c.status)
+        })
+      } else {
+        // 后端要求「先有看房/租房关系」才允许建会话（防骚扰）；给出可执行下一步
+        if (code === '403') {
+          wx.showModal({
+            title: '还不能发起咨询',
+            content: (res && res.message) || '请先预约看房或提交租房申请，再联系房东。',
+            confirmText: '去预约',
+            cancelText: '知道了',
+            success: r => { if (r.confirm) this.toApplyLook() }
+          })
+        } else {
+          wx.showToast({ title: (res && res.message) || '暂时无法发起会话', icon: 'none' })
+        }
+      }
+    }).catch(() => {
+      wx.hideLoading()
+      wx.showToast({ title: '网络异常，请稍后重试', icon: 'none' })
+    })
+  },
+
+  // [ROUND3-ENTRY] 3D 户型预览（web-view 容器页会带 houseId）
+  onPreview3d() {
+    const houseId = this.data.houseReource && this.data.houseReource.id
+    if (!houseId) return
+    wx.navigateTo({
+      url: '/pages/preview3d/webview?houseId=' + encodeURIComponent(houseId)
+    })
+  },
+
+  // [ROUND3-ENTRY] 房东编辑户型
+  onEditLayout() {
+    const houseId = this.data.houseReource && this.data.houseReource.id
+    if (!houseId) return
+    wx.navigateTo({
+      url: '/pages/layout/editor/editor?houseId=' + encodeURIComponent(houseId)
+    })
+  },
+
   modal_click_Hidden() {
     //弹出自定义弹出框，选择时间
     this.setData({

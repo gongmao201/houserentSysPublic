@@ -61,7 +61,7 @@ public class ChatAdminServiceTest {
 
     @Test
     public void warnSetsStatusAndInsertsNotice() {
-        when(conversationDao.get("c1")).thenReturn(conv);
+        when(conversationDao.getForUpdate("c1")).thenReturn(conv);
         when(conversationDao.updateStatus(eq("c1"), eq(Conversation.STATUS_WARNED), anyString(), eq(3))).thenReturn(1);
         when(chatMessageDao.findLatest("c1")).thenReturn(null);
         java.util.Map<String, Object> r = adminService.moderate("c1", "WARN", null, "请文明沟通");
@@ -74,7 +74,7 @@ public class ChatAdminServiceTest {
 
     @Test
     public void muteTenantRequiresTargetRole() {
-        when(conversationDao.get("c1")).thenReturn(conv);
+        when(conversationDao.getForUpdate("c1")).thenReturn(conv);
         try {
             adminService.moderate("c1", "MUTE", null, null);
             fail("expect 400");
@@ -85,7 +85,7 @@ public class ChatAdminServiceTest {
 
     @Test
     public void muteTenantSetsStatus2() {
-        when(conversationDao.get("c1")).thenReturn(conv);
+        when(conversationDao.getForUpdate("c1")).thenReturn(conv);
         when(conversationDao.updateStatus(eq("c1"), eq(Conversation.STATUS_TENANT_MUTED), anyString(), eq(3))).thenReturn(1);
         when(chatMessageDao.findLatest("c1")).thenReturn(null);
         java.util.Map<String, Object> r = adminService.moderate("c1", "MUTE", "TENANT", "违规");
@@ -94,7 +94,7 @@ public class ChatAdminServiceTest {
 
     @Test
     public void closeConversation() {
-        when(conversationDao.get("c1")).thenReturn(conv);
+        when(conversationDao.getForUpdate("c1")).thenReturn(conv);
         when(conversationDao.updateStatus(eq("c1"), eq(Conversation.STATUS_CLOSED), anyString(), eq(3))).thenReturn(1);
         when(chatMessageDao.findLatest("c1")).thenReturn(null);
         java.util.Map<String, Object> r = adminService.moderate("c1", "CLOSE", null, "纠纷已处理");
@@ -103,7 +103,7 @@ public class ChatAdminServiceTest {
 
     @Test
     public void versionConflictReturns409() {
-        when(conversationDao.get("c1")).thenReturn(conv);
+        when(conversationDao.getForUpdate("c1")).thenReturn(conv);
         when(conversationDao.updateStatus(eq("c1"), anyInt(), anyString(), eq(3))).thenReturn(0);
         try {
             adminService.moderate("c1", "WARN", null, "x");
@@ -115,9 +115,56 @@ public class ChatAdminServiceTest {
 
     @Test
     public void unmuteOnlyWhenMuted() {
-        when(conversationDao.get("c1")).thenReturn(conv);
+        when(conversationDao.getForUpdate("c1")).thenReturn(conv);
         try {
             adminService.moderate("c1", "UNMUTE", null, null);
+            fail("expect 400");
+        } catch (ApiException e) {
+            assertEquals(400, e.getCode());
+        }
+    }
+
+    @Test
+    public void warnOnClosedConversationRejected() {
+        conv.setStatus(Conversation.STATUS_CLOSED);
+        when(conversationDao.getForUpdate("c1")).thenReturn(conv);
+        try {
+            adminService.moderate("c1", "WARN", null, "x");
+            fail("expect 409");
+        } catch (ApiException e) {
+            assertEquals(409, e.getCode());
+        }
+        verify(conversationDao, org.mockito.Mockito.never())
+                .updateStatus(anyString(), anyInt(), anyString(), anyInt());
+    }
+
+    @Test
+    public void muteOnClosedConversationRejected() {
+        conv.setStatus(Conversation.STATUS_CLOSED);
+        when(conversationDao.getForUpdate("c1")).thenReturn(conv);
+        try {
+            adminService.moderate("c1", "MUTE", "TENANT", "x");
+            fail("expect 409");
+        } catch (ApiException e) {
+            assertEquals(409, e.getCode());
+        }
+    }
+
+    @Test
+    public void reopenClosedConversation() {
+        conv.setStatus(Conversation.STATUS_CLOSED);
+        when(conversationDao.getForUpdate("c1")).thenReturn(conv);
+        when(conversationDao.updateStatus(eq("c1"), eq(Conversation.STATUS_NORMAL), anyString(), eq(3))).thenReturn(1);
+        when(chatMessageDao.findLatest("c1")).thenReturn(null);
+        java.util.Map<String, Object> r = adminService.moderate("c1", "REOPEN", null, "误关");
+        assertEquals(Conversation.STATUS_NORMAL, r.get("status"));
+    }
+
+    @Test
+    public void reopenNormalConversationRejected() {
+        when(conversationDao.getForUpdate("c1")).thenReturn(conv);
+        try {
+            adminService.moderate("c1", "REOPEN", null, null);
             fail("expect 400");
         } catch (ApiException e) {
             assertEquals(400, e.getCode());

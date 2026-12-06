@@ -23,11 +23,36 @@ public class LoginThrottle {
     private static final long IP_WINDOW_MS = 60_000L;
     private static final int ACCOUNT_LIMIT = 10;
     private static final long ACCOUNT_LOCK_MS = 15 * 60_000L;
+    /** [P2] 进程内计数上限：超过后做一次过期清理，仍超限则整体重置（限流可容忍丢计数） */
+    private static final int MAX_ENTRIES = 20_000;
 
     private final Map<String, AtomicInteger> ipHits = new ConcurrentHashMap<>();
     private final Map<String, Long> ipWindowStart = new ConcurrentHashMap<>();
     private final Map<String, AtomicInteger> accountFails = new ConcurrentHashMap<>();
     private final Map<String, Long> accountLockUntil = new ConcurrentHashMap<>();
+
+    private volatile long lastSweepAt = 0L;
+
+    /**
+     * 定期清理过期桶，避免伪造 IP/账号把 ConcurrentHashMap 撑大（原实现只增不减）。
+     * 每分钟最多扫一次，正常请求路径开销可忽略。
+     */
+    private void sweep(long now) {
+        if (now - lastSweepAt < IP_WINDOW_MS) {
+            return;
+        }
+        lastSweepAt = now;
+        ipWindowStart.entrySet().removeIf(e -> now - e.getValue() >= IP_WINDOW_MS);
+        ipHits.keySet().removeIf(k -> !ipWindowStart.containsKey(k));
+        accountLockUntil.entrySet().removeIf(e -> e.getValue() <= now);
+        int total = ipHits.size() + ipWindowStart.size() + accountFails.size() + accountLockUntil.size();
+        if (total > MAX_ENTRIES) {
+            ipHits.clear();
+            ipWindowStart.clear();
+            accountFails.clear();
+            accountLockUntil.clear();
+        }
+    }
 
     /**
      * 登录前置检查。
@@ -36,6 +61,7 @@ public class LoginThrottle {
      */
     public String check(String ip, String loginName) {
         long now = System.currentTimeMillis();
+        sweep(now);
         String account = normalize(loginName);
 
         Long lockUntil = accountLockUntil.get(account);
@@ -59,6 +85,7 @@ public class LoginThrottle {
     /** 记录一次失败 */
     public void onFailure(String ip, String loginName) {
         long now = System.currentTimeMillis();
+        sweep(now);
         if (ip != null) {
             Long start = ipWindowStart.get(ip);
             if (start == null || now - start >= IP_WINDOW_MS) {

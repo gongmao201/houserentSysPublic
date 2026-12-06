@@ -163,6 +163,24 @@ page{
   color: var(--text-secondary);
 }
 
+/* [ROUND3-ENTRY] 户型入口 */
+.layout-actions{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.layout-btn{
+  flex: 0 0 auto;
+  min-width: 240rpx;
+  padding: 0 var(--app-space-4);
+  margin-right: var(--app-space-2);
+  margin-bottom: var(--app-space-2);
+}
+.layout-tip{
+  font-size: var(--app-font-caption);
+  color: var(--text-muted);
+}
+
 /* 底部操作栏 */
 .action-bar{
   position: fixed;

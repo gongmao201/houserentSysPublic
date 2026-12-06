@@ -130,14 +130,17 @@ hrent:
   trusted-proxies: ${HRENT_TRUSTED_PROXIES:}
   cors:
     allowed-origins: ${HRENT_CORS_ORIGINS:http://localhost:8080,http://127.0.0.1:8080}
-  # [CHAT] 聊天 MVP 总开关（收口约定 FEATURE_CHAT_ENABLED，默认 false）：
-  # false 时聊天接口整体 403，数据保留；入口注册也在集成阶段统一加。
+  # [CHAT] 聊天 MVP 总开关（收口约定 FEATURE_CHAT_ENABLED）。
+  # 第三轮验收后默认改为 true（演示默认可用，入口已接线）；生产如不需要可显式置 false。
   feature:
-    chat-enabled: ${FEATURE_CHAT_ENABLED:false}
-    # [ROUND3-B] 户型编辑/读取总开关，默认 false；关闭时 /api/v2/house/**/layout 返回 403
-    layout-mvp-enabled: ${FEATURE_LAYOUT_MVP_ENABLED:false}
+    chat-enabled: ${FEATURE_CHAT_ENABLED:true}
+    # [ROUND3-B] 户型编辑/读取总开关，默认 true；关闭时 /api/v2/house/**/layout 返回 403
+    layout-mvp-enabled: ${FEATURE_LAYOUT_MVP_ENABLED:true}
     # [ROUND3-C] 3D 预览为静态 H5；后端只登记开关，小程序入口以 config/host.js 为准
-    preview3d-enabled: ${FEATURE_PREVIEW3D_ENABLED:false}
+    preview3d-enabled: ${FEATURE_PREVIEW3D_ENABLED:true}
+  # [P0-01] 管理员默认口令自检：true=检测到 123456/占位口令直接拒绝启动（生产建议开启）
+  security:
+    reject-default-admin: ${HRENT_REJECT_DEFAULT_ADMIN:false}
 
 #存量接口鉴权（docs/46 P0-1）
 #  shadow=true 只记日志不阻断，用于上线前灰度；enforce-reads=false 时仅写接口强制 600

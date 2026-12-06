@@ -86,21 +86,29 @@ public class ChatAdminService {
     }
 
     /**
-     * 会话干预：WARN 警告 / MUTE 禁言（targetRole=TENANT|LANDLORD）/ UNMUTE 解禁 / CLOSE 关闭。
+     * 会话干预：WARN 警告 / MUTE 禁言（targetRole=TENANT|LANDLORD）/ UNMUTE 解禁 /
+     * CLOSE 关闭 / REOPEN 重新开启。
+     * 状态机守卫：CLOSED 是终态，WARN/MUTE/UNMUTE 一律拒绝，只能显式 REOPEN；
+     * 避免「一次警告把已关闭会话静默复活」。
+     * 行锁：与 send() 一样用 getForUpdate，保证状态迁移与哈希链追加串行，
+     * 消除 REPEATABLE READ 快照下同一 prev_hash 分叉（假阳性 TAMPERED）。
      * 每次干预在会话内插一条管理员系统消息（进哈希链），双方可见。
      */
     @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> moderate(String convId, String action, String targetRole, String reason) {
         chatService.ensureEnabled();
         if (action == null || action.trim().isEmpty()) {
-            throw ApiException.bad("action 必填（WARN/MUTE/UNMUTE/CLOSE）");
+            throw ApiException.bad("action 必填（WARN/MUTE/UNMUTE/CLOSE/REOPEN）");
         }
         String act = action.trim().toUpperCase();
-        Conversation conv = conversationDao.get(convId);
+        Conversation conv = conversationDao.getForUpdate(convId);
         if (conv == null) {
             throw ApiException.notFound("会话不存在");
         }
         int curStatus = conv.getStatus() == null ? Conversation.STATUS_NORMAL : conv.getStatus();
+        if (curStatus == Conversation.STATUS_CLOSED && !"REOPEN".equals(act)) {
+            throw ApiException.conflict("会话已关闭，管理动作已冻结；如确需恢复请使用 REOPEN");
+        }
 
         int nextStatus;
         String notice;
@@ -134,8 +142,15 @@ public class ChatAdminService {
                 nextStatus = Conversation.STATUS_CLOSED;
                 notice = "平台已关闭该会话：" + (reason == null || reason.trim().isEmpty() ? "如需继续沟通请联系平台客服。" : reason.trim());
                 break;
+            case "REOPEN":
+                if (curStatus != Conversation.STATUS_CLOSED) {
+                    throw ApiException.bad("仅已关闭的会话可重新开启");
+                }
+                nextStatus = Conversation.STATUS_NORMAL;
+                notice = "平台已重新开启该会话：" + (reason == null || reason.trim().isEmpty() ? "请遵守社区规范文明沟通。" : reason.trim());
+                break;
             default:
-                throw ApiException.bad("不支持的 action：" + act + "（仅 WARN/MUTE/UNMUTE/CLOSE）");
+                throw ApiException.bad("不支持的 action：" + act + "（仅 WARN/MUTE/UNMUTE/CLOSE/REOPEN）");
         }
 
         int rows = conversationDao.updateStatus(convId, nextStatus, "admin", conv.getVersion());

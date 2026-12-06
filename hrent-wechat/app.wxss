@@ -1,6 +1,7 @@
 /**app.wxss**/
 @import "styles/tokens.wxss";
-@import "weui.wxss";
+/* [P2] 移除 weui.wxss 全量 120.7KB 引入：全仓无任何 weui-* 类名使用，
+   实际 UI 库是 @vant/weapp + 内置 iView Weapp。 */
 .container {
   height: 100%;
   display: flex;

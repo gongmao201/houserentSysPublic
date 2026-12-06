@@ -505,8 +505,32 @@ function Test-Health {
 # ---------------------------------------------------------------------------
 # 构建
 # ---------------------------------------------------------------------------
+# 判断 target 下的 jar 是否是可执行的 Spring Boot fat jar。
+# 背景：repackage 失败（例如 jar 被运行中的 JVM 占用）会留下只含 classes 的
+# 薄 jar，但文件名、时间戳都正常；只看「文件存在 + 比源码新」会误判为可启动，
+# 双击 start 后进程秒退或运行中的实例懒加载类失败（NoClassDefFoundError）。
+function Test-JarIsFat {
+    if (-not (Test-Path -LiteralPath $JarPath)) { return $false }
+    try {
+        Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction Stop
+        $zip = [System.IO.Compression.ZipFile]::OpenRead($JarPath)
+        try {
+            $entry = $zip.Entries | Where-Object {
+                $_.FullName -eq 'BOOT-INF/classes/' -or $_.FullName -like 'BOOT-INF/lib/*'
+            } | Select-Object -First 1
+            return [bool]$entry
+        } finally {
+            $zip.Dispose()
+        }
+    } catch {
+        return $false
+    }
+}
+
 function Test-JarFresh {
     if (-not (Test-Path -LiteralPath $JarPath)) { return $false }
+    # 薄 jar 一律视为不可用，强制重新打包（见 Test-JarIsFat 注释）
+    if (-not (Test-JarIsFat)) { return $false }
     $jarTime = (Get-Item -LiteralPath $JarPath).LastWriteTime
     $srcNewer = Get-ChildItem -LiteralPath (Join-Path $ApiDir "src") -Recurse -File -ErrorAction SilentlyContinue |
         Where-Object { $_.LastWriteTime -gt $jarTime } | Select-Object -First 1
@@ -538,6 +562,10 @@ function Invoke-Build {
         Pop-Location
     }
     if (-not (Test-Path -LiteralPath $JarPath)) { Die ("构建结束但未找到产物：" + $JarPath) }
+    if (-not (Test-JarIsFat)) {
+        Die ("构建产物不是可执行 fat jar（缺少 BOOT-INF）：" + $JarRel +
+             "。常见原因是 repackage 阶段 jar 被正在运行的进程占用，请先 start.cmd stop 后重试。")
+    }
     $sizeMb = [math]::Round((Get-Item -LiteralPath $JarPath).Length / 1MB, 1)
     Write-Ok ("构建完成：" + $JarRel + "（" + $sizeMb + " MB）")
 }
@@ -1088,6 +1116,10 @@ function Invoke-Prepare {
     Assert-EnvReady
     if ($NoBuild) {
         if (-not (Test-Path -LiteralPath $JarPath)) { Die "指定了 --no-build，但 jar 不存在。请先执行 start.cmd build" }
+        if (-not (Test-JarIsFat)) {
+            Die ("指定了 --no-build，但 " + $JarRel + " 不是可执行 fat jar（缺少 BOOT-INF）。" +
+                 "请去掉 --no-build 重新构建，或先执行 start.cmd build。")
+        }
     } elseif ($ForceBuild) {
         Invoke-Build -StopRunning:$StopRunningForBuild
     } elseif (-not (Test-JarFresh)) {
@@ -1150,18 +1182,25 @@ function Start-App {
                 if ($actualPort -ne $Port) {
                     Die ("服务已在 " + $actualPort + " 端口运行（PID " + $oldId + "）。改用 " + $Port + " 请先执行 start.cmd stop")
                 }
-                # 重复启动按幂等成功处理（退出码 0）：双击启动时这是最常见场景，
-                # 之前按失败退出会让窗口一闪而过，看起来就是「闪退」。
+                # 重复启动按幂等处理，但必须先做健康检查：
+                # 进程存在 ≠ 服务可用（例如 jar 被重新打包替换后，运行中的 JVM
+                # 懒加载类会失败）。健康检查不过就明确报错，不能打印「启动成功」。
+                $healthy = $false
+                for ($k = 0; $k -lt 3; $k++) {
+                    if (Test-Health -Port $actualPort) { $healthy = $true; break }
+                    Start-Sleep -Milliseconds 800
+                }
+                if (-not $healthy) {
+                    Die ("检测到本服务进程（PID " + $oldId + "）但健康检查未通过，接口实际不可用。" +
+                         "常见原因：运行中 jar 被重新打包替换、数据库掉线或进程卡死。" +
+                         "请执行 start.cmd restart 重建并重启。")
+                }
                 Write-Ok ("服务已在运行（PID " + $oldId + "），无需重复启动")
                 Write-Info ("接口地址：http://localhost:" + $actualPort + "/hrent")
                 if (Test-WebBuilt) {
                     Write-Info ("页面地址：http://localhost:" + $actualPort + "/hrent/web/index.html")
                 }
-                if (Test-Health -Port $actualPort) {
-                    Write-Ok "健康检查：通过"
-                } else {
-                    Write-Warn "健康检查：未通过（执行 start.cmd logs 排查）"
-                }
+                Write-Ok "健康检查：通过"
                 Write-Info "重启请执行 start.cmd restart，停止请执行 start.cmd stop"
                 return
             }

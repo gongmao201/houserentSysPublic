@@ -12,7 +12,7 @@
 
 | 占位符 | 出现位置 | 建议配置方式 |
 |---|---|---|
-| `<YOUR_WECHAT_APPID>` | `hrent-wechat/project.config.json`、旧版说明文档 | 微信公众平台小程序 AppID |
+| `<YOUR_WECHAT_APPID>` | `hrent-wechat/project.config.json`（当前为 `touristappid` 占位）、旧版说明文档 | 微信公众平台小程序 AppID |
 | `<YOUR_WECHAT_APPSECRET>` | 旧版说明文档示例 | 服务端环境变量，禁止写入前端 |
 | `<YOUR_QQMAP_KEY>` | `hrent-web/src/config.js`、`hrent-web/index.html` | 腾讯地图 Key，走 `.env` / 构建变量注入 |
 | `<SET_VIA_ENV_JWT_SECRET>` | `TokenUtils.java` 兜底默认值 | 改为读取 `JWT_SECRET` 环境变量 |
@@ -32,6 +32,19 @@ export JWT_SECRET='a-long-random-secret'
 
 > 演示种子数据（`db/seed/seed_dev.sql`、`sql/house_rent.sql`）中的口令哈希**已统一置为占位值**，
 > 直接导入后演示账号无法登录；请生成本地演示口令哈希后再替换，或改用自己创建的账号。
+
+### 1.1 空库首次启动：管理员口令（P0）
+
+`V11__demo_admin_password.sql` 为了让空库开箱可登录，会把 admin 口令重置为 `123456`（仅当原值为 32 个 0 占位）。
+这条便利性与“不能带默认口令上线”冲突，因此加了三层防护：
+
+1. **代码强制**：`V20` 给仍是默认口令的账号置 `must_change_password=1`；管理员未改密前，
+   存量写操作/管理端点返回 `code=601`，v2 接口直接拒绝。
+2. **启动自检**：`AdminCredentialGuard` 启动时检测 admin 是否仍为默认口令，打 ERROR 日志；
+   设置 `HRENT_REJECT_DEFAULT_ADMIN=true` 后直接拒绝启动（对外部署必须开启）。
+3. **发布检查**：对外部署前手工登录一次改密，并确认 `sys_user.must_change_password=0`。
+
+> 演示租客/房东种子账号不参与强制改密（小程序端没有改密入口），仅管理员受限。
 
 ---
 

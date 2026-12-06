@@ -1,11 +1,33 @@
 import Vue from 'vue'
 import Router from 'vue-router'
 import Init from "../view/Init";
-import Workbench from "../view/Workbench";
-import MessageCenter from "../view/MessageCenter";
-import HouseManage from "../view/house/HouseManage";
-import HouseRenting from "../view/house/HouseRenting";
-import RentRecord from "../view/house/RentRecord";
+// [P2] 首屏拆包：工作台/消息中心/房源管理都引 echarts 或 332KB 全国区划 JSON，
+// 原来静态 import 会全部打进登录页 app chunk（实测 831KB）。改为按路由异步加载。
+const Workbench = resolve => {
+  require.ensure(['../view/Workbench'], () => {
+    resolve(require('../view/Workbench'))
+  }, 'workbench')
+};
+const MessageCenter = resolve => {
+  require.ensure(['../view/MessageCenter'], () => {
+    resolve(require('../view/MessageCenter'))
+  }, 'message-center')
+};
+const HouseManage = resolve => {
+  require.ensure(['../view/house/HouseManage'], () => {
+    resolve(require('../view/house/HouseManage'))
+  }, 'house-manage')
+};
+const HouseRenting = resolve => {
+  require.ensure(['../view/house/HouseRenting'], () => {
+    resolve(require('../view/house/HouseRenting'))
+  }, 'house-renting')
+};
+const RentRecord = resolve => {
+  require.ensure(['../view/house/RentRecord'], () => {
+    resolve(require('../view/house/RentRecord'))
+  }, 'rent-record')
+};
 // 图表页单独分包：ECharts 只在这个异步 chunk 里加载，不进首屏（webpack3 用 require.ensure，无需新增 babel 插件）
 const ShowData = resolve => {
   require.ensure(['../view/ShowData'], () => {

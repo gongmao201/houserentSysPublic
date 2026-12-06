@@ -59,11 +59,17 @@
         </div>
 
         <div class="action-bar">
-          <el-button size="mini" type="warning" @click="moderate(item, 'WARN')">警告</el-button>
-          <el-button size="mini" type="danger" @click="moderate(item, 'MUTE', 'TENANT')">禁言租客</el-button>
-          <el-button size="mini" type="danger" @click="moderate(item, 'MUTE', 'LANDLORD')">禁言房东</el-button>
-          <el-button size="mini" @click="moderate(item, 'UNMUTE')">解除禁言</el-button>
-          <el-button size="mini" type="info" @click="moderate(item, 'CLOSE')">关闭会话</el-button>
+          <!-- [P1] CLOSED 是终态：只允许显式“重新开启”，不再用 WARN/MUTE 隐式复活 -->
+          <template v-if="item.conversation && item.conversation.status === 4">
+            <el-button size="mini" type="success" @click="moderate(item, 'REOPEN')">重新开启</el-button>
+          </template>
+          <template v-else>
+            <el-button size="mini" type="warning" @click="moderate(item, 'WARN')">警告</el-button>
+            <el-button size="mini" type="danger" @click="moderate(item, 'MUTE', 'TENANT')">禁言租客</el-button>
+            <el-button size="mini" type="danger" @click="moderate(item, 'MUTE', 'LANDLORD')">禁言房东</el-button>
+            <el-button size="mini" @click="moderate(item, 'UNMUTE')">解除禁言</el-button>
+            <el-button size="mini" type="info" @click="moderate(item, 'CLOSE')">关闭会话</el-button>
+          </template>
           <el-button size="mini" plain :loading="verifyingId === item.conversation.id" @click="verify(item)">
             哈希链校验
           </el-button>
@@ -154,7 +160,8 @@ export default {
         WARN: '警告',
         MUTE: '禁言',
         UNMUTE: '解除禁言',
-        CLOSE: '关闭会话'
+        CLOSE: '关闭会话',
+        REOPEN: '重新开启'
       };
       this.$prompt('请填写处理原因（留空使用默认文案）', labels[action] + ' · 会话 ' + this.short(convId), {
         confirmButtonText: '确定',

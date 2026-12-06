@@ -133,7 +133,17 @@ public class ChatService {
         conv.setUpdateBy(user.getId());
         conv.setDelFlag(0);
         conv.setVersion(0);
-        conversationDao.insert(conv);
+        try {
+            conversationDao.insert(conv);
+        } catch (DuplicateKeyException e) {
+            // 并发 get-or-create：唯一键 uk_conv(house_id, landlord_id, tenant_id) 兜底，
+            // 回读已存在会话返回，避免双击/并发下给用户 500。
+            Conversation raced = conversationDao.findByParties(houseId.trim(), landlordId, user.getId());
+            if (raced != null) {
+                return toView(raced);
+            }
+            throw e;
+        }
         return toView(conv);
     }
 
