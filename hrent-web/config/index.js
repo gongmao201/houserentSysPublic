@@ -91,7 +91,8 @@ module.exports = {
      * Source Maps
      */
 
-    productionSourceMap: true,
+    // [SEC-16] 生产不暴露 source map，避免源码泄漏
+    productionSourceMap: false,
     // https://webpack.js.org/configuration/devtool/#production
     devtool: '#source-map',
 
