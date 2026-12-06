@@ -26,6 +26,8 @@ const shared = {
 };
 
 function detectWebGL() {
+  // 验收用：?demoNowebgl 强制走无 WebGL 降级路径
+  if (new URLSearchParams(location.search).has('demoNowebgl')) return false;
   try {
     const c = document.createElement('canvas');
     return !!(c.getContext('webgl2') || c.getContext('webgl'));
