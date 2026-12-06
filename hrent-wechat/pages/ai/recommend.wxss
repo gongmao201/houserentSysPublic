@@ -1,4 +1,6 @@
 /* pages/ai/recommend.wxss · AI 选房（设计文档 §4.4） */
+@import "../../styles/noimg.wxss";
+
 page {
   background: var(--bg-page);
   font-family: var(--app-font-family);
@@ -172,7 +174,7 @@ page {
 }
 
 .card-title {
-  font-size: 30rpx;
+  font-size: 28rpx;
   font-weight: 600;
   color: var(--text-primary);
   line-height: 1.4;
@@ -244,23 +246,16 @@ page {
   color: var(--brand-primary);
 }
 
-/* [UI-10] 推荐卡真实封面；无图用空态插画占位 */
+/* [UI-10] 推荐卡真实封面；[UI-13] 无图兜底改用全站统一插画（styles/noimg.wxss） */
 .cover-img {
   display: block;
-}
-.cover-empty {
-  background-color: var(--bg-page);
-  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0ODAgMzYwIj48cGF0aCBkPSJNMjQwIDcwbDExMCA5MHYxMjBhMjAgMjAgMCAwMS0yMCAyMEgxNTBhMjAgMjAgMCAwMS0yMC0yMFYxNjB6IiBmaWxsPSIjRjNGNEY2IiBzdHJva2U9IiNGRjdBNDUiIHN0cm9rZS13aWR0aD0iMTAiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJNMTIwIDE3MGwxMjAtMTAwIDEyMCAxMDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0ZGN0E0NSIgc3Ryb2tlLXdpZHRoPSIxMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHJlY3QgeD0iMjEwIiB5PSIyMDAiIHdpZHRoPSI2MCIgaGVpZ2h0PSIxMDAiIHJ4PSIxMiIgZmlsbD0iI0ZGN0E0NSIgb3BhY2l0eT0iLjg1Ii8+PGNpcmNsZSBjeD0iMzgwIiBjeT0iOTAiIHI9IjE2IiBmaWxsPSIjRjNGNEY2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iODAiIHI9IjEwIiBmaWxsPSIjRjNGNEY2Ii8+PC9zdmc+Cg==");
-  background-size: 70%;
-  background-repeat: no-repeat;
-  background-position: center;
 }
 
 /* [CMP-01] AI 合规角标：小号灰字，不遮挡内容 */
 .ai-badge {
   margin-left: 8rpx;
   font-size: 24rpx;
-  color: #9CA3AF;
+  color: var(--text-muted);
   white-space: nowrap;
 }
 

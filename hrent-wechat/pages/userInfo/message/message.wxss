@@ -125,7 +125,7 @@ page {
 }
 
 .btn.primary {
-  color: #FFFFFF;
+  color: var(--text-inverse);
   background: var(--brand-primary);
   font-weight: 600;
 }
@@ -311,5 +311,5 @@ page {
 .reject-foot { display: flex; gap: 20rpx; margin-top: 24rpx; }
 .reject-btn { flex: 1; text-align: center; padding: 18rpx 0; border-radius: 12rpx; font-size: 28rpx; }
 .reject-btn-ghost { color: var(--text-secondary); background: var(--bg-page); }
-.reject-btn-primary { color: #FFFFFF; background: var(--brand-danger); font-weight: 600; }
+.reject-btn-primary { color: var(--text-inverse); background: var(--brand-danger); font-weight: 600; }
 .reject-btn-disabled { opacity: .5; pointer-events: none; }

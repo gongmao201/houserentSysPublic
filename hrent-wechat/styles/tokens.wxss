@@ -18,6 +18,14 @@ page {
   --text-secondary: #4B5563;
   --text-muted: #9CA3AF;
   --border-base: #E5E7EB;
+  /* [UI-12] 语义补充令牌：brand-danger 此前被 3 处引用却未定义（现修复）；
+     text-inverse/subtle/body、border-hairline 用于清除业务样式中的写死色值。
+     design/tokens.json 同步项见 docs/changes/ui-p2-handoff.md */
+  --brand-danger: #EF4444;
+  --text-inverse: #FFFFFF;
+  --text-subtle: #6B7280;
+  --text-body: #374151;
+  --border-hairline: #EEF0F3;
   --van-primary-color: #0B6EF8;
   --van-danger-color: #EF4444;
   --van-success-color: #22C55E;

@@ -70,8 +70,9 @@ page {
   padding: 4rpx 4rpx 4rpx 4rpx;
 }
 
+/* [UI-13] 房源卡标题统一 28rpx/600 */
 .card-title {
-  font-size: var(--app-font-body);
+  font-size: 28rpx;
   font-weight: 600;
   color: var(--text-primary);
   overflow: hidden;
@@ -81,8 +82,8 @@ page {
 
 .card-sub {
   margin-top: 8rpx;
-  font-size: var(--app-font-caption);
-  color: var(--text-secondary);
+  font-size: 24rpx;
+  color: var(--text-subtle);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

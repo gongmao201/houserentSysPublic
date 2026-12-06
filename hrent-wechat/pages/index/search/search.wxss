@@ -1,6 +1,8 @@
 /* pages/index/search/search.wxss
    [UI-D1] 已删除遗留样式段（Georgia/Courier New、35px !important、重复 .price），
    页面类名全部走下方令牌驱动段；字体栈统一走 --app-font-family。 */
+@import "../../../styles/noimg.wxss";
+
 page{
   background-color: var(--bg-page);
   font-family: var(--app-font-family);
@@ -249,13 +251,6 @@ page{
   border-radius: var(--app-radius-btn);
   background: var(--bg-page);
 }
-.card-cover-empty{
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22rpx;
-  color: var(--text-muted);
-}
 .card-body{
   flex: 1;
   min-width: 0;
@@ -265,14 +260,14 @@ page{
   justify-content: space-between;
 }
 .card-title{
-  font-size: 30rpx;
+  font-size: 28rpx;
   font-weight: 600;
   color: var(--text-primary);
 }
 .card-sub{
   margin-top: 8rpx;
   font-size: 24rpx;
-  color: var(--text-muted);
+  color: var(--text-subtle);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
