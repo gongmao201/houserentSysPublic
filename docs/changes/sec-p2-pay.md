@@ -80,3 +80,38 @@
 - 用户级吊销键依赖 Redis；Redis 不可用时降级为不拦截（与既有黑名单口径一致），WARN 已记。
 - JWT 同秒签发无 jti 会生成同串 token（单测已规避）；生产上无 jti 仅影响「同秒双登录」场景的黑名单粒度，用户级吊销不受影响。
 - 老 token 无 iat 估算依赖 expire-days 未被中途改小；若运维改小 expire-days，估算会偏早 → 更安全方向（多拒不漏放）。
+
+---
+
+## M3 SEC-13 站内信任意收件人 + 无频控
+
+**问题**
+- `MessageController.save` 直通 `messageService.save`：任何登录用户可给任意收件人发信，
+  可传 `receiverType=1` 冒充「系统通知」，无任何频控（垃圾消息/钓鱼/轰炸）。
+- 更新路径无归属校验，可篡改他人消息内容（顺带堵上）。
+
+**改法**（全部收敛在白名单内 MessageController，未新增主源码文件、未改 MessageDao/RedisService）
+- **收件人收紧**：非管理员强制 `receiverType=0`（禁冒充系统通知）；收件人必填、不能发给自己；
+  仅当双方存在业务关联才放行——`hrent_house_renting`（租客↔房源房东）或
+  `hrent_apply_rent` / `hrent_apply_view`（申请人↔房源房东），双向判定。
+  无关联返回 `403`。关联查询异常按无关联处理（安全方向）。
+- **管理员**：可发系统通知（receiverType=1）与任意收件人，`log.info` 审计留痕（sender/receiverType/receiverId/title）。
+- **频控**：单发送人 20 条/分钟。Redis `INCR` + 首次 `EXPIRE 60s`；
+  Redis 不可用时降级进程内本地窗口计数并 `WARN`；超限返回业务错误「发送过于频繁」。
+- **更新归属**：带 id 的 save 仅允许本人（createBy）或管理员修改。
+
+**文件**
+- `hrent-api/src/main/java/com/wt/hrentSystem/common/controller/MessageController.java`
+- `hrent-api/src/test/java/com/wt/hrentSystem/security/MessageSendGuardTest.java`（新增，6 用例）
+
+**验证**
+| 命令/用例 | 结果 |
+|---|---|
+| `./mvnw test -Dtest=MessageSendGuardTest` | ✅ 6/6（无关联 403/关联放行/非管理员强制 receiverType=0/第 21 条拒/管理员任意/禁自发） |
+| A 给无业务关系 C 发消息（待联调） | 未验证：hasBusinessRelation 三表判定已落地 |
+| 管理员系统通知不受影响 | ✅ 单测覆盖 |
+
+**风险**
+- 业务关联用「申请人↔房源 create_by（房东）」口径；若运营把 house.create_by 用作运营账号而非房东，会误判——与 findPersonal* 的 role 过滤口径一致。
+- 频控按发送人计数；Redis 降级窗口为进程内，多实例部署时各实例独立计数（提示词允许本地降级）。
+- MessageDao 的 receiver_type 为 INTEGER 而实体是 String，沿用存量写法未改。
