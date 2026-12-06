@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.wt.hrentSystem.hrent.dao.HouseRentLockDao">
+
+    <!-- [CONC-01] 读 state+version，不走 HouseResource 实体 -->
+    <select id="selectLockState" resultType="com.wt.hrentSystem.hrent.entity.HouseRentLockDto">
+        select id, state, version
+        from hrent_house_resource
+        where id = #{id}
+          and del_flag = 0
+    </select>
+
+    <!-- [CONC-01] CAS 抢占最后名额：version 匹配且仍可租时才置已租 -->
+    <update id="tryMarkRented">
+        update hrent_house_resource
+        set state = 2,
+            version = version + 1,
+            update_by = #{operatorId},
+            update_time = now()
+        where id = #{id}
+          and version = #{version}
+          and state = 1
+          and del_flag = 0
+    </update>
+
+</mapper>

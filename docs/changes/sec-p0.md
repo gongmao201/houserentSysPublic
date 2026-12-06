@@ -224,3 +224,44 @@ WHERE del_flag = 0
 **风险**
 - 本地不设 TOKEN_SECRET 且不显式关闭时，开发环境也会启动失败（预期内，属默认安全）。
 - handoff：`.env.example` 需补 `TOKEN_SECRET=change-me`、`TOKEN_REQUIRE_SECRET=true`（该文件归 B 线）。
+
+---
+
+## M8 CONC-01 一房两租
+
+**问题**
+- `ApplyRentService.createRenting`：先插在租记录再按人数置 `state=2`，无锁无版本，并发下可一房两租。
+- `HouseResourceDao.xml` 归 B 线，不能改 → 需独立乐观锁 mapper。
+
+**改法**
+- **V22**：`hrent_house_resource` 加 `version INT NOT NULL DEFAULT 0`。
+- **新增** `mapper/security/HouseRentLockDao.xml` + `HouseRentLockDao` + `HouseRentLockDto`：
+  - `selectLockState(id)`：读 state+version（不扩 HouseResource 实体）。
+  - `tryMarkRented(id, version, operatorId)`：`update ... set state=2, version=version+1 where id=? and version=? and state=1`，affected!=1 即失败。
+- **RedisService** 增 `setIfAbsent(key, value, ttl)`（SETNX+TTL，失败降级返回 false）。
+- **ApplyRentService**：
+  - `approve` / `changeDepositState`：`Redis setIfAbsent("lock:house:{houseId}:rent", 5s)` 包住事务；finally 释放。
+  - Redis 不可用（熔断窗口）→ 跳过锁，纯 DB 乐观锁兜底。
+  - `createRenting`：最后名额（`num+1 >= peopleNum`）**先 CAS 再插单**；CAS 失败抛 `IllegalStateException` → Controller 映射 409，`@Transactional` 回滚整单（含在租记录）。
+  - 租满（`num >= peopleNum`）直接 409，不再写 state。
+
+**文件**
+- `hrent-api/src/main/resources/db/migration/V22__house_resource_version.sql`（新增）
+- `hrent-api/src/main/resources/mapper/security/HouseRentLockDao.xml`（新增）
+- `hrent-api/src/main/java/com/wt/hrentSystem/hrent/dao/HouseRentLockDao.java`（新增）
+- `hrent-api/src/main/java/com/wt/hrentSystem/hrent/entity/HouseRentLockDto.java`（新增）
+- `hrent-api/src/main/java/com/wt/hrentSystem/common/service/RedisService.java`（+setIfAbsent）
+- `hrent-api/src/main/java/com/wt/hrentSystem/hrent/service/ApplyRentService.java`
+
+**验证**
+| 命令/用例 | 结果 |
+|---|---|
+| `./mvnw -q compile -DskipTests` | ✅ 通过 |
+| mapper XML well-formed | ✅ |
+| 50 线程并发抢最后名额（待联调） | 未验证：CAS 语义 `state=1 and version=?` 保证仅 1 成功 |
+| Redis 断开不超卖（待联调） | 未验证：降级纯 DB，CAS 仍在 |
+
+**风险**
+- Redis 锁在 finally 释放，可能早于事务提交（提示词要求 finally）；真实兜底靠 DB CAS，极端窗口下锁失效不影响正确性。
+- 多人合租（peopleNum>1）中间名额的并发插单依赖 Redis 锁串行；Redis 断开时中间名额理论上可短暂超卖，最后名额（CAS）仍受保护。
+- `HouseResourceService.update` 不再用于置已租，改走 HouseRentLockDao，避免改 B 线文件。

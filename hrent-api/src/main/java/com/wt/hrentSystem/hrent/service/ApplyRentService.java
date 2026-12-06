@@ -3,9 +3,12 @@ package com.wt.hrentSystem.hrent.service;
 import com.wt.hrentSystem.common.entity.Page;
 import com.wt.hrentSystem.common.entity.User;
 import com.wt.hrentSystem.common.service.BaseService;
+import com.wt.hrentSystem.common.service.RedisService;
 import com.wt.hrentSystem.hrent.dao.ApplyRentDao;
+import com.wt.hrentSystem.hrent.dao.HouseRentLockDao;
 import com.wt.hrentSystem.hrent.entity.ApplyRent;
 import com.wt.hrentSystem.hrent.entity.ApplyView;
+import com.wt.hrentSystem.hrent.entity.HouseRentLockDto;
 import com.wt.hrentSystem.hrent.entity.HouseRenting;
 import com.wt.hrentSystem.hrent.entity.HouseResource;
 import org.apache.commons.lang.StringUtils;
@@ -28,6 +31,14 @@ public class ApplyRentService extends BaseService<ApplyRentDao, ApplyRent> {
 
     @Autowired
     private com.wt.hrentSystem.common.service.UserService userService;
+
+    /** [CONC-01] 独立乐观锁 mapper，不改 HouseResourceDao.xml */
+    @Autowired
+    private HouseRentLockDao houseRentLockDao;
+
+    /** [CONC-01] Redis 分布式锁；不可用时降级纯 DB */
+    @Autowired
+    private RedisService redisService;
 
     /**
      * 通过ID查询单条数据
@@ -135,6 +146,7 @@ public class ApplyRentService extends BaseService<ApplyRentDao, ApplyRent> {
 
     /**
      * [P0-07] 审核通过（0 -> 1）：仅房源所属房东或管理员可操作，押金由服务端计算。
+     * [CONC-01] 审批事务加房源锁；已租满（state!=1）的房源直接 409。
      *
      * @return 实际写入的押金金额
      */
@@ -148,12 +160,23 @@ public class ApplyRentService extends BaseService<ApplyRentDao, ApplyRent> {
         if (!canReview(house, current)) {
             throw new IllegalArgumentException("只有房源所属房东或管理员可以审批");
         }
-        Double deposit = calculateDeposit(house);
-        int affected = this.dao.approve(id, deposit, current.getId());
-        if (affected != 1) {
-            throw new IllegalStateException("申请状态已变化，请刷新后重试");
+        String lockKey = houseLockKey(house.getId());
+        boolean locked = acquireHouseLock(lockKey);
+        try {
+            // [CONC-01] 锁内复核房源仍可租
+            HouseRentLockDto lockState = houseRentLockDao.selectLockState(house.getId());
+            if (lockState == null || lockState.getState() == null || lockState.getState() != 1) {
+                throw new IllegalStateException("房源已租出，无法继续审批");
+            }
+            Double deposit = calculateDeposit(house);
+            int affected = this.dao.approve(id, deposit, current.getId());
+            if (affected != 1) {
+                throw new IllegalStateException("申请状态已变化，请刷新后重试");
+            }
+            return deposit;
+        } finally {
+            releaseHouseLock(lockKey, locked);
         }
-        return deposit;
     }
 
     /** [P0-07] 审核驳回（0 -> 2）：同样只允许房源所属房东或管理员 */
@@ -176,6 +199,7 @@ public class ApplyRentService extends BaseService<ApplyRentDao, ApplyRent> {
      * [P0-07/P0-08] 押金状态登记：1 -> 3（已付） / 1 -> 4（未付），3/4 -> 5（完成）。
      * 只有房源所属房东或管理员可操作；标记「已付」时同步生成在租记录（原 paySuccess 的职责，
      * 但不再由前端任意调用，也不再信任前端传入的 tenantId）。
+     * [CONC-01] 整个登记事务包在房源锁内，最后名额用乐观锁 CAS。
      */
     @Transactional(rollbackFor = Exception.class)
     public void changeDepositState(String id, int to, User current) {
@@ -199,22 +223,50 @@ public class ApplyRentService extends BaseService<ApplyRentDao, ApplyRent> {
         } else {
             throw new IllegalArgumentException("押金状态只能是 3/4/5");
         }
-        if (this.dao.changeState(id, from, to, current.getId()) != 1) {
-            throw new IllegalStateException("申请状态已变化，请刷新后重试");
-        }
-        if (to == 3) {
-            createRenting(applyRent, house, current);
+        String lockKey = houseLockKey(house.getId());
+        boolean locked = acquireHouseLock(lockKey);
+        try {
+            if (this.dao.changeState(id, from, to, current.getId()) != 1) {
+                throw new IllegalStateException("申请状态已变化，请刷新后重试");
+            }
+            if (to == 3) {
+                createRenting(applyRent, house, current);
+            }
+        } finally {
+            releaseHouseLock(lockKey, locked);
         }
     }
 
-    /** 押金已付后生成在租记录，租客取申请单上的 applyUserId（绝不取操作人） */
+    /** 押金已付后生成在租记录，租客取申请单上的 applyUserId（绝不取操作人）。
+     *  [CONC-01] 最后名额：先 CAS 抢占 state=2，失败抛 409 并回滚整单；再插入在租记录。 */
     private void createRenting(ApplyRent applyRent, HouseResource house, User operator) {
         HouseRenting exists = houseRentingService.getByContract(applyRent.getId());
         if (exists != null) {
             return;
         }
+        String houseId = house.getId();
+        int num = houseRentingService.getNumByHouseId(houseId);
+        Integer peopleNum = house.getPeopleNum();
+        if (peopleNum != null && num >= peopleNum) {
+            throw new IllegalStateException("房源已租满，无法生成在租记录");
+        }
+        // 最后名额：先 CAS 抢占，再写在租记录（同事务，CAS 失败整体回滚）
+        if (peopleNum != null && num + 1 >= peopleNum) {
+            HouseRentLockDto lockState = houseRentLockDao.selectLockState(houseId);
+            if (lockState == null || lockState.getVersion() == null) {
+                throw new IllegalStateException("房源状态异常，请刷新后重试");
+            }
+            if (lockState.getState() == null || lockState.getState() != 1) {
+                throw new IllegalStateException("房源已租出，无法生成在租记录");
+            }
+            int affected = houseRentLockDao.tryMarkRented(houseId, lockState.getVersion(),
+                    operator == null ? null : operator.getId());
+            if (affected != 1) {
+                throw new IllegalStateException("房源已被租出，请刷新后重试");
+            }
+        }
         HouseRenting houseRenting = new HouseRenting();
-        houseRenting.setHouseId(house.getId());
+        houseRenting.setHouseId(houseId);
         houseRenting.setMoney(calculateRent(house));
         houseRenting.setStartTime(new Date());
         houseRenting.setEndTime(applyRent.getEndTime());
@@ -222,13 +274,34 @@ public class ApplyRentService extends BaseService<ApplyRentDao, ApplyRent> {
         houseRenting.setContract(applyRent.getId());
         houseRenting.setCurrentUser(operator);
         houseRentingService.save(houseRenting);
-        int num = houseRentingService.getNumByHouseId(house.getId());
-        if (house.getPeopleNum() != null && num >= house.getPeopleNum()) {
-            HouseResource update = new HouseResource();
-            update.setId(house.getId());
-            update.setState(2);
-            update.setCurrentUser(operator);
-            houseResourceService.update(update);
+    }
+
+    // ---- [CONC-01] 房源锁：Redis setIfAbsent，失败降级纯 DB ----
+
+    private String houseLockKey(String houseId) {
+        return "lock:house:" + houseId + ":rent";
+    }
+
+    /**
+     * 尝试拿房源锁（TTL 5s）。
+     * @return true=已持有（finally 必须释放）；false=未持有（Redis 不可用或锁被占）
+     */
+    private boolean acquireHouseLock(String lockKey) {
+        if (!redisService.inService()) {
+            // Redis 熔断窗口：降级纯 DB（乐观锁兜底）
+            return false;
+        }
+        boolean acquired = redisService.setIfAbsent(lockKey, java.util.UUID.randomUUID().toString(), 5);
+        if (!acquired && redisService.inService()) {
+            // 锁被其他事务占用（Redis 仍健康）
+            throw new IllegalStateException("房源正在被其他操作占用，请稍后重试");
+        }
+        return acquired;
+    }
+
+    private void releaseHouseLock(String lockKey, boolean locked) {
+        if (locked) {
+            redisService.delete(lockKey);
         }
     }
 
