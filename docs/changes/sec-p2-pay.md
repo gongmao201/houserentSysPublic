@@ -43,3 +43,40 @@
 **风险**
 - 生产走 nginx/NATAPP 时必须把代理地址配进 `HRENT_TRUSTED_PROXIES`，否则 XFF 不生效（默认安全方向）。
 - IPv4-mapped IPv6（::ffff:x.x.x.x）与 IPv4 CIDR 长度不同不互相命中；代理环境建议直接配 IPv4 CIDR。
+
+---
+
+## M2 SEC-12 改密后旧 token 仍有效
+
+**问题**
+- `UserController.changePassword` 更新密码后不吊销任何 token：改密前签发的旧 token（含泄漏的）继续可用 7 天。
+- `TokenUtils.sign` 已带 `iat`（提示词假设「未 setIssuedAt」已过时，以代码为准）；老 token 无 iat。
+- 吊销名单只有单 token 粒度（logout 用），无用户级吊销。
+
+**改法**
+- `TokenUtils.issuedAtSeconds(token)`（新增）：取 `iat`；无 iat 的老 token 按 `exp - expireDays` 估算（sign 的 exp=iat+expireMillis 可精确还原）；无法解析返回 -1。
+- `TokenBlacklistService`：
+  - `revokeAllOfUser(userId)`：写 `hrent:jwt:revoke-user:<userId>` → revokeAt（epoch 秒），TTL = expire-days + legacy-grace + 2 天（覆盖一切存量 token 残余寿命）。
+  - `isRevokedOfUser(token)`：`iat <= revokeAt` 即拒；无法判定签发时间安全方向拒绝。
+  - `isRevoked(token)` 融合单 token 黑名单 + 用户级吊销 —— LegacyAuthInterceptor / V2Context / UserUtils 三个鉴权入口共用同一结果（V2Context/UserUtils 不在白名单，未改动即被覆盖）。
+- `changePassword` 成功后调用 `revokeAllOfUser`；当前 token 一并失效，返回话术改「密码已更新，请重新登录」；Redis 不可用时 WARN 不静默。
+- TokenUtils 保持静态无 Redis（按约束）；比对逻辑全在 TokenBlacklistService。
+
+**文件**
+- `hrent-api/src/main/java/com/wt/hrentSystem/common/util/TokenUtils.java`（+issuedAtSeconds）
+- `hrent-api/src/main/java/com/wt/hrentSystem/common/service/TokenBlacklistService.java`
+- `hrent-api/src/main/java/com/wt/hrentSystem/common/controller/UserController.java`（changePassword 接入）
+- `hrent-api/src/test/java/com/wt/hrentSystem/security/TokenUserRevocationTest.java`（新增，6 用例）
+
+**验证**
+| 命令/用例 | 结果 |
+|---|---|
+| `./mvnw -q compile -DskipTests` | ✅ 通过 |
+| `./mvnw test -Dtest=TokenUserRevocationTest` | ✅ 6/6（旧 token 吊销/不影响 B/新 token 可用/无 iat 估算/单 token 黑名单/TTL 口径） |
+| 改密前旧 token → 401/600（待联调） | 未验证：isRevoked 融合路径已覆盖三入口 |
+| A 改密不影响 B | ✅ 单测覆盖 |
+
+**风险**
+- 用户级吊销键依赖 Redis；Redis 不可用时降级为不拦截（与既有黑名单口径一致），WARN 已记。
+- JWT 同秒签发无 jti 会生成同串 token（单测已规避）；生产上无 jti 仅影响「同秒双登录」场景的黑名单粒度，用户级吊销不受影响。
+- 老 token 无 iat 估算依赖 expire-days 未被中途改小；若运维改小 expire-days，估算会偏早 → 更安全方向（多拒不漏放）。

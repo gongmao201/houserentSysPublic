@@ -63,6 +63,9 @@ public class UserController {
     @Resource
     private com.wt.hrentSystem.common.security.ClientIpResolver clientIpResolver;
 
+    @Resource
+    private com.wt.hrentSystem.common.service.TokenBlacklistService tokenBlacklistService;
+
     @Autowired
     private HouseRentingService houseRentingService;
 
@@ -433,7 +436,12 @@ public class UserController {
         update.setMustChangePassword(0);
         update.setCurrentUser(current);
         userService.update(update);
-        return new ResponseResult(ResponseCodeCanstants.SUCCESS, "密码已更新");
+        // [SEC-12] 改密成功即吊销该用户全部旧 token（含当前 token），前端引导重新登录
+        boolean revoked = tokenBlacklistService.revokeAllOfUser(current.getId());
+        if (!revoked) {
+            log.warn("[SEC-12] 改密后用户级吊销写入失败（Redis 不可用），旧 token 可能仍有效 userId={}", current.getId());
+        }
+        return new ResponseResult(ResponseCodeCanstants.SUCCESS, "密码已更新，请重新登录");
     }
 
     /** 列表统一脱敏，避免任何登录用户批量拿到手机号 */
