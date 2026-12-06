@@ -1,4 +1,6 @@
 /* pages/userInfo/collection/collection.wxss · 我的收藏 */
+/* [UI-13] 统一无图兜底插画 */
+@import "../../../styles/noimg.wxss";
 page {
   background: var(--bg-page);
   font-family: var(--app-font-family);

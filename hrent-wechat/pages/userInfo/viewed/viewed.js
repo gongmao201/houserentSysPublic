@@ -37,7 +37,8 @@ Page({
       _title: (Number(h.rentType) === 0 ? '整租' : '合租') + ' · ' + (h.houseType || '房源'),
       _addr: addr || '地址待补充',
       _price: h.rentPrice != null ? h.rentPrice : (h.price != null ? h.price : ''),
-      _pic: h.picList && h.picList.length ? this.data.picLocal + h.picList[0].url : '/images/icon/icon_home.png'
+      // [UI-13] 无图置空，由 wxml 统一插画兜底
+      _pic: h.picList && h.picList.length ? this.data.picLocal + h.picList[0].url : ''
     })
   },
 

@@ -38,7 +38,8 @@ Page({
           _addr: addr || '地址待补充',
           _time: start && end ? start + ' 至 ' + end : '未填写',
           _status: STATUS[item.state] || '状态未知',
-          _pic: h.picList && h.picList.length ? this.data.picLocal + h.picList[0].url : '/images/icon/icon_home.png',
+          // [UI-13] 无图置空，由 wxml 统一插画兜底
+          _pic: h.picList && h.picList.length ? this.data.picLocal + h.picList[0].url : '',
           _deposit: item.deposit == null ? '未设置' : item.deposit + ' 元'
         })
       })

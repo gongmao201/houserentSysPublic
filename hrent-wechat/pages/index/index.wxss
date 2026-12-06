@@ -1,4 +1,6 @@
 /**index.wxss · 首页样板页 · 令牌驱动，无硬编码色值**/
+/* [UI-13] 统一无图兜底插画 */
+@import "../../styles/noimg.wxss";
 page {
   background: var(--bg-page);
   font-family: var(--app-font-family);

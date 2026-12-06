@@ -39,7 +39,8 @@ Page({
           _addr: addr || '地址待补充',
           _time: item.viewTime || '待确认',
           _user: user,
-          _pic: h.picList && h.picList.length ? this.data.picLocal + h.picList[0].url : '/images/icon/icon_home.png'
+          // [UI-13] 无图置空，由 wxml 统一插画兜底
+          _pic: h.picList && h.picList.length ? this.data.picLocal + h.picList[0].url : ''
         })
       })
       this.setData({ list, loading: false })

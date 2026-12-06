@@ -143,6 +143,9 @@ page {
   background: var(--border-base);
   flex-shrink: 0;
 }
+
+/* [UI-13] 房源无图统一兜底：全站仅此一种空态插画（与 empty-state 组件同源） */
+@import "./noimg.wxss";
 .house-main {
   flex: 1;
   min-width: 0;

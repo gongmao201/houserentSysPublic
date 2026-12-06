@@ -1,0 +1,10 @@
+/* styles/noimg.wxss · [UI-13] 房源无图统一兜底插画
+   全站唯一一种（与 components/empty-state 的 house 插画同源），
+   以 base64 data URI 放 background-image，源文件 images/svg/empty-house.svg */
+.house-noimg {
+  background-color: var(--bg-page);
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0ODAgMzYwIj48cGF0aCBkPSJNMjQwIDcwbDExMCA5MHYxMjBhMjAgMjAgMCAwMS0yMCAyMEgxNTBhMjAgMjAgMCAwMS0yMC0yMFYxNjB6IiBmaWxsPSIjRjNGNEY2IiBzdHJva2U9IiNGRjdBNDUiIHN0cm9rZS13aWR0aD0iMTAiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cGF0aCBkPSJNMTIwIDE3MGwxMjAtMTAwIDEyMCAxMDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0ZGN0E0NSIgc3Ryb2tlLXdpZHRoPSIxMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHJlY3QgeD0iMjEwIiB5PSIyMDAiIHdpZHRoPSI2MCIgaGVpZ2h0PSIxMDAiIHJ4PSIxMiIgZmlsbD0iI0ZGN0E0NSIgb3BhY2l0eT0iLjg1Ii8+PGNpcmNsZSBjeD0iMzgwIiBjeT0iOTAiIHI9IjE2IiBmaWxsPSIjRjNGNEY2Ii8+PGNpcmNsZSBjeD0iMTAwIiBjeT0iODAiIHI9IjEwIiBmaWxsPSIjRjNGNEY2Ii8+PC9zdmc+Cg==");
+  background-size: 70%;
+  background-repeat: no-repeat;
+  background-position: center;
+}

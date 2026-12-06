@@ -41,7 +41,8 @@
         bindtap="toHouseInfo"
       >
         <image class="cover" src="{{item._cover}}" mode="aspectFill" wx:if="{{item._cover}}" />
-        <view class="cover-placeholder" wx:else>暂无图片</view>
+        <!-- [UI-13] 无图统一插画兜底 -->
+        <view class="cover-placeholder house-noimg" wx:else></view>
         <view class="card-body">
           <view class="title-row">
             <text class="title">{{item._address}}</text>

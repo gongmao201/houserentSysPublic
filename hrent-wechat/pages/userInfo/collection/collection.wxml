@@ -33,9 +33,8 @@
           src="{{picLocal + item.picList[0].url}}"
           mode="aspectFill"
         />
-        <view wx:else class="cover-empty">
-          <van-icon name="wap-home-o" size="40rpx" />
-        </view>
+        <!-- [UI-13] 无图统一插画兜底 -->
+        <view wx:else class="cover-empty house-noimg"></view>
       </view>
 
       <view class="card-body">
