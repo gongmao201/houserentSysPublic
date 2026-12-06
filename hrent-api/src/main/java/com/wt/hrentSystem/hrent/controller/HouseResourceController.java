@@ -1,5 +1,9 @@
 package com.wt.hrentSystem.hrent.controller;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.wt.hrentSystem.api.v2.ApiResponse;
 import com.wt.hrentSystem.common.config.ResponseCodeCanstants;
 import com.wt.hrentSystem.common.entity.Page;
 import com.wt.hrentSystem.common.entity.ResponseResult;
@@ -11,6 +15,9 @@ import com.wt.hrentSystem.hrent.entity.HouseResource;
 import com.wt.hrentSystem.hrent.entity.dto.TagDto;
 import com.wt.hrentSystem.hrent.service.HouseRentingService;
 import com.wt.hrentSystem.hrent.service.HouseResourceService;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,7 +27,10 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping(value = "houseResource", method = {RequestMethod.GET, RequestMethod.POST})
@@ -207,5 +217,212 @@ public class HouseResourceController {
         Page<HouseResource> page = new Page<>(houseResource.getPageNo(), houseResource.getPageSize());
         Page<HouseResource> page1 = houseResourceService.findRentingHousePage(page,houseResource);
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,page1,"成功");
+    }
+
+    /**
+     * [LAYOUT-MVP] /api/v2/house/{id}/layout
+     *
+     * 放在同一个 Controller 文件内，避免新增白名单外文件；路径独立于存量 /houseResource。
+     * 响应沿用 v2 契约：HTTP 200，业务结果放 code（403/409/400）。
+     */
+    @RestController
+    @RequestMapping("/api/v2/house")
+    public static class LayoutApiController {
+
+        /** MySQL TEXT 上限 65,535 bytes；对外按 <=64KB 约束。 */
+        private static final int MAX_LAYOUT_BYTES = 64 * 1024 - 1;
+        private static final int MAX_DEPTH = 8;
+        private static final int MAX_WALLS = 200;
+        private static final int MAX_DOORS = 50;
+        private static final int MAX_WINDOWS = 50;
+        private static final int MAX_ROOMS = 50;
+
+        @Resource
+        private HouseResourceService houseResourceService;
+
+        @Resource
+        private UserUtils userUtils;
+
+        @Resource
+        private ObjectMapper objectMapper;
+
+        @GetMapping("/{id}/layout")
+        public ApiResponse<Map<String, Object>> get(@PathVariable("id") String id,
+                                                    HttpServletRequest request) {
+            HouseResource meta = houseResourceService.getLayoutMeta(id);
+            if (meta == null || isDeleted(meta)) {
+                return fail(404, "房源不存在");
+            }
+
+            User current = userUtils.getUser(request);
+            boolean publicRead = Integer.valueOf(1).equals(meta.getState());
+            if (!publicRead && !canWrite(meta, current)) {
+                return fail(403, "无权查看该房源户型");
+            }
+
+            JsonNode layout;
+            try {
+                layout = parseLayout(meta.getLayoutJson());
+            } catch (Exception e) {
+                return fail(500, "户型数据损坏，请联系管理员");
+            }
+            // 已上架房源的公开读不能带 comments 作者标识；房东/管理员保留完整数据。
+            if (layout != null && !canWrite(meta, current)) {
+                stripCommentAuthors(layout);
+            }
+
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("version", meta.getVersion() == null ? 0 : meta.getVersion());
+            result.put("layout", layout);
+            return ApiResponse.ok(result);
+        }
+
+        @PutMapping("/{id}/layout")
+        public ApiResponse<Map<String, Object>> put(@PathVariable("id") String id,
+                                                    @RequestBody(required = false) JsonNode body,
+                                                    HttpServletRequest request) {
+            HouseResource meta = houseResourceService.getLayoutMeta(id);
+            if (meta == null || isDeleted(meta)) {
+                return fail(404, "房源不存在");
+            }
+
+            User current = userUtils.getUser(request);
+            if (!canWrite(meta, current)) {
+                return fail(403, "仅房东或管理员可保存户型");
+            }
+            if (body == null || !body.isObject()) {
+                return fail(400, "请求体必须是 JSON 对象");
+            }
+
+            JsonNode versionNode = body.get("version");
+            if (versionNode == null || !versionNode.isIntegralNumber()
+                    || !versionNode.canConvertToInt() || versionNode.intValue() < 0) {
+                return fail(400, "version 必须是非负整数");
+            }
+            int version = versionNode.intValue();
+
+            JsonNode layout = body.get("layout");
+            if (layout == null) {
+                return fail(400, "缺少 layout");
+            }
+
+            String layoutJson = null;
+            if (!layout.isNull()) {
+                if (!layout.isObject()) {
+                    return fail(400, "layout 必须是 JSON 对象");
+                }
+                String structureError = validateLayout(layout);
+                if (structureError != null) {
+                    return fail(400, structureError);
+                }
+                try {
+                    layoutJson = objectMapper.writeValueAsString(layout);
+                } catch (Exception e) {
+                    return fail(400, "layout 无法序列化");
+                }
+                if (layoutJson.getBytes(StandardCharsets.UTF_8).length > MAX_LAYOUT_BYTES) {
+                    return fail(400, "layout 不能超过 64KB");
+                }
+            }
+
+            int updated = houseResourceService.updateLayout(id, version, layoutJson, current.getId());
+            if (updated == 0) {
+                HouseResource latest = houseResourceService.getLayoutMeta(id);
+                if (latest == null || isDeleted(latest)) {
+                    return fail(404, "房源不存在");
+                }
+                return fail(409, "户型已被其他操作更新，请重新加载");
+            }
+
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("version", version + 1);
+            try {
+                result.put("layout", layoutJson == null ? null : objectMapper.readTree(layoutJson));
+            } catch (Exception ignored) {
+                result.put("layout", layout);
+            }
+            return ApiResponse.ok(result);
+        }
+
+        private boolean canWrite(HouseResource meta, User current) {
+            if (current == null || current.getId() == null || current.getId().trim().isEmpty()) {
+                return false;
+            }
+            if (current.getRole() != null && current.getRole() == 2) {
+                return true;
+            }
+            String ownerId = meta.getCreateBy() == null ? null : meta.getCreateBy().getId();
+            return ownerId != null && !ownerId.isEmpty() && ownerId.equals(current.getId());
+        }
+
+        private boolean isDeleted(HouseResource meta) {
+            return Integer.valueOf(1).equals(meta.getDelFlag());
+        }
+
+        private JsonNode parseLayout(String json) throws Exception {
+            if (json == null || json.trim().isEmpty()) {
+                return null;
+            }
+            JsonNode node = objectMapper.readTree(json);
+            return node == null || node.isNull() ? null : node;
+        }
+
+        private void stripCommentAuthors(JsonNode layout) {
+            JsonNode comments = layout.get("comments");
+            if (comments == null || !comments.isArray()) {
+                return;
+            }
+            for (JsonNode comment : comments) {
+                if (comment != null && comment.isObject()) {
+                    ((ObjectNode) comment).remove("author");
+                }
+            }
+        }
+
+        private String validateLayout(JsonNode layout) {
+            if (depth(layout) > MAX_DEPTH) {
+                return "布局层级不能超过 8 层";
+            }
+            String error = checkArray(layout, "walls", MAX_WALLS);
+            if (error == null) {
+                error = checkArray(layout, "doors", MAX_DOORS);
+            }
+            if (error == null) {
+                error = checkArray(layout, "windows", MAX_WINDOWS);
+            }
+            if (error == null) {
+                error = checkArray(layout, "rooms", MAX_ROOMS);
+            }
+            return error;
+        }
+
+        private String checkArray(JsonNode layout, String field, int max) {
+            JsonNode node = layout.get(field);
+            if (node == null || node.isNull()) {
+                return null;
+            }
+            if (!node.isArray()) {
+                return field + " 必须是数组";
+            }
+            if (node.size() > max) {
+                return field + " 不能超过 " + max + " 个";
+            }
+            return null;
+        }
+
+        private int depth(JsonNode node) {
+            if (node == null || node.isValueNode()) {
+                return 1;
+            }
+            int childMax = 0;
+            for (JsonNode child : node) {
+                childMax = Math.max(childMax, depth(child));
+            }
+            return childMax + 1;
+        }
+
+        private ApiResponse<Map<String, Object>> fail(int code, String message) {
+            return ApiResponse.fail(code, message);
+        }
     }
 }

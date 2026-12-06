@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "户型编辑器",
+  "navigationBarBackgroundColor": "#FFFFFF",
+  "navigationBarTextStyle": "black",
+  "backgroundColor": "#F5F7FB",
+  "disableScroll": true,
+  "usingComponents": {}
+}

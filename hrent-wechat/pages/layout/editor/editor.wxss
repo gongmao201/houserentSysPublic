@@ -1,0 +1,233 @@
+/* 户型编辑器 · 原生小程序 canvas 2D，无第三方 UI 库 */
+page {
+  height: 100%;
+  background: var(--bg-page, #f5f7fb);
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  box-sizing: border-box;
+  padding: 16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
+  background: var(--bg-page, #f5f7fb);
+  color: var(--text-primary, #111827);
+}
+
+.top-card {
+  flex: none;
+  padding: 20rpx 24rpx;
+  margin-bottom: 14rpx;
+  background: #ffffff;
+  border-radius: 18rpx;
+  box-shadow: 0 4rpx 18rpx rgba(15, 23, 42, 0.06);
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12rpx;
+}
+
+.title {
+  font-size: 32rpx;
+  font-weight: 600;
+}
+
+.version {
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+  background: #eef4ff;
+  color: #0b6ef8;
+  font-size: 22rpx;
+}
+
+.load-row {
+  display: flex;
+  align-items: center;
+}
+
+.house-input {
+  flex: 1;
+  height: 64rpx;
+  padding: 0 18rpx;
+  border: 1rpx solid #e2e8f0;
+  border-radius: 12rpx;
+  background: #f8fafc;
+  font-size: 26rpx;
+}
+
+.load-btn {
+  margin-left: 12rpx;
+  color: #0b6ef8 !important;
+  background: #eef4ff !important;
+  border-radius: 12rpx;
+}
+
+.status {
+  margin-top: 10rpx;
+  color: #64748b;
+  font-size: 23rpx;
+  line-height: 1.4;
+}
+
+.toolbar {
+  flex: none;
+  width: 100%;
+  white-space: nowrap;
+  margin-bottom: 10rpx;
+}
+
+.tool {
+  display: inline-block;
+  padding: 14rpx 26rpx;
+  margin-right: 10rpx;
+  border-radius: 999rpx;
+  background: #ffffff;
+  color: #475569;
+  font-size: 25rpx;
+  box-shadow: 0 2rpx 10rpx rgba(15, 23, 42, 0.04);
+}
+
+.tool.on {
+  background: #0b6ef8;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.width-row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 8rpx 4rpx 12rpx;
+  font-size: 23rpx;
+}
+
+.width-label {
+  margin-right: 10rpx;
+  color: #64748b;
+}
+
+.width-chip {
+  padding: 6rpx 18rpx;
+  margin-right: 8rpx;
+  border-radius: 999rpx;
+  background: #ffffff;
+  color: #475569;
+}
+
+.width-chip.on {
+  background: #fff4e6;
+  color: #d97706;
+  font-weight: 600;
+}
+
+.width-tip {
+  margin-left: auto;
+  color: #94a3b8;
+  font-size: 21rpx;
+}
+
+.canvas-wrap {
+  flex: 1;
+  min-height: 420rpx;
+  overflow: hidden;
+  border: 1rpx solid #e2e8f0;
+  border-radius: 18rpx;
+  background: #f7f8fa;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.meta-row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10rpx 4rpx;
+  font-size: 22rpx;
+  color: #64748b;
+}
+
+.selected {
+  max-width: 52%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.counts {
+  color: #94a3b8;
+}
+
+.actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 6rpx;
+}
+
+.act {
+  flex: 1;
+  margin: 0 6rpx;
+  border-radius: 12rpx;
+  font-size: 24rpx;
+  color: #334155 !important;
+  background: #ffffff !important;
+}
+
+.act.primary {
+  color: #ffffff !important;
+  background: #0b6ef8 !important;
+  font-weight: 600;
+}
+
+.modal-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.modal {
+  width: 620rpx;
+  padding: 30rpx;
+  border-radius: 20rpx;
+  background: #ffffff;
+  box-shadow: 0 20rpx 60rpx rgba(15, 23, 42, 0.18);
+}
+
+.modal-title {
+  margin-bottom: 18rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+}
+
+.comment-input {
+  width: 100%;
+  min-height: 140rpx;
+  padding: 16rpx;
+  box-sizing: border-box;
+  border: 1rpx solid #e2e8f0;
+  border-radius: 12rpx;
+  background: #f8fafc;
+  font-size: 26rpx;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20rpx;
+}

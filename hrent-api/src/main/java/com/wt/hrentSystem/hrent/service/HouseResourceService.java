@@ -73,6 +73,27 @@ public class HouseResourceService extends BaseService<HouseResourceDao, HouseRes
     }
 
     /**
+     * [LAYOUT-MVP] 户型接口只取读写所需最小字段，不加载图片/标签。
+     */
+    public HouseResource getLayoutMeta(String id) {
+        if (StringUtils.isBlank(id)) {
+            return null;
+        }
+        return dao.getLayoutMeta(id);
+    }
+
+    /**
+     * [LAYOUT-MVP] 基于 version 的 CAS 保存。返回 0 表示版本冲突或房源已删除。
+     */
+    @Transactional
+    public int updateLayout(String id, Integer version, String layoutJson, String updateBy) {
+        if (StringUtils.isBlank(id) || version == null) {
+            return 0;
+        }
+        return dao.updateLayoutIfVersion(id, version, layoutJson, updateBy);
+    }
+
+    /**
      * 查询多条数据
      * @param houseResource
      * @return
