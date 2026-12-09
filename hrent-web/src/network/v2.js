@@ -167,6 +167,9 @@ export const v2 = {
   /**核验结果回读：房东本人或管理员 */
   houseAudit: function (houseId) { return call('get', '/rating/house/' + encodeURIComponent(houseId) + '/audit'); },
 
+  // ---- 房源热度榜（创新点：收藏×3 + 看房×2 + 申请×5） ----
+  hotHouses: function (limit) { return call('get', '/house/hot', { limit: limit || 10 }); },
+
   // ---- 租约 ----
   leaseDetail: function (id) { return call('get', '/lease/' + encodeURIComponent(id)); },
   myLeases: function (params) { return call('get', '/lease/mine', params); },

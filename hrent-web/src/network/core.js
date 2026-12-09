@@ -93,9 +93,12 @@ function handleAuthCode(body) {
 /**
  * [UI-17] 全屏 Loading 可配置：GET 视为列表/读取请求，不再全屏遮罩
  * （列表加载交给页面局部 loading/skeleton）；写操作（POST 等）保留遮罩。
- * 个别确需遮罩的 GET 可在调用处传 config 标记 noLoading:false 反悔，目前无此类调用。
+ * 个别确需遮罩的 GET 可在调用处传 config 标记 noLoading:false 反悔；
+ * 后台辅助查询（如抽屉里的收藏态回读）可传 noLoading:true 关掉遮罩，
+ * 避免「打开详情整屏闪一下 Loading」。
  */
 function shouldShowLoading(config) {
+  if (config && config.noLoading === true) return false;
   if (config && config.noLoading === false) return true;
   const method = String((config && config.method) || 'get').toLowerCase();
   return method !== 'get';
@@ -136,47 +139,50 @@ instance.interceptors.response.use(function (response) {
   return Promise.reject(error);
 });
 
-//抛出 request 方法 接收三个参数 1.请求方式 2.请求路径 3.传递的参数
-export function request(methods, url, params) {
+//抛出 request 方法 接收四个参数 1.请求方式 2.请求路径 3.传递的参数 4.axios 配置（可选）
+// config 目前只用到 noLoading（关掉全屏遮罩），不传时行为与原来完全一致。
+export function request(methods, url, params, config) {
   switch (methods) {
     case GET:
-      return get(url, params);  //把promise对象 返回
+      return get(url, params, config);  //把promise对象 返回
     case POST:
-      return post(url, params)
+      return post(url, params, config)
   }
 }
 
 //get请求
-function get(url, params) {
+function get(url, params, config) {
   //axios 第二个参数是 config，查询参数必须放到 config.params 里，否则会被丢掉
-  return instance.get(url, { params: params })
+  const cfg = config ? Object.assign({}, config, { params: params }) : { params: params };
+  return instance.get(url, cfg)
 }
 
 //post请求
-function post(url, params) {
-  return instance.post(url, params)
+function post(url, params, config) {
+  return instance.post(url, params, config)
 }
 
-//抛出 requestJson 方法
-export function requestJson(methods, url, params) {
+//抛出 requestJson 方法 接收四个参数 1.请求方式 2.请求路径 3.传递的参数 4.axios 配置（可选）
+export function requestJson(methods, url, params, config) {
   switch (methods) {
     case GET:
-      return getJson(url, params);  //把promise对象 返回
+      return getJson(url, params, config);  //把promise对象 返回
     case POST:
-      return postJson(url, params)
+      return postJson(url, params, config)
   }
 }
 
 //JSON数据传送
 
 //get请求
-function getJson(url, params) {
-  return instanceJson.get(url, { params: params })
+function getJson(url, params, config) {
+  const cfg = config ? Object.assign({}, config, { params: params }) : { params: params };
+  return instanceJson.get(url, cfg)
 }
 
 //post请求
-function postJson(url, params) {
-  return instanceJson.post(url, params)
+function postJson(url, params, config) {
+  return instanceJson.post(url, params, config)
 }
 
 // JSON 实例：添加请求拦截器

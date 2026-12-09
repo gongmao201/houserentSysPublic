@@ -95,6 +95,43 @@ html body {
   flex-shrink: 0;
 }
 
+/*
+ * 适老模式（html[data-a11y="large"]）的尺寸补齐。
+ * 下面那段 @media 只覆盖粗指针/窄屏，桌面鼠标用户打开适老开关时控件并不会变大，
+ * 属于「字号变大了但点不中」的缺口，这里用显式选择器补上，热区取 --touch-min。
+ */
+html[data-a11y="large"] .el-button,
+html[data-a11y="large"] .el-button--mini,
+html[data-a11y="large"] .el-button--small {
+  min-height: var(--touch-min);
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+html[data-a11y="large"] .el-input__inner,
+html[data-a11y="large"] .el-textarea__inner,
+html[data-a11y="large"] .el-select .el-input__inner {
+  min-height: var(--touch-min);
+}
+
+/* 纯图标按钮没有文字撑宽，单独给最小宽度，否则 24px 宽仍然点不中 */
+html[data-a11y="large"] .el-button > i:only-child {
+  min-width: calc(var(--touch-min) - var(--space-2));
+}
+
+/* 表格行跟着控件变高，行高不跟着涨会出现图标压字 */
+html[data-a11y="large"] .el-table td.el-table__cell,
+html[data-a11y="large"] .el-table th.el-table__cell {
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+/* 抽屉正文在适老模式下用正文字号，不再沿用 Element UI 的 14px */
+html[data-a11y="large"] .el-drawer__body,
+html[data-a11y="large"] .el-dialog__body {
+  font-size: var(--font-body);
+}
+
 /* 触控设备/平板：所有可点控件至少 48px 高，满足 docs/46 P1-8 */
 @media (pointer: coarse), (max-width: 1024px) {
   .el-button,

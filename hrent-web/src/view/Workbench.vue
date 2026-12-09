@@ -1,21 +1,25 @@
 <template>
   <div class="workbench">
-    <div class="page-head">
-      <div>
-        <div class="page-title">{{ greeting }}，{{ userName }}</div>
-        <div class="page-sub">下面是你现在需要处理的事，点卡片直接进入对应列表</div>
-      </div>
-      <div class="page-actions">
+    <PageHeader :title="pageTitle" sub="下面是你现在需要处理的事，点卡片直接进入对应列表">
+      <template v-slot:actions>
         <span class="updated-at">更新时间：{{ lastUpdated || '—' }}</span>
         <el-button size="small" icon="el-icon-refresh" :loading="loading" @click="loadTodos">刷新</el-button>
-      </div>
-    </div>
+      </template>
+    </PageHeader>
 
     <!-- 待我处理：每张卡就是一个入口，数字为 0 时仍然显示，明确「已处理完」 -->
     <div class="group-title">待我处理</div>
     <el-row :gutter="16" class="todo-row">
       <el-col v-for="item in todoCards" :key="item.key" :span="6">
-        <div class="task-card" :class="'is-' + item.tone" @click="go(item)">
+        <div
+          class="task-card"
+          :class="'is-' + item.tone"
+          role="button"
+          tabindex="0"
+          @click="go(item)"
+          @keydown.enter.prevent="go(item)"
+          @keydown.space.prevent="go(item)"
+        >
           <div class="task-icon"><i :class="item.icon"></i></div>
           <div class="task-body">
             <div class="task-value tabular-nums">{{ item.value }}</div>
@@ -30,7 +34,14 @@
     <div class="group-title">常用操作</div>
     <el-row :gutter="16" class="action-row">
       <el-col v-for="act in quickActions" :key="act.path" :span="6">
-        <div class="quick-card" @click="goPath(act.path)">
+        <div
+          class="quick-card"
+          role="button"
+          tabindex="0"
+          @click="goPath(act.path)"
+          @keydown.enter.prevent="goPath(act.path)"
+          @keydown.space.prevent="goPath(act.path)"
+        >
           <i :class="act.icon"></i>
           <div class="quick-title">{{ act.title }}</div>
           <div class="quick-sub">{{ act.sub }}</div>
@@ -41,7 +52,15 @@
     <!-- 近 7 天消息趋势：进消息中心前先看一眼 -->
     <div class="group-title">近 7 天消息量</div>
     <div class="chart-card">
-      <ListState :loading="trendLoading" :error="trendErr" :empty="!trendLoading && !trendErr && !trendLabels.length" empty-text="暂无消息数据" :rows="3" @retry="loadTrend">
+      <ListState
+        :loading="trendLoading"
+        :error="trendErr"
+        :empty="!trendLoading && !trendErr && !trendLabels.length"
+        empty-text="暂无消息数据"
+        :rows="3"
+        keep-content
+        @retry="loadTrend"
+      >
         <div id="workbenchMsgTrend" class="chart"></div>
       </ListState>
     </div>
@@ -52,6 +71,7 @@
 import echarts, { tokenColor } from '../utils/echarts';
 import { v2 } from '../network/v2';
 import ListState from '../components/ListState';
+import PageHeader from '../components/common/PageHeader';
 
 /**
  * 工作台（首页）。
@@ -62,7 +82,7 @@ import ListState from '../components/ListState';
  */
 export default {
   name: 'Workbench',
-  components: { ListState },
+  components: { ListState, PageHeader },
   data() {
     return {
       loading: false,
@@ -89,6 +109,10 @@ export default {
       if (h < 14) { return '中午好'; }
       if (h < 18) { return '下午好'; }
       return '晚上好';
+    },
+    /** 名字为空时不留下孤零零的逗号 */
+    pageTitle() {
+      return this.userName ? this.greeting + '，' + this.userName : this.greeting;
     },
     role() {
       return this.$store && this.$store.getters.role !== null ? this.$store.getters.role : null;
@@ -193,13 +217,14 @@ export default {
         .then(function (res) {
           self.trendLabels = (res && res.labels) || [];
           self.trendValues = (res && res.values) || [];
-          self.$nextTick(self.renderTrend);
         })
         .catch(function (err) {
           self.trendErr = err;
         })
         .then(function () {
           self.trendLoading = false;
+          // 先卸载骨架屏再初始化：容器在 loading 期间不存在，提前 init 会静默拿到 null
+          self.$nextTick(self.renderTrend);
         });
     },
     nowText() {
@@ -210,6 +235,12 @@ export default {
     renderTrend() {
       const dom = document.getElementById('workbenchMsgTrend');
       if (!dom) { return; }
+      // 错误态会把容器整块卸载并重建：旧 ECharts 实例仍指向脱离文档的节点，
+      // 继续 setOption 会得到一张空白图。DOM 变了就先销毁再重建。
+      if (this.charts.trend && this.charts.trend.getDom() !== dom) {
+        this.charts.trend.dispose();
+        this.charts.trend = null;
+      }
       if (!this.charts.trend) {
         this.charts.trend = echarts.init(dom);
       }
@@ -267,30 +298,7 @@ export default {
   box-sizing: border-box;
 }
 
-.page-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: var(--space-4);
-}
-
-.page-title {
-  font-size: var(--font-h1);
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.page-sub {
-  margin-top: var(--space-1);
-  font-size: var(--font-caption);
-  color: var(--text-muted);
-}
-
-.page-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
+/* 页头样式复用 App.vue 全局类（由 PageHeader 承载），这里不再重复定义 */
 
 .updated-at {
   font-size: var(--font-caption);
@@ -319,6 +327,19 @@ export default {
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
   cursor: pointer;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.task-card:hover {
+  border-color: var(--state-info-border);
+  box-shadow: var(--shadow-floating);
+  transform: translateY(-1px);
+}
+
+.task-card:focus-visible,
+.quick-card:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .task-icon {
@@ -349,7 +370,7 @@ export default {
 }
 
 .task-value {
-  font-size: var(--font-display);
+  font-size: var(--font-kpi);
   font-weight: 700;
   line-height: 1.2;
   color: var(--text-primary);
@@ -375,6 +396,13 @@ export default {
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
   cursor: pointer;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.quick-card:hover {
+  border-color: var(--state-info-border);
+  box-shadow: var(--shadow-floating);
+  transform: translateY(-1px);
 }
 
 .quick-card i {

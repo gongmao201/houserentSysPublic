@@ -123,6 +123,19 @@ const network = {
   findAllTags(params){
     return request(POST,path.findAllTags,params)
   },
+  //收藏（config 可选：{noLoading:true} 关闭全屏遮罩，页面自带骨架/局部 loading 时使用）
+  findCollectionPage(params, config){
+    return request(POST,path.findCollectionPage,params,config)
+  },
+  findCollectionHousePage(params, config){
+    return requestJson(POST,path.findCollectionHousePage,params,config)
+  },
+  saveCollection(params){
+    return requestJson(POST,path.saveCollection,params)
+  },
+  deleteCollection(params){
+    return requestJson(POST,path.deleteCollection,params)
+  },
   //标签管理（tag/save、tag/delete 后端用表单参数，不能走 JSON）
   findTagPage(params){
     return request(POST,path.findTagPage,params)

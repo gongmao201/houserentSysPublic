@@ -119,8 +119,18 @@
     -->
     <div class="drawer-footer">
       <el-button @click="handleClose">关闭</el-button>
-      <el-button v-if="house" @click="$emit('edit', house)">编辑房源</el-button>
-      <el-button v-if="house" type="primary" @click="goAudit">平台核验</el-button>
+      <el-button
+        v-if="house"
+        :loading="favBusy"
+        :icon="collected ? 'el-icon-star-on' : 'el-icon-star-off'"
+        class="fav-btn"
+        :class="{ 'fav-on': collected }"
+        @click="toggleFavorite"
+      >{{ collected ? '已收藏' : '收藏' }}</el-button>
+      <template v-if="house && manage">
+        <el-button @click="$emit('edit', house)">编辑房源</el-button>
+        <el-button type="primary" @click="goAudit">平台核验</el-button>
+      </template>
     </div>
   </el-drawer>
 </template>
@@ -138,7 +148,9 @@ export default {
   props: {
     visible: { type: Boolean, default: false },
     /**列表行数据：存量 findPage 已返回全部字段，抽屉不再额外请求详情接口 */
-    house: { type: Object, default: null }
+    house: { type: Object, default: null },
+    /**管理动作（编辑/平台核验）：找房视角只看房源时传 false */
+    manage: { type: Boolean, default: true }
   },
   data() {
     return {
@@ -146,7 +158,10 @@ export default {
       ratingError: null,
       summary: null,
       reviews: [],
-      radarChart: null
+      radarChart: null,
+      collected: false,
+      collectionId: '',
+      favBusy: false
     };
   },
   computed: {
@@ -177,9 +192,15 @@ export default {
     visible: function (val) {
       if (val && this.house) {
         this.loadRating();
+        this.loadFavorite();
       }
       if (!val) {
         this.disposeRadar();
+      }
+    },
+    'house.id': function () {
+      if (this.visible) {
+        this.loadFavorite();
       }
     }
   },
@@ -199,6 +220,72 @@ export default {
     },
     handleClose() {
       this.$emit('update:visible', false);
+    },
+    /**
+     * 收藏态：collection/findPage 按 houseId 取本人那条记录。
+     * 失败只当「未收藏」处理，不弹错误、不阻塞房源主信息。
+     *
+     * @param {boolean} keepState 收藏成功后回读记录 id 时传 true：
+     *        不清空已置位的收藏态，避免按钮「已收藏 → 收藏」闪一下。
+     * 这里走 noLoading：辅助查询不该在打开详情时整屏弹 Loading 遮罩。
+     */
+    loadFavorite(keepState) {
+      const houseId = this.house && this.house.id;
+      if (!keepState) {
+        this.collected = false;
+        this.collectionId = '';
+      }
+      if (!houseId) { return; }
+      this.$network.findCollectionPage(
+        { houseId: houseId, pageNo: 1, pageSize: 1 },
+        { noLoading: true }
+      ).then(res => {
+        // 抽屉切换房源较快时，丢弃上一次请求的迟到结果
+        if (!this.house || this.house.id !== houseId) { return; }
+        const body = res && res.data;
+        const row = body && body.list && body.list[0];
+        if (row && row.houseId === houseId) {
+          this.collected = true;
+          this.collectionId = row.id;
+        }
+      }).catch(err => {
+        // 收藏态属于辅助信息：降级为未收藏，但保留日志便于排查（不静默吞错）
+        console.warn('[houseDetail] 收藏态获取失败', err);
+      });
+    },
+    toggleFavorite() {
+      const houseId = this.house && this.house.id;
+      if (!houseId || this.favBusy) { return; }
+      this.favBusy = true;
+      if (this.collected && this.collectionId) {
+        this.$network.deleteCollection({ id: this.collectionId }).then(res => {
+          const body = res && res.data;
+          if (body && String(body.code) === '200') {
+            this.collected = false;
+            this.collectionId = '';
+            this.$message.success('已取消收藏');
+          } else {
+            this.$message.warning((body && body.message) || '取消收藏失败');
+          }
+        }).catch(() => {
+          this.$message.error('取消收藏失败，请稍后重试');
+        }).then(() => { this.favBusy = false; });
+        return;
+      }
+      this.$network.saveCollection({ houseId: houseId }).then(res => {
+        const body = res && res.data;
+        if (body && String(body.code) === '200') {
+          this.collected = true;
+          this.$message.success('已收藏，可在「我的收藏」查看');
+          // 后端 save 不回记录 id：回读一次拿到 collectionId，保证能取消。
+          // keepState=true：回读期间保持「已收藏」态，避免按钮闪回未收藏。
+          this.loadFavorite(true);
+        } else {
+          this.$message.warning((body && body.message) || '收藏失败');
+        }
+      }).catch(() => {
+        this.$message.error('收藏失败，请稍后重试');
+      }).then(() => { this.favBusy = false; });
     },
     goAudit() {
       const houseId = this.house && this.house.id;
@@ -411,6 +498,14 @@ export default {
   width: 100%;
   height: 260px;
   margin-top: var(--space-3);
+}
+/* 收藏态：金色描边 + 实心星，未收藏保持中性按钮 */
+.fav-on,
+.fav-on:hover,
+.fav-on:focus {
+  color: var(--state-warning-text);
+  border-color: var(--state-warning-border);
+  background-color: var(--state-warning-bg);
 }
 /* 动作条横向铺满抽屉（抵消 body 的左右内边距），按钮本身仍保持 20px 内缩 */
 .drawer-footer {

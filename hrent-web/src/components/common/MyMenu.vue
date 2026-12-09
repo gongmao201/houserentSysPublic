@@ -97,7 +97,9 @@ const TASK_GROUPS = [
     roles: [0, 1, 2],
     items: [
       { url: '/houseManage', name: '房源列表' },
+      { url: '/hotRank', name: '房源热度榜' },
       { url: '/aiRecommend', name: '智能推荐找房' },
+      { url: '/collection', name: '我的收藏' },
       { url: '/lookHouseApply', name: '我的看房申请' },
       { url: '/rentHouseApply', name: '我的租房申请' }
     ]

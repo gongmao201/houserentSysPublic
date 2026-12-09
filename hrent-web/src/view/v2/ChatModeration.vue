@@ -205,8 +205,8 @@ export default {
 
 <style scoped>
 .dispute-card {
-  background: #fff;
-  border: 1px solid #ebeef5;
+  background: var(--bg-card);
+  border: 1px solid var(--border-base);
   border-radius: 8px;
   padding: 14px 16px;
   margin-bottom: 12px;
@@ -228,18 +228,18 @@ export default {
 .conv-id {
   font-family: 'SFMono-Regular', Consolas, monospace;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-muted);
 }
 
 .dispute-meta {
   display: flex;
   gap: 12px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-muted);
 }
 
 .context {
-  background: #f7f8fa;
+  background: var(--bg-subtle);
   border-radius: 6px;
   padding: 8px 12px;
   margin-bottom: 10px;
@@ -251,27 +251,27 @@ export default {
   gap: 10px;
   padding: 3px 0;
   font-size: 13px;
-  color: #606266;
+  color: var(--text-secondary);
 }
 
 .ctx-hit {
-  background: #fef0f0;
+  background: var(--state-danger-bg);
   border-radius: 4px;
   padding: 6px 8px;
   margin: 4px 0;
-  color: #f56c6c;
+  color: var(--state-danger-text);
   font-weight: 600;
 }
 
 .ctx-time {
   font-family: Consolas, monospace;
   font-size: 11px;
-  color: #c0c4cc;
+  color: var(--state-muted-ink);
   white-space: nowrap;
 }
 
 .ctx-who {
-  color: #909399;
+  color: var(--text-muted);
   white-space: nowrap;
 }
 

@@ -155,6 +155,12 @@ public interface V2Mapper {
     Map<String, Object> getHouseBrief(@Param("houseId") String houseId);
 
     /**
+     * [HOT] 房源热度榜：收藏 / 看房申请 / 租房申请三路计数加权。
+     * 权重 3 : 2 : 5，只统计已上架（state=1）未删除房源；房源热度榜为课程创新点，口径写死在此处。
+     */
+    List<Map<String, Object>> findHotHouses(@Param("limit") int limit);
+
+    /**
      * 回复评价：UPDATE 自带「尚无回复」条件，把 check-then-act 收敛成单条原子写。
      * 并发两次回复只有第一次能改到行，第二次影响行数为 0 → 409。
      */

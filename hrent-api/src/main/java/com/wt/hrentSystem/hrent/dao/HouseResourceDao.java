@@ -48,6 +48,9 @@ public interface HouseResourceDao extends PagedDao<HouseResource> {
     //查询我收藏的房源
     List<HouseResource> findCollectionHousePage(HouseResource houseResource);
 
+    // [COLLECT] 我收藏的房源总数：与 findCollectionHousePage 同条件，供 Web 端真分页
+    Integer findCollectionHouseCount(HouseResource houseResource);
+
     //查询我正在租的房源
     List<HouseResource> findRentingHousePage(HouseResource houseResource);
 

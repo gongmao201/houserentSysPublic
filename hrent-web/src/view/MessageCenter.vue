@@ -1,14 +1,10 @@
 <template>
   <div class="message-center">
-    <div class="page-head">
-      <div>
-        <div class="page-title">消息中心</div>
-        <div class="page-sub">系统通知、业务提醒与未读消息都在这里，可按时间粒度查看消息量变化</div>
-      </div>
-      <div class="page-actions">
+    <PageHeader title="消息中心" sub="系统通知、业务提醒与未读消息都在这里，可按时间粒度查看消息量变化">
+      <template v-slot:actions>
         <el-button size="small" icon="el-icon-refresh" :loading="loading" @click="loadAll">刷新</el-button>
-      </div>
-    </div>
+      </template>
+    </PageHeader>
 
     <!-- 概览：未读 + 总量 + 分类 -->
     <el-row :gutter="16" class="kpi-row">
@@ -56,6 +52,7 @@
         :empty="!trendLoading && !trendErr && !trendLabels.length"
         empty-text="暂无消息数据"
         :rows="3"
+        keep-content
         @retry="loadTrend"
       >
         <div id="messageTrend" class="chart"></div>
@@ -83,7 +80,8 @@
             v-for="item in list"
             :key="item.id"
             class="msg-item"
-            :class="{ 'is-unread': item.state === 0 }"
+            :class="{ 'is-unread': item.state === 0, 'is-leaving': item._leaving }"
+            :aria-label="(item.title || item.messageName || '系统消息') + '，' + (item.state === 0 ? '未读' : '已读')"
             @click="read(item)"
           >
             <div class="msg-head">
@@ -114,6 +112,7 @@ import echarts, { tokenColor } from '../utils/echarts';
 import { v2 } from '../network/v2';
 import { GRANULARITIES, defaultRange, formatBucketLabel, messageCategoryLabel } from '../utils/stats';
 import ListState from '../components/ListState';
+import PageHeader from '../components/common/PageHeader';
 
 /**
  * 消息中心（独立页面）。
@@ -123,7 +122,7 @@ import ListState from '../components/ListState';
  */
 export default {
   name: 'MessageCenter',
-  components: { ListState },
+  components: { ListState, PageHeader },
   data() {
     return {
       loading: false,
@@ -187,13 +186,14 @@ export default {
         .then(function (res) {
           self.trendLabels = (res && res.labels) || [];
           self.trendValues = (res && res.values) || [];
-          self.$nextTick(self.renderTrend);
         })
         .catch(function (err) {
           self.trendErr = err;
         })
         .then(function () {
           self.trendLoading = false;
+          // 先卸载骨架屏再初始化：容器在 loading 期间不存在，提前 init 会静默拿到 null
+          self.$nextTick(self.renderTrend);
         });
     },
     loadList() {
@@ -230,31 +230,69 @@ export default {
       this.page.pageNo = val;
       this.applyPage();
     },
-    /**点开消息即标记已读（与旧弹窗行为一致） */
+    /**
+     * 点开未读消息即标记已读。
+     *
+     * 乐观更新：先播 240ms 收起动画、从未读列表移出、未读数 -1；
+     * 请求失败再把这条按原下标插回原位、未读数补回并提示，
+     * 避免「点一下等一秒列表才动」。已读消息与动画中的条目直接忽略。
+     */
     read(item) {
-      if (item.state !== 0) {
+      if (item.state !== 0 || item._leaving) {
         return;
       }
       const self = this;
+      const originIndex = this.allMessages.findIndex(function (m) { return m.id === item.id; });
+
+      this.$set(item, '_leaving', true);
+      this.unreadCount = Math.max(0, this.unreadCount - 1);
+
+      const removeFromList = function () {
+        // 用「当前」筛选态而不是点击时的快照：240ms 内切到已读页会重新拉列表，
+        // 此时再按旧快照删除，会把刚出现在已读列表里的同一条消息误删。
+        if (self.state !== 0) { return; }
+        const index = self.allMessages.findIndex(function (m) { return m.id === item.id; });
+        if (index > -1) {
+          self.allMessages.splice(index, 1);
+          self.applyPage();
+        }
+      };
+
+      // 与 .msg-item.is-leaving 的 animation-duration 保持一致
+      const timer = setTimeout(removeFromList, 240);
+
       this.$network.changeMessage({ id: item.id, state: 1 })
         .then(function (res) {
-          if (res.data.code != '200') {
-            return;
+          const body = (res && res.data) || {};
+          if (body.code != '200') {
+            throw new Error(body.message || '标记已读失败');
           }
           item.state = 1;
-          self.unreadCount = Math.max(0, self.unreadCount - 1);
-          if (self.state === 0) {
-            self.allMessages = self.allMessages.filter(function (m) { return m.id !== item.id; });
-            self.applyPage();
-          }
         })
         .catch(function (err) {
-          console.error('[messageCenter] 标记已读失败', err);
+          clearTimeout(timer);
+          self.$set(item, '_leaving', false);
+          self.unreadCount = self.unreadCount + 1;
+          // 回滚：按下标放回原位，列表位置与未读数都回到点击前。
+          // 只回填未读页：已读页重新拉过列表，这条在后端仍是未读，本就不该出现。
+          const exist = self.allMessages.some(function (m) { return m.id === item.id; });
+          if (self.state === 0 && !exist) {
+            const at = originIndex > -1 ? originIndex : self.allMessages.length;
+            self.allMessages.splice(at, 0, item);
+            self.applyPage();
+          }
+          self.$message.error((err && err.message) || '标记已读失败，请重试');
         });
     },
     renderTrend() {
       const dom = document.getElementById('messageTrend');
       if (!dom) { return; }
+      // 错误态/空态会把容器整块卸载再重建：旧实例仍指向已脱离文档的节点，
+      // 继续 setOption 页面看起来就是空白图。DOM 变了就重建实例。
+      if (this.charts.trend && this.charts.trend.getDom() !== dom) {
+        this.charts.trend.dispose();
+        this.charts.trend = null;
+      }
       if (!this.charts.trend) {
         this.charts.trend = echarts.init(dom);
       }
@@ -316,30 +354,7 @@ export default {
   box-sizing: border-box;
 }
 
-.page-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: var(--space-4);
-}
-
-.page-title {
-  font-size: var(--font-h1);
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.page-sub {
-  margin-top: var(--space-1);
-  font-size: var(--font-caption);
-  color: var(--text-muted);
-}
-
-.page-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
+/* 页头样式复用 App.vue 全局类（由 PageHeader 承载），这里不再重复定义 */
 
 .group-title {
   display: flex;
@@ -434,6 +449,36 @@ export default {
   padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--border-light);
   cursor: pointer;
+}
+
+/* 标记已读后的收起动画：塌高度 + 淡出，结束后由 read() 从数据里移除 */
+.msg-item.is-leaving {
+  overflow: hidden;
+  pointer-events: none;
+  animation: msg-item-collapse 0.24s ease forwards;
+}
+
+@keyframes msg-item-collapse {
+  from {
+    max-height: 320px;
+    padding-top: var(--space-3);
+    padding-bottom: var(--space-3);
+    opacity: 1;
+  }
+  to {
+    max-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-color: transparent;
+    opacity: 0;
+  }
+}
+
+/* 尊重系统「减少动态效果」：直接消失，不做位移与淡出 */
+@media (prefers-reduced-motion: reduce) {
+  .msg-item.is-leaving {
+    animation-duration: 0.01ms;
+  }
 }
 
 .msg-item:hover {

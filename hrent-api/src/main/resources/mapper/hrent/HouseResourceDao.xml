@@ -494,20 +494,35 @@
         </if>
     </select>
 
-    <!--查询我收藏的房源-->
-    <select id="findCollectionHousePage" resultMap="HouseResourceMap">
-        select <include refid="houseResourceCols"></include>
-        from hrent_house_resource a
-        where a.del_flag = 0
+    <!--
+      [COLLECT] 收藏房源筛选条件：列表与总数共用一份，
+      避免两处条件各写一遍后漂移（改一处忘另一处，分页总数就会对不上）。
+    -->
+    <sql id="collectionHouseFilter">
+        a.del_flag = 0
         and a.id in (select b.house_id from hrent_collection b
                                        where b.del_flag = 0
                                        <if test="currentUser != null">
                                            and b.user_id = #{currentUser.id}
                                        </if> )
+    </sql>
+
+    <!--查询我收藏的房源-->
+    <select id="findCollectionHousePage" resultMap="HouseResourceMap">
+        select <include refid="houseResourceCols"></include>
+        from hrent_house_resource a
+        where <include refid="collectionHouseFilter"></include>
         <!-- [PERF-02] 服务端分页 -->
         <if test="page != null">
             limit #{page.start}, #{page.pageSize}
         </if>
+    </select>
+
+    <!-- [COLLECT] 我收藏的房源总数：与 findCollectionHousePage 同条件 -->
+    <select id="findCollectionHouseCount" resultType="int">
+        select count(1)
+        from hrent_house_resource a
+        where <include refid="collectionHouseFilter"></include>
     </select>
 
     <!--查询我正在租的房源-->

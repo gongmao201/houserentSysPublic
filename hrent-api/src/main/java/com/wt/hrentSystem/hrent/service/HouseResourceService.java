@@ -372,6 +372,9 @@ public class HouseResourceService extends BaseService<HouseResourceDao, HouseRes
         // [PERF-01] 批量回填图片与标签（原逐条查询，10 条房源会打出 20 条 SQL）
         fillPicsAndTags(list);
         page.setList(list);
+        // [COLLECT] 原实现 count 恒为 0，Web 端分页条拿不到总数；补一次同条件 count
+        Integer count = this.dao.findCollectionHouseCount(houseResource);
+        page.setCount(count == null ? 0 : count);
         return page;
     }
 

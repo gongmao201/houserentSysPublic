@@ -19,7 +19,7 @@
     <div class="form-panel">
       <div class="form-box">
         <el-tabs v-model="option" class="login-tabs">
-          <el-tab-pane label="登录" name="login">
+          <el-tab-pane label="账号登录" name="login">
             <h2 class="login-title">房屋租赁管理系统登录</h2>
 
             <el-alert
@@ -82,12 +82,20 @@
                 <el-tooltip content="暂未开放自助找回，如需重置请联系管理员" placement="top">
                   <div class="forget forget-disabled">忘记密码？（暂未开放）</div>
                 </el-tooltip>
-                <div class="newUser" @click="toRegister">新用户？</div>
+                <div
+                  class="newUser"
+                  role="button"
+                  tabindex="0"
+                  aria-label="注册房东账号"
+                  @click="toRegister"
+                  @keydown.enter.prevent="toRegister"
+                  @keydown.space.prevent="toRegister"
+                >新用户？</div>
               </div>
             </el-form>
           </el-tab-pane>
 
-          <el-tab-pane label="注册" name="register">
+          <el-tab-pane label="房东注册" name="register">
             <div class="registerTitle"><h2>注册房东账号</h2></div>
             <el-form autocomplete="on" :model="registerForm" :rules="registerRuleForm" ref="registerForm" status-icon>
               <el-form-item prop="loginName">
@@ -441,9 +449,10 @@ export default {
 /* ---------- 左侧品牌区 ---------- */
 .brand-panel {
   flex: 0 0 50%;
-  padding: 64px 56px;
+  padding: var(--space-9) var(--space-8);
   color: var(--text-inverse);
-  background: linear-gradient(140deg, var(--brand-primary) 0%, var(--brand-primary-hover) 100%);
+  /* 深色端点走 design/tokens.json 的 brand.deep，组件里不写十六进制 */
+  background-image: linear-gradient(150deg, var(--brand-deep) 0%, var(--brand-primary) 100%);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -466,7 +475,7 @@ export default {
 .brand-name {
   font-size: var(--font-h1);
   font-weight: 600;
-  line-height: 28px;
+  line-height: 1.3;
 }
 
 .brand-points {
@@ -489,16 +498,37 @@ export default {
 /* ---------- 右侧表单区 ---------- */
 .form-panel {
   flex: 0 0 50%;
-  background-color: var(--bg-card);
+  background-color: var(--bg-page);
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: var(--space-8);
+  box-sizing: border-box;
 }
 
 .form-box {
   width: 100%;
-  max-width: 420px;
-  padding: 48px 0;
+  max-width: 480px;
+  padding: var(--space-9) var(--space-7);
+  box-sizing: border-box;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-soft);
+}
+
+/* 登录 / 注册二选一：页签居中，切换只切面板，不清空已填账号 */
+.login-tabs /deep/ .el-tabs__header {
+  margin-bottom: var(--space-6);
+}
+
+.login-tabs /deep/ .el-tabs__nav-scroll {
+  display: flex;
+  justify-content: center;
+}
+
+.login-tabs /deep/ .el-tabs__item {
+  font-size: var(--font-body);
 }
 
 .login-title {
@@ -519,7 +549,7 @@ export default {
 
 .login-submit {
   width: 100%;
-  height: 44px;
+  min-height: var(--touch-min);
   font-size: var(--font-h2);
 }
 
@@ -537,6 +567,16 @@ export default {
 .newUser {
   cursor: pointer;
   color: var(--brand-primary);
+  border-radius: var(--radius-xs);
+}
+
+.newUser:hover {
+  color: var(--brand-primary-hover);
+}
+
+.newUser:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .registerTitle h2 {

@@ -91,6 +91,18 @@ const RentHouseApply = resolve => {
     resolve(require('../view/apply/RentHouseApply'))
   }, 'rent-apply')
 };
+// 我的收藏（用户端）：列表 + 取消收藏
+const Collection = resolve => {
+  require.ensure(['../view/Collection'], () => {
+    resolve(require('../view/Collection'))
+  }, 'collection')
+};
+// 房源热度榜（创新点）：前三名卡片 + 其余表格
+const HotRank = resolve => {
+  require.ensure(['../view/v2/HotRank'], () => {
+    resolve(require('../view/v2/HotRank'))
+  }, 'hot-rank')
+};
 const LookHouseApply = resolve => {
   require.ensure(['../view/apply/LookHouseApply'], () => {
     resolve(require('../view/apply/LookHouseApply'))
@@ -146,6 +158,16 @@ const router = new Router({
           path: '/houseRenting',
           name: 'houseRenting',
           component: HouseRenting
+        },
+        {
+          path: '/collection',
+          name: 'collection',
+          component: Collection
+        },
+        {
+          path: '/hotRank',
+          name: 'hotRank',
+          component: HotRank
         },
         {
           path: '/rentRecord',

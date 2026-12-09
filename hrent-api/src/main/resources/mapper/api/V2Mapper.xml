@@ -378,4 +378,47 @@
           AND (reply IS NULL OR TRIM(reply) = '')
     </update>
 
+    <!--
+      [HOT] 房源热度榜（课程创新点）
+      热度 = 收藏数×3 + 看房申请数×2 + 租房申请数×5，只统计已上架未删除房源。
+      三路先各自 group by 再 left join，避免多表 join 后 count 互相放大（笛卡尔积）。
+    -->
+    <select id="findHotHouses" resultType="map">
+        SELECT h.id                                   AS houseId,
+               h.province                             AS province,
+               h.city                                 AS city,
+               h.county                               AS county,
+               h.address                              AS address,
+               h.money                                AS money,
+               h.money_fen                            AS moneyFen,
+               h.area                                 AS area,
+               h.house_type                           AS houseType,
+               (SELECT d.label FROM sys_dict d
+                 WHERE d.type = 'house_type' AND d.value = h.house_type LIMIT 1) AS houseTypeStr,
+               h.rent_type                            AS rentType,
+               h.state                                AS state,
+               h.create_time                          AS createTime,
+               COALESCE(c.cnt, 0)                     AS favoriteCount,
+               COALESCE(v.cnt, 0)                     AS viewApplyCount,
+               COALESCE(r.cnt, 0)                     AS rentApplyCount,
+               (COALESCE(c.cnt, 0) * 3 + COALESCE(v.cnt, 0) * 2 + COALESCE(r.cnt, 0) * 5) AS heatScore,
+               (SELECT p.url FROM hrent_pic p
+                 WHERE p.house_id = h.id AND p.del_flag = 0
+                 ORDER BY p.create_time ASC, p.id ASC LIMIT 1) AS coverUrl
+        FROM hrent_house_resource h
+        LEFT JOIN (SELECT house_id, COUNT(1) cnt FROM hrent_collection
+                    WHERE del_flag = 0 AND house_id IS NOT NULL
+                    GROUP BY house_id) c ON c.house_id = h.id
+        LEFT JOIN (SELECT house_id, COUNT(1) cnt FROM hrent_apply_view
+                    WHERE del_flag = 0 AND house_id IS NOT NULL
+                    GROUP BY house_id) v ON v.house_id = h.id
+        LEFT JOIN (SELECT house_id, COUNT(1) cnt FROM hrent_apply_rent
+                    WHERE del_flag = 0 AND house_id IS NOT NULL
+                    GROUP BY house_id) r ON r.house_id = h.id
+        WHERE h.del_flag = 0
+          AND h.state = 1
+        ORDER BY heatScore DESC, favoriteCount DESC, h.create_time DESC
+        LIMIT #{limit}
+    </select>
+
 </mapper>

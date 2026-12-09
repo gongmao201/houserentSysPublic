@@ -41,6 +41,11 @@ export const path={
   findHouseByRole:'houseResource/findByRole',
   saveHouse:'houseResource/save',
   deleteHouse:'houseResource/delete',
+  //收藏
+  findCollectionPage:'collection/findPage',
+  saveCollection:'collection/save',
+  deleteCollection:'collection/delete',
+  findCollectionHousePage:'houseResource/findCollectionHousePage',
 
   //标签
   findAllTags:'tag/findAll',

@@ -6,6 +6,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 /**
@@ -48,6 +49,16 @@ public class ApiExceptionHandler {
     public ApiResponse<Object> onIllegalArgument(IllegalArgumentException e) {
         log.warn("v2 参数非法 traceId=" + TraceIds.get(), e);
         return ApiResponse.fail(ApiCodes.BAD_REQUEST, "参数不合法：" + e.getMessage());
+    }
+
+    /**
+     * 查询参数类型不匹配（如 ?limit=abc）：原来落到兜底分支返回 500，
+     * 对客户端是「服务异常」，实际是请求参数错误，这里显式映射为 400。
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ApiResponse<Object> onTypeMismatch(MethodArgumentTypeMismatchException e) {
+        log.warn("v2 参数类型错误 traceId=" + TraceIds.get() + " name=" + e.getName());
+        return ApiResponse.fail(ApiCodes.BAD_REQUEST, "参数类型不合法：" + e.getName());
     }
 
     /**

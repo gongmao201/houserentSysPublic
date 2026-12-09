@@ -1,7 +1,7 @@
 <template>
   <div class="list-state">
-    <!-- 加载态：骨架屏（Element UI 2.15 内置 el-skeleton） -->
-    <div v-if="loading" class="list-state__skeleton">
+    <!-- 加载态：骨架屏（Element UI 2.15 内置 el-skeleton）；刷新且保留内容时不走这里 -->
+    <div v-if="loading && !keepVisible" class="list-state__skeleton">
       <el-skeleton :rows="rows" animated></el-skeleton>
     </div>
 
@@ -28,8 +28,13 @@
       </el-empty>
     </div>
 
-    <!-- 正常态 -->
-    <slot v-else></slot>
+    <!-- 正常态：刷新中可保留旧内容，只在顶部走一条进度线，避免整块表格/图表消失 -->
+    <template v-else>
+      <div v-if="loading" class="list-state__refresh" role="status" aria-live="polite">
+        <span class="list-state__refresh-bar"></span>
+      </div>
+      <slot></slot>
+    </template>
   </div>
 </template>
 
@@ -49,9 +54,24 @@ export default {
     empty: { type: Boolean, default: false },
     emptyText: { type: String, default: '暂无数据' },
     /**骨架屏行数 */
-    rows: { type: Number, default: 5 }
+    rows: { type: Number, default: 5 },
+    /**
+     * 刷新时保留旧内容。默认 false，与现有页面行为完全一致。
+     * 打开后只有首次加载显示骨架，二次筛选/翻页改为顶部进度线，
+     * 避免长表格与 ECharts 容器在每次查询时整块卸载重建。
+     */
+    keepContent: { type: Boolean, default: false }
+  },
+  data() {
+    return {
+      // 首次拿到数据后才允许「刷新保留内容」，否则首屏会先闪一个空表格
+      hasRendered: false
+    };
   },
   computed: {
+    keepVisible() {
+      return this.keepContent && this.hasRendered;
+    },
     errorMessage() {
       if (!this.error) { return ''; }
       return this.error.message || '请求失败';
@@ -85,6 +105,19 @@ export default {
       }
       document.body.removeChild(input);
     }
+  },
+  mounted() {
+    if (!this.loading) {
+      this.hasRendered = true;
+    }
+  },
+  watch: {
+    loading: function (val) {
+      // 任何一次加载结束都算「已有内容」，之后的刷新才可以保留旧画面
+      if (!val) {
+        this.hasRendered = true;
+      }
+    }
   }
 };
 </script>
@@ -92,6 +125,36 @@ export default {
 <style scoped>
 .list-state__skeleton {
   padding: var(--space-4) 0;
+}
+
+/* 刷新进度线：2px 高度，不占位、不推动下方内容 */
+.list-state__refresh {
+  height: 2px;
+  margin-bottom: var(--space-2);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background-color: var(--brand-primary-soft);
+}
+
+.list-state__refresh-bar {
+  display: block;
+  width: 40%;
+  height: 100%;
+  background-color: var(--brand-primary);
+  animation: list-state-slide 1.1s ease-in-out infinite;
+}
+
+@keyframes list-state-slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(250%); }
+}
+
+/* 尊重系统「减少动态效果」设置 */
+@media (prefers-reduced-motion: reduce) {
+  .list-state__refresh-bar {
+    width: 100%;
+    animation: none;
+  }
 }
 .list-state__error-actions {
   margin-top: var(--space-2);
