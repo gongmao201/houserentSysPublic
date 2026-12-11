@@ -32,7 +32,15 @@ html body {
   font-family: var(--font-family);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  text-align: center;
+  /*
+   * [UI-P1-4] 原来是 text-align: center（脚手架遗留）。
+   * 后果不是"整页居中"那么明显，而是隐蔽的：页头的 .page-title 是块级元素，
+   * 盒子宽度被同一 flex 项里更长的 .page-sub 撑开（如 156px 盒装 90px 标题），
+   * 于是标题文字被居中，比自己的副标题右移约 33px —— 实测 房源管理 标题 293px / 副标题 260px。
+   * 账单页因为 .page-head 显式写了 left 才没这个现象，两套页头由此看起来对不齐。
+   * 这里统一回左对齐；确实需要居中的局部（按钮、空态、登录页）各自已有显式 text-align。
+   */
+  text-align: left;
   color: var(--text-primary);
   /*margin-top: 60px;*/
 }
@@ -130,6 +138,48 @@ html[data-a11y="large"] .el-table th.el-table__cell {
 html[data-a11y="large"] .el-drawer__body,
 html[data-a11y="large"] .el-dialog__body {
   font-size: var(--font-body);
+}
+
+/*
+ * [UI-P1-5] 图片占位与失败兜底（全局，供各页 el-image 的 placeholder / error 插槽复用）。
+ * 背景：el-image 在 src 未返回前是一片空白，列表缩略图与详情大图在弱网下会先闪白再出图；
+ * 房源图走 /hrent/images 下发的本地文件，首屏并发十几张时这个白屏是可感知的。
+ * 用法：
+ *   <el-image :src="...">
+ *     <div slot="placeholder" class="img-skeleton"></div>
+ *     <div slot="error" class="img-fallback"><i class="el-icon-picture-outline"></i></div>
+ *   </el-image>
+ */
+.img-skeleton {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(100deg, var(--bg-subtle) 35%, var(--bg-hover) 50%, var(--bg-subtle) 65%);
+  background-size: 220% 100%;
+  animation: img-skeleton-shimmer 1.3s ease-in-out infinite;
+}
+
+@keyframes img-skeleton-shimmer {
+  from { background-position: 160% 0; }
+  to { background-position: -60% 0; }
+}
+
+/* 动效规范要求尊重系统「减少动态效果」设置，骨架屏不应该成为例外 */
+@media (prefers-reduced-motion: reduce) {
+  .img-skeleton {
+    animation: none;
+    background: var(--bg-hover);
+  }
+}
+
+.img-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: 20px;
 }
 
 /* 触控设备/平板：所有可点控件至少 48px 高，满足 docs/46 P1-8 */

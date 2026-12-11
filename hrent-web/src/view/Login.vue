@@ -3,7 +3,18 @@
     <!-- 左侧品牌视觉区：纯样式，无逻辑 -->
     <div class="brand-panel">
       <div class="brand-head">
-        <img class="brand-logo" :src="picLocal + logoUrl" alt="系统 logo">
+        <!-- [FIX-logo] 与顶栏同源：登录页右侧已有 brand-name 文本，这里只放方形图标标，
+             避免把 240×80 的横版组合标塞进 56×56 方框（contain 后只剩一条小图形） -->
+        <img
+          v-if="!logoFailed"
+          class="brand-logo"
+          :src="picLocal + logoUrl"
+          width="48"
+          height="48"
+          alt="系统 logo"
+          @error="logoFailed = true"
+        >
+        <span v-else class="brand-logo brand-logo--fallback" aria-hidden="true">房</span>
         <div class="brand-name">房屋租赁管理系统</div>
       </div>
       <ul class="brand-points">
@@ -224,7 +235,8 @@ export default {
     return {
       option:'login',
       picLocal:base.picLocal,
-      logoUrl:"/default/system/loginLogo.png",
+      logoUrl:"/default/system/loginLogoMark.png",
+      logoFailed:false,
       loginForm: {
         username: "admin",
         password: ""
@@ -465,11 +477,21 @@ export default {
 }
 
 .brand-logo {
-  width: 56px;
-  height: 56px;
+  /* 方形图标标：48px 视觉尺寸 + contain，不再强撑白底方盒 */
+  width: 48px;
+  height: 48px;
   border-radius: var(--radius-card);
-  background-color: var(--bg-card);
   object-fit: contain;
+  display: block;
+}
+
+.brand-logo--fallback {
+  background-color: var(--bg-card);
+  color: var(--brand-primary);
+  font-size: var(--font-h2);
+  font-weight: 700;
+  text-align: center;
+  line-height: 48px;
 }
 
 .brand-name {

@@ -44,6 +44,10 @@ function buildTokensCss(t) {
   Object.keys(colorGroups).forEach(function (group) {
     var bucket = colorGroups[group] || {};
     Object.keys(bucket).forEach(function (key) {
+      // [A11Y-P1-6] --text-muted 的历史值是 #9CA3AF：白底 2.54:1、页面底 #F5F7FA 2.44:1，
+      // 不达 WCAG AA 的 4.5:1，且全站 82 处引用它（辅助说明 / 表格副行 / 时间戳）。
+      // 现为 #667085：白底 4.97:1、#F5F7FA 4.64:1。没有取 #6B7280，因为它在 #F5F7FA 上
+      // 恰好 4.50:1，卡在阈值上，任何取整都会变成不达标。改值请同步 design/tokens.json。
       lines.push('  ' + cssVarName(group, key) + ': ' + bucket[key] + ';');
     });
   });

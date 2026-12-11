@@ -1,0 +1,78 @@
+{
+  "id": "stress",
+  "title": "现金压力测试",
+  "description": "低起始现金、高日成本、事件顺序错位，用于验证失败态、复盘和探针的鲁棒性。",
+  "totalDays": 3,
+  "startingCashCents": 240000,
+  "dailyCostCents": 150000,
+  "marketRatePerSqmCents": 8600,
+  "marketRateNote": "高压市场基准，用于测试高租金/低需求场景。",
+  "applicantTemplates": [
+    {
+      "name": "林知夏",
+      "occupation": "产品设计师",
+      "incomeCents": 1600000,
+      "budgetFactor": 1.02,
+      "quiet": "quiet",
+      "pets": "no",
+      "tone": "#D9C7B3",
+      "note": "作息规律，愿意为安静补差价"
+    },
+    {
+      "name": "罗一舟",
+      "occupation": "自由摄影师",
+      "incomeCents": 1380000,
+      "budgetFactor": 0.94,
+      "quiet": "street",
+      "pets": "yes",
+      "tone": "#C8D8CF",
+      "note": "养一只猫，对临街噪音不敏感"
+    },
+    {
+      "name": "许知意",
+      "occupation": "中学教师",
+      "incomeCents": 1520000,
+      "budgetFactor": 0.99,
+      "quiet": "quiet",
+      "pets": "any",
+      "tone": "#D8D2C4",
+      "note": "通勤稳定，希望采光好、晚上安静"
+    },
+    {
+      "name": "沈北",
+      "occupation": "餐饮店长",
+      "incomeCents": 1250000,
+      "budgetFactor": 0.88,
+      "quiet": "any",
+      "pets": "no",
+      "tone": "#CBD6DE",
+      "note": "预算偏紧，但入住意愿强"
+    }
+  ],
+  "eventTemplates": [
+    {
+      "day": 1,
+      "code": "WATER_HEATER",
+      "title": "热水器忽冷忽热",
+      "body": "热水器点火不稳定，租客洗澡时水温反复。今天先修还是先拖，会直接影响后面的现金。",
+      "optionA": { "label": "更换点火组件", "cashDeltaCents": -180000, "trustDelta": 8, "note": "一次性解决，现金压力最大" },
+      "optionB": { "label": "调水压凑合", "cashDeltaCents": -50000, "trustDelta": -6, "note": "短期能用，但可能留下退租隐患" }
+    },
+    {
+      "day": 2,
+      "code": "KITCHEN_DRAIN",
+      "title": "厨房下水反味",
+      "body": "厨房地漏返味，租客发来照片。高压场景下，现金和信任只能保一个。",
+      "optionA": { "label": "更换防臭芯 + 疏通", "cashDeltaCents": -140000, "trustDelta": 7, "note": "彻底处理，保留维修记录" },
+      "optionB": { "label": "临时封堵", "cashDeltaCents": -40000, "trustDelta": -8, "note": "先压住气味，但一周内可能复发" }
+    },
+    {
+      "day": 3,
+      "code": "NIGHT_NOISE",
+      "title": "深夜噪音投诉",
+      "body": "邻居反映夜里拖动椅子的声音。最后一天，处理方式会写进最终复盘。",
+      "optionA": { "label": "加装静音脚垫", "cashDeltaCents": -90000, "trustDelta": 6, "note": "成本明确，能直接降低复发" },
+      "optionB": { "label": "口头协调", "cashDeltaCents": 0, "trustDelta": -9, "note": "省下现金，但信任会继续下滑" }
+    }
+  ]
+}

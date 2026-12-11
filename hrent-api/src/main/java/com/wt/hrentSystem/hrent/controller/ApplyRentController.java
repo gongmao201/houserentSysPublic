@@ -39,12 +39,38 @@ public class ApplyRentController{
     private UserUtils userUtils;
 
     /**
-     * 根据id查询单条数据
+     * 根据id查询单条数据。
+     * [SEC-IDOR-1] 原实现按 id 直读，任何登录用户拿到申请 id 就能读他人的押金、联系方式与审核状态；
+     * 这里补归属校验：申请人本人 / 该房源所属房东 / 管理员之外一律 403，与 delete 的口径保持一致。
      */
     @RequestMapping(value = "get", method = {RequestMethod.GET, RequestMethod.POST})
-    public ResponseResult<ApplyRent> get(String id){
+    public ResponseResult<ApplyRent> get(String id, HttpServletRequest request){
         ApplyRent applyRent = applyRentService.get(id);
+        if (applyRent == null) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, null, "申请不存在");
+        }
+        User current = userUtils.getUser(request);
+        if (current == null) {
+            return new ResponseResult("403", null, "登录状态已失效，请重新登录");
+        }
+        Integer role = current.getRole();
+        boolean admin = role != null && role == 2;
+        boolean applicant = current.getId() != null && current.getId().equals(applyRent.getApplyUserId());
+        boolean landlord = isHouseOwner(applyRent.getHouseId(), current.getId());
+        if (!admin && !applicant && !landlord) {
+            return new ResponseResult("403", null, "无权查看他人的申请");
+        }
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,applyRent,"成功");
+    }
+
+    /**申请所属房源的房东判定：houseResource.createBy 即发布该房源的房东 */
+    private boolean isHouseOwner(String houseId, String userId) {
+        if (houseId == null || userId == null) {
+            return false;
+        }
+        HouseResource house = houseResourceService.get(houseId);
+        return house != null && house.getCreateBy() != null
+                && userId.equals(house.getCreateBy().getId());
     }
 
 
@@ -52,8 +78,8 @@ public class ApplyRentController{
      * 通过ID查询单条数据,JSON
      */
     @RequestMapping(value = "wechatGet", method = {RequestMethod.GET, RequestMethod.POST})
-    public ResponseResult<ApplyRent> wechatGet(@RequestBody ApplyRent applyRent){
-        return get(applyRent.getId());
+    public ResponseResult<ApplyRent> wechatGet(@RequestBody ApplyRent applyRent, HttpServletRequest request){
+        return get(applyRent.getId(), request);
     }
 
     /**

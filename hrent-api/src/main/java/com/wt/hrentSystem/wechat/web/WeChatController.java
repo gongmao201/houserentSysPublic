@@ -119,12 +119,13 @@ public class WeChatController {
         return new ResponseResult(ResponseCodeCanstants.SUCCESS, list, "查询成功");
     }
 
-    // 根据 id 查询用户信息（手机号脱敏；openId 由 User 上的 @JsonIgnore 拦截）
+    // 根据 id 查询用户信息（手机号 / 邮箱统一脱敏；openId 由 User 上的 @JsonIgnore 拦截）
     @RequestMapping("getUserById")
     public ResponseResult getUserById(@RequestBody User user) {
         User user1 = userService.get(user.getId());
         if (user1 != null) {
-            user1.setMobile(SensitiveUtils.maskMobile(user1.getMobile()));
+            // [SEC-PII] 与 Web 端 user/get 同口径，避免小程序端成为脱敏的绕过入口
+            SensitiveUtils.maskContact(user1);
         }
         return new ResponseResult(ResponseCodeCanstants.SUCCESS, user1, "查询成功");
     }

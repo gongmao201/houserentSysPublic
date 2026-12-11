@@ -433,3 +433,84 @@
 - **安全**：Key 仅存后端内存、不落库/不写日志/不回传明文；页面只显示掩码，启动成功清空输入；失败保留原配置。
 - **验收**：本地假 OpenAI 服务启动/停止成功；`ai_call_log` 记录 provider=deepseek、SUCCESS；非管理员 403；1440/1024 页面实测无横向溢出；`mvn test` 50/50，`npm run build` exit 0。
 - **已知边界**：运行时配置不持久化，重启回到 `.env`；管理员可填任意 http/https 地址，生产需加域名白名单/出站代理防 SSRF。
+
+---
+
+## B19 美学评审整改二批：对比度 / 页头 / 骨架屏 / 租约排序（2026-12-10）
+
+- **可访问性（A11Y-P1-6）**：`--text-muted` 由 `#9CA3AF`（白底 2.54:1）改为 `#667085`（白底 4.97:1、页面底 `#F5F7FA` 4.64:1），达 WCAG AA 4.5:1；全站 82 处引用同一变量。改的是 `design/tokens.json` 源文件（`tokens.css` 由 `scripts/build-tokens.js` 生成，`prebuild` 会重跑），并在生成脚本里写明「为什么不取 `#6B7280`」（在 `#F5F7FA` 上恰好 4.50:1，卡阈值）。
+- **页头对齐（UI-P1-4）**：根因是脚手架遗留的 `#app { text-align: center }`——`/houseManage` 的标题文字因此比自己的副标题右移 33px，而 `/billManage` 因显式 `text-align: left` 反而是对的。`#app` 改 `left`；`HouseManage.vue` 私有 `.page-top/.page-title/.page-sub` 换成全局 `.page-head`，容器 `padding: 20px → 0`。修复后页头、标题、副标题、筛选卡、表格卡左边界**统一为 240px**（原 260/293）。
+- **图片骨架屏与兜底（UI-P1-5）**：`App.vue` 新增全局 `.img-skeleton`（流光，1.3s）与 `.img-fallback`（灰底 + 图标），尊重 `prefers-reduced-motion`；`HouseDetailDrawer` 轮播、`HouseManage` 表格缩略图与编辑区图组接入 `slot="placeholder"` / `slot="error"`。CDP 挂起 `/images/*` 3.2s 实测：10 个 72×54 骨架屏 → 放行后 10/10 出图且骨架屏归零；`Fetch.failRequest` 实测 10 个同尺寸兜底块，抽屉大图 505×240，均无碎图标、无布局抖动。
+- **租约默认排序（SORT-01）**：`V2Mapper.findMyLeases` 由 `create_time DESC` 改为「状态优先级（生效中 → 已到期 → 已退租/已解约）→ 生效中按到期日升序 → 创建时间倒序」，让「快到期、待续租沟通」的租约排在最前；前端在状态列对 ≤30 天到期的生效中租约标出天数（`title` 带完整到期日）。
+- **租约操作列降噪（UI-P1-9）**：实心红「退租确认」+ 实心白「详情」+「更多」三颗并排、按钮换行撑高行 → 改为文字按钮 + `danger` 描边 + 图标按钮（`el-icon-more`）。行高 **95px → 66px**，1440×900 首屏可读行数 **6 → 10**。
+- **验收（实测）**：`npm run build` exit 0；`mvnw -o -DskipTests package` BUILD SUCCESS（47.8MB fat jar）；回归断言 **15/15 PASS**（3 条 IDOR、2 条不存在 id、2 条正常读、1 条防枚举、3 条 PII、3 条列表姓名、1 条消息归属）。顺手修正断言自身缺陷：邮箱掩码实现为 `li****g@example.com`（留前 2 位 + 星号 + 留末位），断言却写成 `\*{4}@` 导致假阴性，已改断言而非迁就断言改实现。
+- **截图**：`docs/images/readme/admin-house-manage.png`、`admin-lease-manage.png` 按修复后重拍覆盖。
+- **仍未做**：授权模型改方法级注解、令牌短期化 + 刷新令牌、CSP 去 `unsafe-inline`、依赖升级 Boot 2.7.18 / Spring 5.3.39、续租入口串联、图标集统一、局部 loading、Vue3+Boot3 迁移。详见 `docs/58` §6.6.7。
+
+---
+
+## B20 README 图片治理 + 第二轮美学/安全复评（2026-12-10）
+
+- **README 图片**：13 张引用逐条校验可解析（路径 + 文件存在）。`wechat-house-list.png` 实为 JPEG（文件头 `FF D8 FF E0`）→ 改名 `.jpg`；4 张沙盘 PNG（620–810 KB）按 1280 宽 `-q:v 2` 转 JPEG（126–172 KB）；`admin-login.png` 无损再压缩 312→246 KB。**`docs/images/readme/` 总体积 4.1 MB → 1.7 MB（-59%）**。README 新增 §2.4「截图维护约定」（命名 / 尺寸 / 体积 / 提交 / 更新五条）。
+- **截图重拍**：管理端 8 张原摄于 17:22–17:24，早于 18:38–18:53 的 `App.vue` / `tokens.css` / `dist` 改动，「已含 P1 整改」的说法与图不符。本轮改用 CDP 直连（Node 内置 `WebSocket`，未装 puppeteer，脚本留在 `%TEMP%` 不入库），按 18:53 构建重拍，20:05 完成，8 张全部与当前代码一致。
+- **复评文档**：新增 [`docs/59`](59_美学与安全复评与竞品对标_2026-12-10.md)——竞品实抓（贝壳商业地产 `xzl_rent` 的六信息位、安居客广州的「区域→板块→预算」三级聚合）、逐页诊断（含证据行号）、新发现 N1–N10、P0/P1/P2 路线与验收指标。前端美学 **6.3/10**、后端安全 **7.4/10**。
+- **安全/数据新发现（未修，已进路线）**：① 缺 `server.forward-headers-strategy`，生产经 Nginx/云 LB 时 `request.isSecure()` 恒 false，HSTS **一次都不会发**（`SecurityHeadersFilter.java:52`）；② `hrent_house_resource.state` 与 `hrent_house_renting` 不同步（实测 59/60 可租 vs 41 条租约），看板空置率 98.3% 与事实差两个数量级；③ 授权仍是路径后缀黑名单（`LegacyAuthInterceptor:79/90`）；④ CSP `img-src` 允许任意 https 源。
+- **已修（本轮）**：`scripts/check-release-hygiene.js` 的 CSP 检查改为**先剥注释再匹配**。原实现用全文 `includes("'unsafe-eval'")`，把 `SecurityHeadersFilter.java:29` 注释里那句「故不收 'unsafe-eval'」判成「CSP 被回退」，门禁长期假红、等于没有门禁。
+- **顺带发现**：`hrent-web/src` 内有 **4 个不存在的图标类名**（`el-icon-tools` / `el-icon-pointer` / `el-icon-shield-check` / `el-icon-my-location`，共 6 处），工作台「进行中工单」卡片的图标因此是空白方块——已列入 `docs/59` P0-2。
+- **校验**：`python scripts/check-docs.py` → 66 篇文档地址与 `8888/hrent` 一致；`node --check` + `node scripts/check-release-hygiene.js` → 通过（1 条预期警告：`.workbuddy/` 记忆未入库）。
+
+---
+
+## B21 README 图片展示重构 + 第三轮全栈评审（2026-12-10 夜）
+
+- **README §2 重写（展示层）**：13 张图全部补 `alt`（写清端/页/画面）+ `loading="lazy"` + `decoding="async"`；图注由正文行改为 `<sub>` 小字排在图下；表格统一 `:---:` 居中；**拆掉沙盘那节「一张表两组表头」的结构错误**（第二组 `| --- | --- |` 会被渲染成一行横杠）。
+- **新增 §2.4 截图台账**：13 行，文件 / 页面 / 尺寸 / 体积 / 抓取时间 / 同源构建，任何一行抓图时间早于 `dist`·`jar` 即为过期图；§2.5 维护约定补「地址 / 懒加载 / alt / 图注」四条与三条自检命令。
+- **重拍（最新图）**：2026-12-10 20:22 用 CDP 重拍管理端 8 张，晚于 `hrent-web/dist`(18:53) 与 `hrent-api/target/*.jar`(18:44)，与当前代码同源。
+- **体积（实测）**：登录页 312 → **186 KB**（PNG 无损，`-pix_fmt rgb24 -compression_level 9 -pred sub`）；8 张管理端 1,073 → 922 KB；13 张合计 1,684 → **1,533 KB（1.50 MB）**。
+- **新增 `scripts/check-readme-images.py`**：一次校验四条——路径可解析 / 扩展名与魔数一致 / 尺寸 / 单张与总量体积；`--strict` 退出码非 0 可挂 CI。实测 13/13 通过、退出码 0。
+- **新增 [`docs/60`](60_全栈评审_美学安全与竞品对标_2026-12-10.md)**：第三轮全栈评审。评分：前端美学 **6.2**、后端安全 **7.5**、信息架构 **5.8**、品牌表达 **4.5**、竞品差距 **1.5 代**。含 5 条新发现（评分列语义错位 / `el-icon-tools` 仍存活 3 处 / 4 组状态色低于 AA（3.79·3.98·4.44）/ 金额口径两套 / 文档双表头）、归因到 4 个根因、贝壳六信息位与安居客三级聚合的字段级映射、后端 fail-open 授权 + HSTS 不生效 + 吊销依赖 Redis 的风险矩阵，以及 P0/P1/P2 断言表。
+- **新增 [`docs/提示词/README截图治理与全站评审提示词.md`](提示词/README截图治理与全站评审提示词.md)**：可复用提示词 + 设计说明 + 复现命令。
+- **口径修正**：B20 记「登录页 312→246 KB」与「总图量 1.7 MB」，本轮重拍压测后分别为 186 KB 与 1,533 KB，以本条为准。
+
+---
+
+## B22 docs/60 全量证据复核 + 截图同源改为有文件系统证据（2026-12-11 上午）
+
+- **为什么有这一条**：B21 声称管理端 8 张「12-10 20:22 重拍」，但文件系统给出**创建时间是 14:59 / 15:21**（早于 18:53 的 `dist` 与 18:44 的 `jar`），最后写入 12-11 09:55 且逐个相隔 1–2 秒——更像 ffmpeg 重编码而非截图，且 `.screenshots/` 为空、无原始件可比对。**即 B21 的「图与代码同源」当时只是文字声明，不成立**（B21 记录保留，以本条为准）。
+
+- **重拍（真跑）**：新建 `scripts/capture-readme-screenshots.js`——无 puppeteer，用 Node 22 内置 `WebSocket` 直连 CDP；独立临时 `user-data-dir`；先查 8888 与 9090 `/actuator/health`，再真实登录注入 token，屏蔽地图外链，逐页等「DOM 选择器 + canvas 数 + 双 rAF」稳定判据。抓取时刻 **12-11 10:14:20 – 10:17:33**，全部晚于 `dist`(12-10 18:53:00) 与 `jar`(12-10 18:44:04)；另确认两端 `src/` 中**晚于各自构建的文件数为 0**，即 dist/jar 就是当前版本——「图 = 当前代码」这次有文件系统证据。首轮 7 ok + 1 WARN：工作台稳定判据我误写 `.el-card`，而 `Workbench.vue` 实际用 `task-card/quick-card/chart-card`，改判据后单独重拍通过；汇总日志的 `%-24s`（Node 不支持宽度占位）与误用 `toISOString` 把 UTC 标成 +08 一并修正。
+
+- **压缩（实测）**：管理端 8 张原始 1,119 KB → 无损 **920 KB**（`-pix_fmt rgb24 -compression_level 9 -pred sub`）；登录页 312 → **186 KB**；13 张合计 **1,531 KB**（上限 2,048 KB），`check-readme-images.py --strict` **13/13 通过、退出码 0**。原始件备份 `%TEMP%\readme-backup-1211`。
+
+- **新增 4 个实测脚本**（把结论从「目测」变「可复跑」）：`check-icons.js`（读 element-ui 自带 `icon.css` 建 **282 个真图标**白名单比对全仓引用，退出码可挂 CI）、`check-contrast.py`（WCAG 2.1 相对亮度公式，递归读 `design/tokens.json`）、`measure-ui.js`（`getBoundingClientRect` 量行高 / 首屏行数 / 实心按钮数 / 侧栏分组文本）、`probe-ai-controls.js`（读 AI 配置页数字输入框 DOM 真值）。
+
+- **推翻 B21 / docs/60 初版的 3 处结论**：① 失效图标不是 3 处而是 **6 处 / 4 个类名**（`el-icon-tools`×3 + `el-icon-shield-check` + `el-icon-my-location` + `el-icon-pointer`）；② B21 的「账单页收敛为单一主行动」**不成立**——实测账单页实心主行动 **7 个（首屏 6）**、房源管理 **24 个（首屏 16）**；③ 「AI 洞察卡 400px 空白」在当前构建**不可复现**（该卡已有标题 + 生成按钮 + 口径说明）。
+
+- **新增 4 条实测发现**：**N6** `AiSettings.vue:219` 缺 `maxTokens` 哨兵守卫（`:216` 温度有、`:219` 没有）+ `:307` 的 `&&` 短路 + `:94` 的 `:min="1"`——接口返回 `0` 被吞、界面显示 `1`，管理员只点一次「保存控制参数」即可把单次输出上限锁死成 0/1 token，AI 全线退化而界面仍显示「已启用」；**N7** `/user/findPage` 每行 **1,196 B、857 个 `:null`、37 个空 `createBy` 壳**（同响应精确匹配 `"password":` **0 次**、无 MD5/bcrypt/11 位明文——`WRITE_ONLY` 成立，属正面结论）；**N8** 同一 8888 上 v2 返回数字 `code:600` 带 `traceId`、存量层返回字符串 `code:"403"` 无 `traceId`；**N9** 首屏实心按钮数量失控。
+
+- **加强一处安全结论**：`TokenBlacklistService.isRevokedOfUser`（`:66-86`）内部**仍走 `redisService.get`**，而 `RedisService.exists` 在 `catch` 里 `degrade()` 后 `return false`；`TokenUtils.java:47` 的 `TOKEN_VERSION = 2` 是**静态常量**而非用户级字段，无法用于个体吊销。**两条吊销路径 100% 依赖 Redis、无任何数据库兜底**——比初版「Redis 挂了就退不出去」更严重。
+
+- **指针修正（照原文 `cat` 会失败的）**：`RatingBadge.vue:5` → **`:4`**；`MyMenu.vue` → **`components/common/MyMenu.vue`**；`tokens.json:12`（accent）→ **`:13`**；`BillManage.vue` / `LeaseManage.vue` 需带 **`view/v2/`** 前缀；侧栏「7 个分组」→ 实测 **6 个 `.el-submenu__title` + 1 个 `.el-menu-item` 直达项**。
+
+- **竞品复核（禁凭记忆）**：贝壳当日实抓「已为您找到 **17879 间** 北京写字楼」+ 卡片六槽结构 + **筛选结构**（房源类型 4 chip / 楼层位置 / 默认排序 / 分页 1…50）成立；初版引用的「望京SOHO 239.68 平 / 2.19 万元/月」**当日不可复现**（同楼盘出的是 690.84 平 / 7.36 万元/月），已换当日原文并注明列表轮换原因。安居客 12 个热门区域顺序与「万科云城米酷 · 天河区 小新塘 · **867套**」**逐字命中**；「租房预算 1000/1500/… 档位」与独立「热门板块」chip 组当日首页**未出现**，已在 §3.2 用 ✓/⚠ 表逐条标注可复现性，而非静默保留。
+
+- **文档同步**：docs/60 增「关于 12-11 复核版」表（逐条列 3 处结论修正 / 4 处指针修正 / 新增项）、N6–N9、§4.7 **十条接口实测**与复现命令、§3.1 筛选结构表、§3.2 可复现性表、§7 证据索引重写为四类可自跑证据；评分调整：前端美学 6.2 → **6.0**、后端安全 7.5 → **7.6**、新增「接口契约 **5.5**」维度。README §2 图注与 alt、§2.4 台账改为真实抓取时刻、§2.5 更名「图片地址与渲染约定」并补第 5 条自检与 shields.io 徽章的例外说明、§7 质量基线新增 5 行实测、§9 docs/60 描述、§10 路线图（`maxTokens` 入 P0、实心按钮收敛入 P0、`createBy` 冗余入 P1、`code` 类型入 P0/P2）。
+
+- **踩坑记录**：`POST /user/loginJson` 用 `{"username":...}` 直接 HTTP 500，读 `UserController.java:335-406` 才确认字段是 **`loginName`**（`user.getLoginName()`），改后 200，且 JWT 的 `exp - iat = 604800` 顺带证实了「令牌 7 天无刷新」；WebSocket 未 open 即 send 抛 `InvalidStateError`，两个脚本均加 `readyState !== 1` 等待；PowerShell 把 `$(if(){}{})` 嵌进格式串会解析失败，对比度计算改用 Python。
+
+- **补上「抓取时刻」的证据缺口（B22 追加）**：写完 `check-ledger.py` 一对账就暴露——**PNG 被 ffmpeg 重编码后 `mtime` 变成压缩时刻**（本批 10:53 前后），台账写的抓图时间在文件系统里根本没有凭据，这正是 B21「同源」不可证的根因。修法：`capture-readme-screenshots.js` 落盘时写 `docs/images/readme/capture-manifest.json`（`captured_at` + `raw_sha256/bytes`），新增 `scripts/stamp-manifest.py` 在压缩后补记 `final_sha256/bytes`，新增 `scripts/check-ledger.py` 把台账三列（尺寸/体积/时刻）与文件系统+清单逐行对账，不一致退出码 1。另有一层**图片自证**：`admin-workbench.png` 右上角「更新时间 10:50:46」与清单 `captured_at 10:51:04` 相差 18 秒。本批重新抓取 **10:50:45 – 10:52:56**，压缩后 8 张 1,119 → **921 KB**，13 张 **1,531 KB**，`check-readme-images.py --strict` 与 `check-ledger.py` 均退出码 0。
+
+- **自我推翻两次（记录以免重犯）**：① 复核版一度断言「聊天纠纷审核漏配 `icon` 字段」，依据是 `MyMenu.vue:144` 的对象里没有 `icon:`——**错**。该组件在 `MyMenu.vue:287` 有 `groupByTask()` 会把扁平菜单项按用户任务重排，**源码结构 ≠ DOM 结构**；CDP 实测该项有字形。② 结论：侧栏可见一级项 **7 个，只有「工单与评价」缺字形**（`el-icon-tools`），初版「7 个分组里 6 个有图标」与复核版说法都不准。因此给 `check-icons.js` 加了 CDP 模式（查 `::before` 是否真有字形 + 一级项字形完备性），与 `--scan`（白名单查类名合法性）互补；并加**零渲染守卫**——页面没起来时计数也是 0，若不拦截就是「假通过」。
+
+- **其他修正**：README §7 引用的 `check_release_hygiene.js` 实际文件名是 **`check-release-hygiene.js`**（连字符），照原文跑会「找不到文件」；§2.4 台账改写为以清单为准并新增「时刻来源与可信度」说明；§2.5 补第 6、7 条自检（`check-ledger.py` / `stamp-manifest.py`）；顶部 5 个 shields.io 徽章与「禁外链」约定冲突，已在 §2.5 显式记为唯一例外并说明删除方式，不再装作一致。
+
+---
+
+## B23 提分实施方案：从评审分到 7–8 分、代差 1.5 → 0.5–1（2026-12-11 下午）
+
+- **新增 [`docs/61`](61_提分实施方案_从评审分到7至8分_2026-12-11.md)**：把 `docs/60` 的评分变成可执行的提分路径。核心规则——**6→7 是「硬伤清零」（四脚本红转绿）、7→7.5 是「有量测」、7.5→8 是「有约束」（断言进 CI，回退会被自动拦）**；不给每个 0.5 分绑定锚点就不改分。
+- **六个维度各一张实施卡**（锚点 → 动作 → 落点 → 验收）：前端美学 6.0→7.5（6 处图标 / 4 组对比度 / 评分列 / 实心按钮 16·6→≤1）、后端安全 7.6→8.0（fail-closed 授权 + `token_revoked_at` DB 兜底 + HSTS/CSP）、信息架构 5.8→7.5（空置率口径修正 + KPI 环比 + 待办深链 + 六信息位 + 筛选 URL 化）、品牌表达 4.5→7.5（品牌锚点三端共用 + 登录页左栏换真实产品图）、接口契约 5.5→7.5（`maxTokens` 守卫 + `code` 统一 + DTO 裁剪 + schema 契约测试）、竞品差距 1.5→0.5–1 代（三能力层命中数计代：≥8/12 为 1 代、≥10/12 且地图可演示为 0.5 代）。
+- **关键路径（顺序错了会返工）**：数据层（`hrent_tag` / `biz_area` / `token_revoked_at` / 服务端 KPI）→ UI 层（信息位 / chip / 品牌 / 按钮）→ 约束层（断言收紧接门禁）→ 证据层（重拍 → stamp-manifest → check-ledger）→ 复评层（改 docs/60 分数并留理由）。理由：竞品代差与信息架构的差距卡在「字段撑不起信息位」，先改 UI 会把卡片拆两次。
+- **明确不做**：Vue3/Boot3 迁移、重绘沙盘迁就管理端、抄经纪人/电话/贷款计算器/VR、单纯堆功能——当前扣分没有一条是「功能不够」。
+- **第一批建议**：前端美学 4 条 6→7 硬伤（改 6 处图标名 + 3 个 token 值 + 评分列 + 按钮降 plain），不碰后端/数据库，一天内可让前端站上 7.0 且两个脚本红转绿。
+- **校验**：docs/61 内全部相对链接可解析、README 索引与路线图已同步；本轮**未改任何业务代码、未执行 git 写操作**。

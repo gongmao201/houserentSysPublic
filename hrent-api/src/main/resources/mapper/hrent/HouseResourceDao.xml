@@ -22,6 +22,7 @@
         <result property="latitude" column="latitude" javaType="java.math.BigDecimal" jdbcType="DECIMAL"/>
         <result property="longitude" column="longitude" javaType="java.math.BigDecimal" jdbcType="DECIMAL"/>
         <result property="createBy.id" column="create_by" jdbcType="VARCHAR"/>
+        <result property="createBy.name" column="create_by_name" jdbcType="VARCHAR"/>
         <result property="createDate" column="create_time" jdbcType="TIMESTAMP"/>
         <result property="updateBy.id" column="update_by" jdbcType="VARCHAR"/>
         <result property="updateDate" column="update_time" jdbcType="TIMESTAMP"/>
@@ -50,6 +51,9 @@
             state,
             version,
             create_by,
+            <!--把发布该房源的房东姓名一并带出，供管理端列表与详情抽屉显示；
+              原来只映射 createBy.id，前端拿到的 createBy.name 恒为 null，列表只能显示「—」-->
+            (select su.name from sys_user su where su.id = a.create_by) as create_by_name,
             create_time,
             update_by,
             update_time,

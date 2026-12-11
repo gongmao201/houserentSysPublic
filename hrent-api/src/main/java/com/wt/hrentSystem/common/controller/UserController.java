@@ -154,7 +154,8 @@ public class UserController {
             User current = userUtils.getUser(request);
             boolean self = current.getId() != null && current.getId().equals(user.getId());
             if(!self && !userUtils.isAdmin(current)){
-                user.setMobile(SensitiveUtils.maskMobile(user.getMobile()));
+                // [SEC-PII] 原来只掩码手机号，邮箱整串下发；统一走 maskContact 避免字段口径漂移
+                SensitiveUtils.maskContact(user);
             }
             return new ResponseResult(ResponseCodeCanstants.SUCCESS,user,"成功");
         }else{
@@ -170,7 +171,7 @@ public class UserController {
     public ResponseResult<Page> findPage(User user, HttpServletRequest request, HttpServletResponse response){
         Page<User> page = new Page<>(request, response);
         Page<User> page1 = userService.findPage(page, user);
-        maskMobile(page1);
+        maskContact(page1);
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,page1,"成功");
     }
 
@@ -200,7 +201,7 @@ public class UserController {
         List<User> list = userService.findList(user);
         if(list != null){
             for(User item : list){
-                item.setMobile(SensitiveUtils.maskMobile(item.getMobile()));
+                SensitiveUtils.maskContact(item);
             }
         }
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,list,"成功");
@@ -345,7 +346,11 @@ public class UserController {
         User queryUser1 = userService.getByEntity(queryUser);
         if(queryUser1==null){
             loginThrottle.onFailure(ip, loginName);
-            return new ResponseResult(ResponseCodeCanstants.FAILED,"没有该用户");
+            // [SEC-ENUM] 原先返回「没有该用户」，与密码错误文案不同，
+            // 攻击者可据此批量枚举有效账号；此处与密码错误合并为同一句话术，
+            // 并空跑一次 BCrypt，避免「账号不存在」分支响应明显更快形成时间侧信道。
+            PasswordUtils.equalize();
+            return new ResponseResult(ResponseCodeCanstants.FAILED,"用户名或密码不正确");
         }else{
             try {
                 String rawPassword = user.getPassword();
@@ -357,7 +362,8 @@ public class UserController {
                         : MD5Utils.EncoderByMd5(rawPassword).equalsIgnoreCase(stored);
                 if(!matched){
                     loginThrottle.onFailure(ip, loginName);
-                    return new ResponseResult(ResponseCodeCanstants.FAILED,"用户名或者密码失败");
+                    // [SEC-ENUM] 与「用户不存在」分支保持完全同一话术，避免通过文案差异枚举账号
+                    return new ResponseResult(ResponseCodeCanstants.FAILED,"用户名或密码不正确");
                 }
                 loginThrottle.onSuccess(loginName);
                 User t1 = userService.get("1");
@@ -484,13 +490,13 @@ public class UserController {
         return new ResponseResult(ResponseCodeCanstants.SUCCESS, "密码已更新，请重新登录");
     }
 
-    /** 列表统一脱敏，避免任何登录用户批量拿到手机号 */
-    private void maskMobile(Page<User> page) {
+    /** 列表统一脱敏，避免任何登录用户批量拿到手机号与邮箱 */
+    private void maskContact(Page<User> page) {
         if (page == null || page.getList() == null) {
             return;
         }
         for (User item : page.getList()) {
-            item.setMobile(SensitiveUtils.maskMobile(item.getMobile()));
+            SensitiveUtils.maskContact(item);
         }
     }
 

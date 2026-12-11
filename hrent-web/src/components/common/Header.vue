@@ -1,10 +1,18 @@
 <template>
   <div class="Header">
-    <el-image
-      style="width: 50px; height: 50px;float: left"
-      :src="picLocal + sysLogoUrl"
+    <!-- [FIX-logo] 横版组合标（240×80，含文字）被塞进 50×50 方框会压变形，
+         顶栏只用方形图标标，产品名由 .sysName 以真实文本渲染（更清晰、可主题化）；
+         资源加载失败时降级成 CSS 绘制的字面标，不再出现浏览器裂图 -->
+    <img
+      v-if="!logoFailed"
       class="sysLogo"
-    ></el-image>
+      :src="picLocal + sysLogoUrl"
+      width="34"
+      height="34"
+      alt=""
+      @error="logoFailed = true"
+    />
+    <span v-else class="sysLogo sysLogo--fallback" aria-hidden="true">房</span>
     <div class="sysName">{{ sysName }}</div>
 
     <el-dropdown class="user-name" trigger="click" @command="handleCommand">
@@ -73,8 +81,10 @@ export default {
     return {
       picLocal: base.picLocal,
       sysName: "房屋租赁管理系统",
-      //原来写死 /agency-1.png，仓库内没有该文件（404）；系统 logo 实际由 /images/default/system/ 提供
-      sysLogoUrl: "/default/system/loginLogo.png",
+      //横版组合标是 /default/system/loginLogo.png（240×80，自带产品名）；
+      //顶栏改用同源裁切出的方形图标标，避免被 50×50 方框压变形
+      sysLogoUrl: "/default/system/loginLogoMark.png",
+      logoFailed: false,
       message: 0,
       userName: "",
       userId: "",
@@ -238,8 +248,24 @@ export default {
 }
 
 .sysLogo {
-  line-height: var(--header-height);
-  margin: 3px;
+  float: left;
+  width: 34px;
+  height: 34px;
+  /* 顶栏 56px，34px 图标上下各留 11px 居中，替换原先靠 line-height 撑的写法 */
+  margin: 11px 10px 11px 12px;
+  object-fit: contain;
+  display: block;
+}
+
+.sysLogo--fallback {
+  /* 资源缺失时的降级：保持同一尺寸与圆角，视觉上不留空洞 */
+  background-color: var(--brand-primary);
+  color: var(--text-inverse);
+  border-radius: var(--radius-card);
+  font-size: var(--font-body);
+  font-weight: 600;
+  text-align: center;
+  line-height: 34px;
 }
 
 .userImg {

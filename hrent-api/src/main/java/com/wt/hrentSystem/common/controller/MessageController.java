@@ -66,11 +66,28 @@ public class MessageController {
     private final ConcurrentHashMap<String, long[]> localSendWindow = new ConcurrentHashMap<>();
 
     /**
-     * 根据id查询单条数据
+     * 根据id查询单条数据。
+     * [SEC-IDOR-3] 原实现按 id 直读，任何登录用户拿到消息 id 就能读别人的站内信正文；
+     * findPage 已经用 scopeToCurrentUser 收紧到收件人，这里补齐同口径的单条读取校验。
      */
     @RequestMapping(value = "get", method = {RequestMethod.GET, RequestMethod.POST})
-    public ResponseResult<Message> get(String id){
+    public ResponseResult<Message> get(String id, HttpServletRequest request){
         Message message = messageService.get(id);
+        if (message == null) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, null, "消息不存在");
+        }
+        User current = userUtils.getUser(request);
+        if (current == null || current.getId() == null) {
+            return new ResponseResult("403", null, "登录状态已失效，请重新登录");
+        }
+        boolean admin = userUtils.isAdmin(current);
+        boolean receiver = current.getId().equals(message.getReceiverId());
+        //发件人落在 BaseEntity.createBy 上，允许发送方回读自己发出的消息
+        boolean sender = message.getCreateBy() != null
+                && current.getId().equals(message.getCreateBy().getId());
+        if (!admin && !receiver && !sender) {
+            return new ResponseResult("403", null, "无权查看他人的消息");
+        }
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,message,"成功");
     }
 

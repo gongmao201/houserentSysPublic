@@ -15,7 +15,25 @@ public final class PasswordUtils {
 
     private static final BCryptPasswordEncoder ENCODER = new BCryptPasswordEncoder();
 
+    /** 供 {@link #equalize()} 空跑用的固定 BCrypt 串，类加载时生成一次，保证格式合法。 */
+    private static final String TIMING_HASH = ENCODER.encode("hrent-timing-equalizer");
+
     private PasswordUtils() {
+    }
+
+    /**
+     * [SEC-ENUM] 抹平「账号不存在」分支的响应时间。
+     *
+     * <p>登录时若账号不存在会直接返回，跳过 BCrypt 计算（约 50~100ms），
+     * 攻击者即使拿到同样的文案，也能靠响应时间差批量枚举账号。
+     * 在不存在的分支上空跑一次等价的 BCrypt 校验，使两条路径耗时同阶。</p>
+     */
+    public static void equalize() {
+        try {
+            ENCODER.matches("hrent-timing-equalizer-probe", TIMING_HASH);
+        } catch (RuntimeException ignored) {
+            // 侧信道补偿本身不应影响登录主流程
+        }
     }
 
     /** 用 BCrypt 加密明文（每次结果不同，含随机盐）。 */

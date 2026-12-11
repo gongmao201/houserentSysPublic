@@ -64,7 +64,10 @@ for (const file of walk(root, [])) {
 // 4) CSP
 try {
   const csp = read('hrent-api/src/main/java/com/wt/hrentSystem/common/security/SecurityHeadersFilter.java');
-  if (csp.includes("'unsafe-eval'")) {
+  // [B20] 只检查「生效的代码」，先剥注释：类里的注释写着「故不收 'unsafe-eval'」，
+  // 旧实现用全文 includes 会把这句说明判成「CSP 回退」，导致检查长期假红、被无视。
+  const cspCode = csp.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+  if (cspCode.includes("'unsafe-eval'")) {
     errors.push('SecurityHeadersFilter 仍包含 unsafe-eval，CSP 收紧被回退。');
   }
 } catch (e) {

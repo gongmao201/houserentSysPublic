@@ -4,7 +4,8 @@
       <div>
         <div class="page-title">租约管理</div>
         <div class="page-sub">
-          租约状态机：生效中 → 已到期 / 已退租 / 已解约；退租确认会开启 30 天评价窗口
+          租约状态机：生效中 → 已到期 / 已退租 / 已解约；退租确认会开启 30 天评价窗口。
+          列表默认「生效中优先、最快到期在前」，30 天内到期会标红
         </div>
       </div>
       <el-button size="small" icon="el-icon-refresh" :loading="loading" @click="reload">刷新</el-button>
@@ -38,8 +39,9 @@
       <!-- 租客/房东、起租/到期/退租各合两行：减少 3 列后 1280 宽度不再横向滚动 -->
       <el-table-column label="租客/房东" width="130" show-overflow-tooltip>
         <template slot-scope="scope">
-          <div>{{ shortId(scope.row.tenantId) }}</div>
-          <div class="cell-sub">{{ shortId(scope.row.landlordId) }}</div>
+          <!-- [FIX-id] 优先显示姓名，拿不到才退回编号并加前缀，避免主键被当业务号读 -->
+          <div :title="scope.row.tenantId">{{ person(scope.row.tenantName, scope.row.tenantId) }}</div>
+          <div class="cell-sub" :title="scope.row.landlordId">{{ person(scope.row.landlordName, scope.row.landlordId) }}</div>
         </template>
       </el-table-column>
       <el-table-column label="月租(元)" width="96" align="right">
@@ -51,41 +53,60 @@
           <div class="cell-sub">{{ scope.row.actualEndDate ? "退租 " + scope.row.actualEndDate : "未退租" }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="状态" width="90">
+      <el-table-column label="状态" width="100">
         <template slot-scope="scope">
           <el-tag :type="tagType(scope.row.status)">{{ statusLabel(scope.row.status) }}</el-tag>
+          <!-- [SORT-01] 生效中且 30 天内到期：续租沟通窗口，值得在列表里就被看见 -->
+          <el-tag
+            v-if="expiringSoon(scope.row)"
+            type="warning"
+            size="mini"
+            class="expire-tag"
+            :title="'到期日 ' + scope.row.endDate + '，还剩 ' + daysToEnd(scope.row) + ' 天'"
+          >{{ daysToEnd(scope.row) }} 天后到期</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="200">
+      <!-- [UI-P1-9] 操作列原先是「实心红 退租确认 + 实心白 详情 + 更多」三颗并排，
+           整屏十几行铺开就是一片红，破坏主次（同一问题在账单页修过）。现在：
+           详情=文字按钮（最低权重，只读操作）｜退租确认=danger 描边（有语义但不抢眼）｜更多=图标按钮 -->
+      <el-table-column label="操作" width="196">
         <template slot-scope="scope">
-          <el-button size="mini" @click="openDetail(scope.row.id)">详情</el-button>
-          <el-button
-            size="mini"
-            type="danger"
-            v-if="canTransit(scope.row, 'TERMINATED')"
-            :disabled="actingId === scope.row.id"
-            @click="openTerminate(scope.row)"
-          >退租确认</el-button>
-          <el-dropdown
-            size="mini"
-            trigger="click"
-            v-if="canTransit(scope.row, 'EXPIRED') || canTransit(scope.row, 'CANCELLED')"
-            @command="onMoreCommand"
-          >
-            <el-button size="mini" :disabled="actingId === scope.row.id">
-              更多<i class="el-icon-arrow-down el-icon--right"></i>
-            </el-button>
-            <el-dropdown-menu slot="dropdown">
-              <el-dropdown-item
-                v-if="canTransit(scope.row, 'EXPIRED') && canMarkExpire(scope.row)"
-                :command="{ action: 'expire', row: scope.row }"
-              >标记到期</el-dropdown-item>
-              <el-dropdown-item
-                v-if="canTransit(scope.row, 'CANCELLED')"
-                :command="{ action: 'cancel', row: scope.row }"
-              >解约</el-dropdown-item>
-            </el-dropdown-menu>
-          </el-dropdown>
+          <div class="op-cell">
+            <el-button type="text" size="mini" class="op-link" @click="openDetail(scope.row.id)">详情</el-button>
+            <el-button
+              size="mini"
+              type="danger"
+              plain
+              v-if="canTransit(scope.row, 'TERMINATED')"
+              :disabled="actingId === scope.row.id"
+              @click="openTerminate(scope.row)"
+            >退租确认</el-button>
+            <el-dropdown
+              size="mini"
+              trigger="click"
+              v-if="canTransit(scope.row, 'EXPIRED') || canTransit(scope.row, 'CANCELLED')"
+              @command="onMoreCommand"
+            >
+              <el-button
+                size="mini"
+                icon="el-icon-more"
+                class="op-more"
+                title="更多操作"
+                aria-label="更多操作"
+                :disabled="actingId === scope.row.id"
+              ></el-button>
+              <el-dropdown-menu slot="dropdown">
+                <el-dropdown-item
+                  v-if="canTransit(scope.row, 'EXPIRED') && canMarkExpire(scope.row)"
+                  :command="{ action: 'expire', row: scope.row }"
+                >标记到期</el-dropdown-item>
+                <el-dropdown-item
+                  v-if="canTransit(scope.row, 'CANCELLED')"
+                  :command="{ action: 'cancel', row: scope.row }"
+                >解约</el-dropdown-item>
+              </el-dropdown-menu>
+            </el-dropdown>
+          </div>
         </template>
       </el-table-column>
       </el-table>
@@ -401,6 +422,23 @@ export default {
     statusLabel(s) {
       return enumLabel(this.statuses, s);
     },
+    /**
+     * [SORT-01] 距到期天数。后端下发的 endDate 已格式化为 yyyy-MM-dd，
+     * 这里统一按「当天 00:00」比较，避免时分秒把 30 天算成 29 天。
+     * 返回 null 表示没有可用的到期日。
+     */
+    daysToEnd(row) {
+      if (!row || !row.endDate) { return null; }
+      const end = new Date(row.endDate + 'T00:00:00');
+      if (isNaN(end.getTime())) { return null; }
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      return Math.round((end - today) / 86400000);
+    },
+    expiringSoon(row) {
+      const d = this.daysToEnd(row);
+      return row && row.status === 'ACTIVE' && d !== null && d >= 0 && d <= 30;
+    },
     tagType(s) {
       if (s === 'ACTIVE') { return 'success'; }
       if (s === 'EXPIRED') { return 'warning'; }
@@ -415,6 +453,12 @@ export default {
     shortId(id) {
       const s = String(id || '');
       return s.length > 12 ? s.slice(0, 8) + '…' : (s || '—');
+    },
+    /**[FIX-id] 姓名优先；缺姓名时明确标成「编号 xxx」，不让主键冒充业务名 */
+    person(name, id) {
+      if (name) { return name; }
+      if (!id) { return '—'; }
+      return '编号 ' + this.shortId(id);
     },
     fileUrl(url) {
       if (!url) { return ''; }
@@ -441,6 +485,24 @@ export default {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* [SORT-01] 到期提醒换行贴在状态标签下方，不与状态标签挤同一行 */
+.expire-tag {
+  margin-top: 4px;
+  margin-left: 0;
+}
+/* [UI-P1-9] 操作列内部布局：一行放齐，不再换行撑高整行 */
+.op-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.op-link {
+  padding: 0 2px;
+}
+.op-more {
+  padding-left: 6px;
+  padding-right: 6px;
 }
 .page-head {
   display: flex;

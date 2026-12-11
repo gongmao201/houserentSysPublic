@@ -43,12 +43,18 @@ public class ApplyRentService extends BaseService<ApplyRentDao, ApplyRent> {
     /**
      * 通过ID查询单条数据
      *
+     * <p>[SEC-IDOR-1] 补空值保护：id 不存在时原来会在下一行直接 NPE，
+     * 对外表现为 HTTP 500（而不是「申请不存在」），也会让上层的归属校验逻辑失去意义。</p>
+     *
      * @param id 主键
-     * @return 实例对象
+     * @return 实例对象；不存在返回 null
      */
     @Override
     public ApplyRent get(String id) {
         ApplyRent applyRent = super.get(id);
+        if (applyRent == null) {
+            return null;
+        }
         applyRent.setHouseResource(houseResourceService.get(applyRent.getHouseId()));
         return applyRent;
     }

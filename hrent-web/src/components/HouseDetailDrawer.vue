@@ -21,7 +21,11 @@
           class="drawer-carousel"
         >
           <el-carousel-item v-for="(pic, i) in picList" :key="pic.url || i">
-            <el-image :src="picUrl(pic.url)" fit="cover" class="carousel-image"></el-image>
+            <el-image :src="picUrl(pic.url)" fit="cover" class="carousel-image">
+              <!-- [UI-P1-5] 加载期用同尺寸骨架屏，替换原来的纯白闪屏 -->
+              <div slot="placeholder" class="img-skeleton"></div>
+              <div slot="error" class="img-fallback"><i class="el-icon-picture-outline"></i></div>
+            </el-image>
           </el-carousel-item>
         </el-carousel>
         <div v-else class="carousel-empty">

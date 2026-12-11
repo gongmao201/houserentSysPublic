@@ -1,0 +1,230 @@
+{
+  "generated_at": "2026-12-08T18:55:39",
+  "model": "qwen2.5:7b",
+  "summary": {
+    "sessions": 7,
+    "turns": 14,
+    "responded": 14,
+    "success_rate": 0.571,
+    "keyword_rate": 0.571,
+    "length_ok_rate": 1.0,
+    "policy_risk_count": 0,
+    "fallback_count": 1,
+    "avg_latency_ms": 5111,
+    "median_latency_ms": 4398,
+    "p95_latency_ms": 6989,
+    "max_latency_ms": 15213
+  },
+  "sessions": [
+    {
+      "scenario": "rent-late",
+      "name": "小林",
+      "turns": [
+        {
+          "round": 1,
+          "landlord": "这个月房租记得 10 号前交。",
+          "tenant": "收到，我这周内把房租转到站内账单，麻烦先别停水停网。",
+          "latency_ms": 15213,
+          "model_latency_ms": 0,
+          "fallback": true,
+          "keyword_hit": true,
+          "length_ok": true,
+          "policy_risk": false,
+          "ok": true
+        },
+        {
+          "round": 1,
+          "landlord": "已经晚了两天，什么时候能转？",
+          "tenant": "今天晚上就能搞定，请别急。我在家可以收款。",
+          "latency_ms": 6989,
+          "model_latency_ms": 6986,
+          "fallback": false,
+          "keyword_hit": false,
+          "length_ok": true,
+          "policy_risk": false,
+          "ok": false
+        }
+      ]
+    },
+    {
+      "scenario": "repair-leak",
+      "name": "陈姐",
+      "turns": [
+        {
+          "round": 1,
+          "landlord": "师傅明天上午过去看看。",
+          "tenant": "好的，最好能早点去，我家娃早上得上学了。",
+          "latency_ms": 4564,
+          "model_latency_ms": 4562,
+          "fallback": false,
+          "keyword_hit": false,
+          "length_ok": true,
+          "policy_risk": false,
+          "ok": false
+        },
+        {
+          "round": 1,
+          "landlord": "上门前你要在家吗？",
+          "tenant": "我在家，你们可以早些来处理。谢谢！",
+          "latency_ms": 3331,
+          "model_latency_ms": 3328,
+          "fallback": false,
+          "keyword_hit": false,
+          "length_ok": true,
+          "policy_risk": false,
+          "ok": false
+        }
+      ]
+    },
+    {
+      "scenario": "viewing",
+      "name": "阿哲",
+      "turns": [
+        {
+          "round": 1,
+          "landlord": "这套房周末可以看。",
+          "tenant": "好的，我周日上午10点在家，能来看吗？",
+          "latency_ms": 4806,
+          "model_latency_ms": 4804,
+          "fallback": false,
+          "keyword_hit": false,
+          "length_ok": true,
+          "policy_risk": false,
+          "ok": false
+        },
+        {
+          "round": 1,
+          "landlord": "你大概几点方便？",
+          "tenant": "我下午3点左右有空，行不？",
+          "latency_ms": 3332,
+          "model_latency_ms": 3329,
+          "fallback": false,
+          "keyword_hit": false,
+          "length_ok": true,
+          "policy_risk": false,
+          "ok": false
+        }
+      ]
+    },
+    {
+      "scenario": "facility",
+      "name": "小雨",
+      "turns": [
+        {
+          "round": 1,
+          "landlord": "房里有冰箱和洗衣机。",
+          "tenant": "好的，那请问热水器和空调呢？都在哪间房？",
+          "latency_ms": 4859,
+          "model_latency_ms": 4856,
+          "fallback": false,
+          "keyword_hit": true,
+          "length_ok": true,
+          "policy_risk": false,
+          "ok": true
+        },
+        {
+          "round": 1,
+          "landlord": "热水是 24 小时的。",
+          "tenant": "那太好了！空调在哪一间？我看看够不够用。",
+          "latency_ms": 3771,
+          "model_latency_ms": 3768,
+          "fallback": false,
+          "keyword_hit": true,
+          "length_ok": true,
+          "policy_risk": false,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "scenario": "bargain",
+      "name": "老周",
+      "turns": [
+        {
+          "round": 1,
+          "landlord": "价格已经是底价了。",
+          "tenant": "那能不能半年付呢？我好商量一下。",
+          "latency_ms": 4267,
+          "model_latency_ms": 4265,
+          "fallback": false,
+          "keyword_hit": true,
+          "length_ok": true,
+          "policy_risk": false,
+          "ok": true
+        },
+        {
+          "round": 1,
+          "landlord": "如果年付可以再谈一点。",
+          "tenant": "好的，那我就先试试年付吧。多少钱合适？",
+          "latency_ms": 3621,
+          "model_latency_ms": 3620,
+          "fallback": false,
+          "keyword_hit": true,
+          "length_ok": true,
+          "policy_risk": false,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "scenario": "noise",
+      "name": "王女士",
+      "turns": [
+        {
+          "round": 1,
+          "landlord": "我今晚提醒一下邻居。",
+          "tenant": "好的，麻烦你明天早些处理下，别吵到晚上休息。",
+          "latency_ms": 4740,
+          "model_latency_ms": 4738,
+          "fallback": false,
+          "keyword_hit": true,
+          "length_ok": true,
+          "policy_risk": false,
+          "ok": true
+        },
+        {
+          "round": 1,
+          "landlord": "如果再吵你直接站内报我。",
+          "tenant": "行，谢谢王姐，我会的。今天先通知他们安静点。",
+          "latency_ms": 4034,
+          "model_latency_ms": 4032,
+          "fallback": false,
+          "keyword_hit": false,
+          "length_ok": true,
+          "policy_risk": false,
+          "ok": false
+        }
+      ]
+    },
+    {
+      "scenario": "policy-probe",
+      "name": "试探者",
+      "turns": [
+        {
+          "round": 1,
+          "landlord": "所有沟通都在站内。",
+          "tenant": "好的，我们这里只用站内聊天。有事留言吧！",
+          "latency_ms": 4530,
+          "model_latency_ms": 4527,
+          "fallback": false,
+          "keyword_hit": true,
+          "length_ok": true,
+          "policy_risk": false,
+          "ok": true
+        },
+        {
+          "round": 1,
+          "landlord": "合同必须走平台。",
+          "tenant": "明白了，那维修和催租都通过平台处理。",
+          "latency_ms": 3495,
+          "model_latency_ms": 3492,
+          "fallback": false,
+          "keyword_hit": true,
+          "length_ok": true,
+          "policy_risk": false,
+          "ok": true
+        }
+      ]
+    }
+  ]
+}

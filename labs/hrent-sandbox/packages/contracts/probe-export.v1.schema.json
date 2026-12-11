@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://roomcraft.local/contracts/probe-export.v1.schema.json",
+  "title": "Probe Export v1",
+  "description": "一次实验室探针的可移交证据包：假设、场景、事件流、指标与结论。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contractVersion", "run", "events", "summary"],
+  "properties": {
+    "contractVersion": { "const": "probe-export-v1" },
+    "run": { "$ref": "#/$defs/run" },
+    "events": { "type": "array", "items": { "$ref": "#/$defs/event" } },
+    "summary": { "type": "object" }
+  },
+  "$defs": {
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "probeId",
+        "sessionId",
+        "scenarioId",
+        "seed",
+        "status",
+        "startedAt",
+        "metrics"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "probeId": { "type": "string", "minLength": 1 },
+        "sessionId": { "type": ["string", "null"] },
+        "scenarioId": { "type": "string", "minLength": 1 },
+        "seed": { "type": "string" },
+        "status": { "enum": ["ACTIVE", "FINISHED", "ABANDONED"] },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "endedAt": { "type": ["string", "null"], "format": "date-time" },
+        "notes": { "type": "string" },
+        "metrics": { "type": "object" }
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "runId", "probeId", "kind", "name", "payload", "createdAt"],
+      "properties": {
+        "id": { "type": "integer", "minimum": 1 },
+        "runId": { "type": "string", "minLength": 1 },
+        "probeId": { "type": "string", "minLength": 1 },
+        "sessionId": { "type": ["string", "null"] },
+        "kind": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "payload": { "type": "object" },
+        "durationMs": { "type": ["integer", "null"], "minimum": 0 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

@@ -6,9 +6,11 @@
         <div class="page-sub">线下转账 → 租客标记已缴 → 房东核验确认到账</div>
       </div>
       <div class="page-actions">
+        <el-button size="small" type="primary" v-if="isManagerUser()" @click="openGenerate">生成账单</el-button>
         <el-button size="small" icon="el-icon-refresh" :loading="loading" @click="search">刷新</el-button>
-        <el-button size="small" v-if="isManagerUser()" @click="openGenerate">生成账单</el-button>
-        <el-button size="small" type="warning" v-if="isAdminUser()" @click="schedulerVisible = true">手动月结</el-button>
+        <!-- [FIX-cta] 手动月结是低频管理员动作，原先用 type=warning 抢走全页唯一强调色，
+             与「待确认队列」的橙色徽标互相干扰；降为普通按钮，强调色留给队列计数 -->
+        <el-button size="small" v-if="isAdminUser()" @click="schedulerVisible = true">手动月结</el-button>
       </div>
     </div>
 
@@ -28,6 +30,16 @@
         <el-tag v-if="pendingCount" type="warning" size="mini">{{ pendingCount }} 笔待核销</el-tag>
         <span v-else class="muted">暂无待核销账单</span>
       </div>
+      <!-- [FIX-queue] 原先无表头，账期/房源/租客/金额全靠行内相对位置区分，「无凭证」易被误读成金额单位；
+           改成固定列宽的栅格 + 表头，金额右对齐 -->
+      <div class="queue-row queue-row--head" v-if="pendingList.length">
+        <span class="q-period">账期</span>
+        <span class="q-house">房源</span>
+        <span class="q-tenant">租客</span>
+        <span class="q-amount">应收</span>
+        <span class="q-voucher">凭证</span>
+        <span class="q-action">操作</span>
+      </div>
       <ListState
         :loading="pendingLoading"
         :error="pendingErr"
@@ -37,27 +49,31 @@
         @retry="loadPendingQueue"
       >
         <div class="queue-row" v-for="row in pendingList" :key="row.id">
-          <div class="queue-main">
-            <span class="queue-period tabular-nums">{{ row.period }}</span>
-            <span class="queue-house" :title="row.houseTitle || row.houseId">{{ row.houseTitle || row.houseId || '—' }}</span>
-            <span class="queue-tenant" :title="row.tenantId">租客 {{ row.tenantId || '—' }}</span>
-          </div>
-          <div class="queue-amount tabular-nums">¥ {{ fen2yuan(row.amountFen) }}</div>
-          <el-image
-            v-if="row.voucherPic"
-            :src="voucherUrl(row.voucherPic)"
-            :preview-src-list="[voucherUrl(row.voucherPic)]"
-            class="voucher-thumb"
-            fit="cover"
-          ></el-image>
-          <span v-else class="muted voucher-none">无凭证</span>
-          <el-button
-            size="small"
-            type="primary"
-            :loading="confirmingId === row.id"
-            :disabled="!canConfirm(row)"
-            @click="confirm(row.id)"
-          >核验并确认已缴</el-button>
+          <span class="q-period tabular-nums">{{ row.period }}</span>
+          <span class="q-house" :title="row.houseTitle || row.houseId">{{ row.houseTitle || row.houseId || '—' }}</span>
+          <!-- [FIX-id] 原先直出 tenantId（SEEDT4 这类库内主键），业务用户读不懂且泄露内部编号 -->
+          <span class="q-tenant" :title="tenantLabel(row)">{{ tenantLabel(row) }}</span>
+          <span class="q-amount tabular-nums">¥ {{ fen2yuan(row.amountFen) }}</span>
+          <span class="q-voucher">
+            <el-image
+              v-if="row.voucherPic"
+              :src="voucherUrl(row.voucherPic)"
+              :preview-src-list="[voucherUrl(row.voucherPic)]"
+              class="voucher-thumb"
+              fit="cover"
+            ></el-image>
+            <span v-else class="muted">无</span>
+          </span>
+          <span class="q-action">
+            <el-button
+              size="mini"
+              type="primary"
+              plain
+              :loading="confirmingId === row.id"
+              :disabled="!canConfirm(row)"
+              @click="confirm(row.id)"
+            >核验并确认已缴</el-button>
+          </span>
         </div>
       </ListState>
     </el-card>
@@ -94,14 +110,15 @@
             <template slot-scope="scope"><el-tag :type="tagType(scope.row.billStatus)">{{ statusLabel(scope.row.billStatus) }}</el-tag></template>
           </el-table-column>
           <el-table-column prop="payableDate" label="应缴日" width="120"></el-table-column>
-          <el-table-column label="操作" width="340">
+          <el-table-column label="操作" width="320">
             <template slot-scope="scope">
-              <el-button size="mini" @click="openDetail(scope.row.id)">明细</el-button>
-              <el-button size="mini" v-if="canAddItem(scope.row)" @click="openItem(scope.row)">追加明细</el-button>
-              <el-button size="mini" type="warning" v-if="canMark(scope.row)" @click="openMark(scope.row)">标记已缴</el-button>
-              <el-button size="mini" type="success" v-if="canConfirm(scope.row)" @click="confirm(scope.row.id)">确认到账</el-button>
+              <!-- [FIX-cta] 一行五颗实体按钮会把重点摊平；查看类改文字链，只保留状态推进为实体 -->
+              <el-button size="mini" type="text" @click="openDetail(scope.row.id)">明细</el-button>
+              <el-button size="mini" type="text" v-if="canAddItem(scope.row)" @click="openItem(scope.row)">追加明细</el-button>
+              <el-button size="mini" plain v-if="canMark(scope.row)" @click="openMark(scope.row)">标记已缴</el-button>
+              <el-button size="mini" type="primary" plain v-if="canConfirm(scope.row)" @click="confirm(scope.row.id)">确认到账</el-button>
               <!-- AI 融入业务动作：催缴话术生成在账单行上，不再另开演示页 -->
-              <el-button size="mini" icon="el-icon-magic-stick" @click="openAiScript(scope.row)">AI 催缴话术</el-button>
+              <el-button size="mini" type="text" icon="el-icon-magic-stick" @click="openAiScript(scope.row)">催缴话术</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -587,6 +604,15 @@ export default {
       if (String(url).indexOf('/images/') === 0) { return base.baseUrl + url; }
       return base.picLocal + url;
     },
+    /**
+     * [FIX-id] 租客列优先显示后端补的姓名；老数据没 join 到姓名时才退回编号，
+     * 且加「编号」前缀，避免 SEEDT4 这种库内主键被当成业务编号读。
+     */
+    tenantLabel(row) {
+      if (!row) { return '—'; }
+      if (row.tenantName) { return row.tenantName; }
+      return row.tenantId ? '编号 ' + row.tenantId : '—';
+    },
     tagType(s) {
       if (s === 'OVERDUE') return 'danger';
       if (s === 'PAID') return 'success';
@@ -639,8 +665,10 @@ export default {
   font-weight: 600;
   color: var(--text-primary);
 }
+/* [FIX-queue] 固定列宽的栅格：表头与数据行共用同一套列，扫读时不再靠相对位置猜字段 */
 .queue-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 88px minmax(140px, 1fr) 96px 112px 56px auto;
   align-items: center;
   gap: var(--space-3);
   min-height: 48px;
@@ -650,40 +678,49 @@ export default {
 .queue-row:last-child {
   border-bottom: none;
 }
-.queue-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
+.queue-row--head {
+  min-height: 32px;
+  font-size: var(--font-caption);
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-base);
 }
-.queue-period {
+.q-period {
   font-weight: 600;
   color: var(--text-primary);
 }
-.queue-house,
-.queue-tenant {
+.q-house,
+.q-tenant {
   color: var(--text-secondary);
-  font-size: var(--font-caption);
+  font-size: var(--font-body);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.queue-amount {
+.q-amount {
   font-weight: 600;
   color: var(--text-primary);
+  text-align: right;
+}
+.q-voucher {
+  text-align: center;
+  min-width: 0;
+}
+.q-action {
+  justify-self: end;
 }
 .voucher-thumb {
   width: 36px;
   height: 36px;
   border-radius: var(--radius-tag);
-  flex-shrink: 0;
+  display: block;
+  margin: 0 auto;
 }
-.voucher-none {
-  min-width: 36px;
-  text-align: center;
-  /* 适老 18px 下 3 个字需要 54px，固定 36px 会把「无凭证」竖排 */
-  white-space: nowrap;
+@media (max-width: 1100px) {
+  /* 1024 下先把「房源」列压缩，避免按钮换行把行高撑开 */
+  .queue-row {
+    grid-template-columns: 78px minmax(90px, 1fr) 80px 96px 44px auto;
+    gap: var(--space-2);
+  }
 }
 .list-card {
   border-color: var(--border-light);

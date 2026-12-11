@@ -30,12 +30,17 @@
         h.create_by AS landlordId, h.address AS houseTitle,
         g.status AS statusCode, g.start_date AS startDate, g.end_date AS endDate,
         g.actual_end_date AS actualEndDate, g.money_fen AS moneyFen,
-        g.version AS version, g.contract AS contract, g.create_time AS createTime
+        g.version AS version, g.contract AS contract, g.create_time AS createTime,
+        <!-- [FIX-id] 租约列表原先只回 tenantId / landlordId 两个库内主键，
+             页面直接渲染成「SEEDT2 / SEEDL2」；补姓名 join 供前端显示 -->
+        tu.name AS tenantName, lu.name AS landlordName
     </sql>
 
     <sql id="leaseJoin">
         FROM hrent_house_renting g
         LEFT JOIN hrent_house_resource h ON h.id = g.house_id
+        LEFT JOIN sys_user tu ON tu.id = g.tenant_id
+        LEFT JOIN sys_user lu ON lu.id = h.create_by
         WHERE g.del_flag = 0
     </sql>
 
@@ -55,7 +60,14 @@
         <if test="statusCode != null">
             AND g.status = #{statusCode}
         </if>
-        ORDER BY g.create_time DESC
+        <!-- [SORT-01] 原来只有 create_time DESC：列表头几行永远是「最近新建」的，
+             而运营真正每天要看的是「生效中、且最快到期」的租约（续租沟通窗口 30 天）。
+             三级排序：状态优先级 → 生效中的到期日升序 → 其余按创建时间倒序。
+             状态码 0=ACTIVE 1=EXPIRED 2=TERMINATED 3=CANCELLED，见 LeaseService.STATUS_NAMES。 -->
+        ORDER BY
+            CASE g.status WHEN 0 THEN 0 WHEN 1 THEN 1 ELSE 2 END,
+            CASE WHEN g.status = 0 THEN g.end_date END ASC,
+            g.create_time DESC
         LIMIT #{offset}, #{limit}
     </select>
 
@@ -168,13 +180,17 @@
         r.payable_time AS payableDate, r.confirm_at AS confirmAt,
         r.overdue_notified_at AS overdueNotifiedAt,
         r.tenant_id AS tenantId, r.version AS version,
-        h.create_by AS landlordId, h.address AS houseTitle
+        h.create_by AS landlordId, h.address AS houseTitle,
+        <!-- [FIX-id] 账单列表原先只回 tenantId，前端直接把库内主键当「租客」显示；
+             这里补一次姓名 join，前端优先渲染 tenantName -->
+        tu.name AS tenantName
     </sql>
 
     <sql id="billJoin">
         FROM hrent_rent r
         LEFT JOIN hrent_house_renting g ON g.id = r.renting_id
         LEFT JOIN hrent_house_resource h ON h.id = g.house_id
+        LEFT JOIN sys_user tu ON tu.id = r.tenant_id
         WHERE r.del_flag = 0
     </sql>
 

@@ -1,11 +1,15 @@
 <template>
   <div class="houseManage">
-    <div class="page-top">
+    <!-- [UI-P1-4] 原来是本页私有的 .page-top（只在 HouseManage 出现），其余页面都用全局 .page-head，
+         两套结构让页头左边界和间距各自为政；这里统一迁到全局类 -->
+    <div class="page-head">
       <div>
         <div class="page-title">房源管理</div>
         <div class="page-sub">发布、审核并维护房源信息</div>
       </div>
-      <el-button type="primary" icon="el-icon-plus" @click="addHouse">发布房源</el-button>
+      <div class="page-actions">
+        <el-button type="primary" icon="el-icon-plus" @click="addHouse">发布房源</el-button>
+      </div>
     </div>
 
     <div class="filter-card">
@@ -57,7 +61,11 @@
                 :src="picUrl(scope.row.picList[0].url)"
                 fit="cover"
                 class="table-cover"
-              ></el-image>
+              >
+                <!-- [UI-P1-5] 一屏十几行缩略图并发，加载期给骨架屏而不是白块 -->
+                <div slot="placeholder" class="img-skeleton"></div>
+                <div slot="error" class="img-fallback table-cover-fallback"><i class="el-icon-picture-outline"></i></div>
+              </el-image>
               <div v-else class="table-cover table-cover-empty">
                 <i class="el-icon-picture-outline"></i>
               </div>
@@ -114,7 +122,7 @@
             </template>
           </el-table-column>
           <!-- 操作列固定右侧 + 图标化：1280 宽度下四类操作全部可见，不需要横向滚动 -->
-          <el-table-column label="操作" width="146">
+          <el-table-column label="操作" width="168">
             <template v-slot="scope">
               <div class="op-cell">
                 <el-button
@@ -122,6 +130,7 @@
                   size="mini"
                   icon="el-icon-view"
                   title="详情"
+                  aria-label="查看详情"
                   @click="openDetail(scope.row)"
                 ></el-button>
                 <el-button
@@ -131,6 +140,7 @@
                   type="success"
                   icon="el-icon-check"
                   title="通过审核"
+                  aria-label="通过审核"
                   @click="adoptHouse(scope.row)"
                 ></el-button>
                 <el-button
@@ -139,6 +149,7 @@
                   type="primary"
                   icon="el-icon-edit"
                   title="编辑"
+                  aria-label="编辑房源"
                   @click="edit(scope.row)"
                 ></el-button>
                 <el-button
@@ -147,6 +158,7 @@
                   type="danger"
                   icon="el-icon-delete"
                   title="删除"
+                  aria-label="删除房源"
                   @click="deleteHouse(scope.row.id)"
                 ></el-button>
               </div>
@@ -333,7 +345,10 @@
 
           <div class="pic-grid">
             <div v-for="(pic, index) in houseEdit.picList" :key="pic.id || pic.url" class="pic-card">
-              <el-image :src="picUrl(pic.url)" fit="cover" class="pic-image"></el-image>
+              <el-image :src="picUrl(pic.url)" fit="cover" class="pic-image">
+                <div slot="placeholder" class="img-skeleton"></div>
+                <div slot="error" class="img-fallback"><i class="el-icon-picture-outline"></i></div>
+              </el-image>
               <span v-if="index === 0" class="cover-flag">封面</span>
               <button type="button" class="pic-remove" title="移除图片" @click="removePic(index)">
                 <i class="el-icon-close"></i>
@@ -1556,31 +1571,18 @@ export default {
 
 <style scoped>
 .houseManage {
-  padding: 20px;
+  /* [UI-P1-4] 原来是 padding: 20px，而 v2 各页容器是 padding: 0（外层布局已给内边距），
+     导致本页内容整体比其它页右移 20px（实测 260 vs 240）。对齐到 0 即与全局一致。 */
+  padding: 0;
   background: var(--bg-page);
   min-height: calc(100vh - 60px);
   box-sizing: border-box;
 }
 
-.page-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: 16px;
-}
-
-.page-title {
-  font-size: var(--font-h1);
-  font-weight: 700;
-  color: var(--text-primary);
-  letter-spacing: 0.5px;
-}
-
-.page-sub {
-  margin-top: 4px;
-  font-size: var(--font-table);
-  color: var(--text-muted);
-}
+/* [UI-P1-4] 原 .page-top / .page-title / .page-sub 三个本地副本已删除，
+   统一由 src/App.vue 的全局 .page-head / .page-title / .page-sub 提供，
+   避免同一套页头出现两份字号与间距（本地 .page-sub 用的是 --font-table 13px，
+   全局用的是 --font-caption 12px）。 */
 
 .filter-card,
 .table-card {
@@ -1644,18 +1646,19 @@ export default {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* 操作列图标按钮：26px 方钮，四个操作在 146px 内排开 */
+/* 操作列图标按钮：32px 方钮 + 6px 间距，命中区从 26px 提到 32px（桌面端可点击下限），
+   四个操作在 168px 内排开；原生 title 保留，另加 aria-label 供读屏识别 */
 .op-cell {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
 .op-cell .el-button + .el-button {
   margin-left: 0;
 }
 .op-btn {
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
   padding: 0;
 }
 
@@ -1672,6 +1675,12 @@ export default {
   justify-content: center;
   background: var(--bg-hover);
   color: var(--text-muted);
+  font-size: var(--font-h2);
+}
+
+/* 缩略图加载失败时与「无图」保持一致观感，避免出现浏览器默认的碎图标 */
+.table-cover-fallback {
+  border-radius: var(--radius-tag);
   font-size: var(--font-h2);
 }
 

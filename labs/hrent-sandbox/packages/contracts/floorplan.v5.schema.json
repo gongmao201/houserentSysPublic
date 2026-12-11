@@ -1,0 +1,269 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://roomcraft.local/contracts/floorplan.v5.schema.json",
+  "title": "Floorplan v5",
+  "description": "房东模拟器共享户型真相。坐标单位 cm；门/窗 offset 为洞口中心线沿墙距起点距离。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "name",
+    "version",
+    "canvas",
+    "rooms",
+    "walls",
+    "doors",
+    "windows",
+    "comments",
+    "furniture",
+    "utility",
+    "smart",
+    "updatedAt"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 5 },
+    "id": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "version": { "type": "integer", "minimum": 0 },
+    "canvas": { "$ref": "#/$defs/canvas" },
+    "rooms": { "type": "array", "items": { "$ref": "#/$defs/room" } },
+    "walls": { "type": "array", "items": { "$ref": "#/$defs/wall" } },
+    "doors": { "type": "array", "items": { "$ref": "#/$defs/door" } },
+    "windows": { "type": "array", "items": { "$ref": "#/$defs/windowOpening" } },
+    "comments": { "type": "array", "items": { "$ref": "#/$defs/comment" } },
+    "furniture": { "type": "array", "items": { "$ref": "#/$defs/furniture" } },
+    "utility": { "$ref": "#/$defs/utilityNetwork" },
+    "smart": { "$ref": "#/$defs/smartLogic" },
+    "updatedAt": { "type": "string", "format": "date-time" }
+  },
+  "$defs": {
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" }
+      }
+    },
+    "canvas": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height", "snap"],
+      "properties": {
+        "width": { "type": "number", "exclusiveMinimum": 0 },
+        "height": { "type": "number", "exclusiveMinimum": 0 },
+        "snap": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "roomFunction": {
+      "enum": [
+        "living",
+        "bedroom",
+        "kitchen",
+        "toilet",
+        "bathroom",
+        "corridor",
+        "balcony",
+        "study",
+        "other"
+      ]
+    },
+    "room": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "x", "y", "width", "height", "color", "wallIds"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "width": { "type": "number", "exclusiveMinimum": 0 },
+        "height": { "type": "number", "exclusiveMinimum": 0 },
+        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "wallIds": { "type": "array", "items": { "type": "string" } },
+        "functionType": { "$ref": "#/$defs/roomFunction" }
+      }
+    },
+    "wall": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "start", "end", "thickness"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "start": { "$ref": "#/$defs/point" },
+        "end": { "$ref": "#/$defs/point" },
+        "thickness": { "type": "number", "exclusiveMinimum": 0 },
+        "roomId": { "type": "string" }
+      }
+    },
+    "door": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "wallId", "offset", "width", "type", "swing"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "wallId": { "type": "string", "minLength": 1 },
+        "offset": { "type": "number", "minimum": 0 },
+        "width": { "type": "number", "exclusiveMinimum": 0 },
+        "type": { "const": "door" },
+        "swing": { "enum": ["left", "right"] }
+      }
+    },
+    "windowOpening": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "wallId", "offset", "width", "type", "sillHeight"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "wallId": { "type": "string", "minLength": 1 },
+        "offset": { "type": "number", "minimum": 0 },
+        "width": { "type": "number", "exclusiveMinimum": 0 },
+        "type": { "const": "window" },
+        "sillHeight": { "type": "number", "minimum": 0 }
+      }
+    },
+    "comment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "position", "text", "color"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "position": { "$ref": "#/$defs/point" },
+        "text": { "type": "string", "maxLength": 240 },
+        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+      }
+    },
+    "furnitureType": {
+      "enum": [
+        "bed",
+        "sofa",
+        "tv",
+        "nightstand",
+        "table",
+        "stove",
+        "sink",
+        "toilet",
+        "shower",
+        "fridge",
+        "wardrobe",
+        "washing_machine",
+        "desk",
+        "chair",
+        "lamp"
+      ]
+    },
+    "furniture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "name", "x", "y", "width", "height", "rotation"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "type": { "$ref": "#/$defs/furnitureType" },
+        "name": { "type": "string", "minLength": 1 },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "width": { "type": "number", "exclusiveMinimum": 0 },
+        "height": { "type": "number", "exclusiveMinimum": 0 },
+        "rotation": { "type": "number" },
+        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "roomId": { "type": ["string", "null"] },
+        "wallId": { "type": ["string", "null"] }
+      }
+    },
+    "utilityPoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "roomId", "x", "y", "rotation", "label"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["water_in", "water_out", "electric", "gas"] },
+        "roomId": { "type": "string" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "rotation": { "type": "number" },
+        "label": { "type": "string", "maxLength": 60 }
+      }
+    },
+    "utilityRoute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "fromPointId", "toPointId", "path", "status"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["water", "drain", "electric", "gas"] },
+        "fromPointId": { "type": "string" },
+        "toPointId": { "type": "string" },
+        "path": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/point" } },
+        "status": { "enum": ["OK", "LEAK", "BROKEN"] }
+      }
+    },
+    "utilityNetwork": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["points", "routes"],
+      "properties": {
+        "points": { "type": "array", "items": { "$ref": "#/$defs/utilityPoint" } },
+        "routes": { "type": "array", "items": { "$ref": "#/$defs/utilityRoute" } }
+      }
+    },
+    "smartNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "subtype", "roomId", "x", "y", "config"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "type": { "enum": ["sensor", "logic", "actuator"] },
+        "subtype": {
+          "enum": [
+            "door_magnet",
+            "water_leak",
+            "motion",
+            "AND",
+            "OR",
+            "NOT",
+            "TIMER",
+            "light",
+            "lock",
+            "ac",
+            "alarm"
+          ]
+        },
+        "roomId": { "type": "string" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "config": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "doorId": { "type": "string" },
+            "routeId": { "type": "string" },
+            "lightKey": { "type": "string" },
+            "delayMs": { "type": "integer", "minimum": 0 },
+            "label": { "type": "string", "maxLength": 60 }
+          }
+        }
+      }
+    },
+    "smartEdge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "fromNodeId", "toNodeId"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "fromNodeId": { "type": "string", "minLength": 1 },
+        "toNodeId": { "type": "string", "minLength": 1 }
+      }
+    },
+    "smartLogic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nodes", "edges"],
+      "properties": {
+        "nodes": { "type": "array", "items": { "$ref": "#/$defs/smartNode" } },
+        "edges": { "type": "array", "items": { "$ref": "#/$defs/smartEdge" } }
+      }
+    }
+  }
+}

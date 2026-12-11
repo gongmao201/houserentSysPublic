@@ -1,0 +1,67 @@
+[
+  {
+    "name": "参观面板加载房间统计",
+    "ok": true,
+    "extra": "10 间 · 82.7 ㎡ · 26 件家具 · 5 门"
+  },
+  {
+    "name": "收起后只剩 232px 悬浮胶囊",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "name": "进屋走一圈切到第一人称 HUD",
+    "ok": true,
+    "extra": "hud=1"
+  },
+  {
+    "name": "预约时段显示余量",
+    "ok": true,
+    "extra": "3 个时段"
+  },
+  {
+    "name": "存在可预约时段",
+    "ok": true,
+    "extra": "3 个可选"
+  },
+  {
+    "name": "预约提交成功回执",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "name": "后端已落库 PENDING",
+    "ok": true,
+    "extra": "周六上午 10:00 / PENDING"
+  },
+  {
+    "name": "房东待办出现预约卡",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "name": "确认后状态变更为已确认",
+    "ok": true,
+    "extra": "已确认"
+  },
+  {
+    "name": "底图上传后出现透明度/缩放/微调",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "name": "底图默认半透明",
+    "ok": true,
+    "extra": "48%"
+  },
+  {
+    "name": "底图可隐藏/恢复",
+    "ok": true,
+    "extra": "显示底图"
+  },
+  {
+    "name": "底图写入本机 storage",
+    "ok": true,
+    "extra": ""
+  }
+]

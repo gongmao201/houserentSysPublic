@@ -2,9 +2,12 @@ package com.wt.hrentSystem.hrent.controller;
 import com.wt.hrentSystem.common.config.ResponseCodeCanstants;
 import com.wt.hrentSystem.common.entity.Page;
 import com.wt.hrentSystem.common.entity.ResponseResult;
+import com.wt.hrentSystem.common.entity.User;
 import com.wt.hrentSystem.common.util.UserUtils;
 import com.wt.hrentSystem.hrent.entity.HouseRenting;
+import com.wt.hrentSystem.hrent.entity.HouseResource;
 import com.wt.hrentSystem.hrent.service.HouseRentingService;
+import com.wt.hrentSystem.hrent.service.HouseResourceService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -22,16 +25,45 @@ public class HouseRentingController {
     @Resource
     private HouseRentingService houseRentingService;
 
+    @Resource
+    private HouseResourceService houseResourceService;
+
     @Autowired
     private UserUtils userUtils;
 
     /**
-     * 根据id查询单条数据
+     * 根据id查询单条数据。
+     * [SEC-IDOR-2] 原实现按 id 直读，任意登录用户拿到租约 id 即可读到他人租约（起租/到期/合同/金额）；
+     * 补归属校验：租客本人 / 房源所属房东 / 管理员，否则 403。
      */
     @RequestMapping(value = "get", method = {RequestMethod.GET, RequestMethod.POST})
-    public ResponseResult<HouseRenting> get(String id){
+    public ResponseResult<HouseRenting> get(String id, HttpServletRequest request){
         HouseRenting houseRenting = houseRentingService.get(id);
+        if (houseRenting == null) {
+            return new ResponseResult(ResponseCodeCanstants.FAILED, null, "租约不存在");
+        }
+        User current = userUtils.getUser(request);
+        if (current == null) {
+            return new ResponseResult("403", null, "登录状态已失效，请重新登录");
+        }
+        Integer role = current.getRole();
+        boolean admin = role != null && role == 2;
+        boolean tenant = current.getId() != null && current.getId().equals(houseRenting.getTenantId());
+        boolean landlord = isHouseOwner(houseRenting.getHouseId(), current.getId());
+        if (!admin && !tenant && !landlord) {
+            return new ResponseResult("403", null, "无权查看他人的租约");
+        }
         return new ResponseResult(ResponseCodeCanstants.SUCCESS,houseRenting,"成功");
+    }
+
+    /**租约所属房源的房东判定 */
+    private boolean isHouseOwner(String houseId, String userId) {
+        if (houseId == null || userId == null) {
+            return false;
+        }
+        HouseResource house = houseResourceService.get(houseId);
+        return house != null && house.getCreateBy() != null
+                && userId.equals(house.getCreateBy().getId());
     }
 
     /**

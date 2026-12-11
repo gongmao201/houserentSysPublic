@@ -358,14 +358,20 @@ export default {
           self.kpi.periodApply = self.trendValues.length
             ? self.trendValues.reduce(function (a, b) { return a + b; }, 0)
             : "—";
-          self.$nextTick(self.renderTrend);
         })
         .catch(function (err) {
           self.trendErr = err;
           self.kpi.periodApply = "—";
         })
         .then(function () {
+          // [FIX-trend-blank] 必须与 getDataCount / loadFunnel 同序：先撤骨架屏，
+          // 等 DOM 建好后再渲染。原先 $nextTick(renderTrend) 注册在 trendLoading=false 之前，
+          // 回调执行时 ListState 仍走 v-if 骨架分支，slot 里的 #trendColumn 不存在，
+          // render() 取到 null 直接 return，且再无第二次渲染机会 → 两张趋势图永久空白。
           self.trendLoading = false;
+          if (!self.trendErr && self.trendLabels.length) {
+            self.$nextTick(self.renderTrend);
+          }
         });
     },
     /**AI 经营洞察（仅管理员） */
@@ -390,6 +396,15 @@ export default {
       if (!dom) {
         return;
       }
+      // [FIX-trend-blank] 容器还没拿到尺寸（骨架屏刚撤、样式未生效）时直接 init 会画出
+      // 0 高画布且不会自愈，这里延后一帧重试一次，避免「DOM 在但没高度」的静默失败
+      if (!dom.clientWidth || !dom.clientHeight) {
+        if (dom.dataset.hrentRetried) { return; }
+        dom.dataset.hrentRetried = "1";
+        const vm = this;
+        window.requestAnimationFrame(function () { vm.render(id, option); });
+        return;
+      }
       // 刷新时 ListState 会先卸载图表 DOM 再重建，旧实例绑在已移除的节点上，
       // 直接 setOption 不会有任何可见效果，必须丢弃重建
       const old = this.charts[id];
@@ -401,6 +416,7 @@ export default {
         this.charts[id] = echarts.init(dom);
       }
       this.charts[id].setOption(option, true);
+      this.charts[id].resize();
     },
     titleStyle() {
       return { fontSize: 14, fontWeight: 600, color: tokenColor("--text-primary") };
@@ -430,7 +446,9 @@ export default {
         xAxis: {
           type: "category",
           data: rows.map(function (item) { return item.name; }),
-          axisLabel: { interval: 0, rotate: rows.length > 6 ? 30 : 0, color: tokenColor("--text-secondary") }
+          // [FIX-1024-axis] 原先 interval:0 强制全显，1024 三列布局下 31-50/51-70/… 会压字，
+          // 交给 ECharts 按容器宽度自动抽样，仅在类目多时补一次倾斜
+          axisLabel: { interval: "auto", rotate: rows.length > 6 ? 30 : 0, hideOverlap: true, color: tokenColor("--text-secondary") }
         },
         yAxis: { type: "value", axisLabel: { color: tokenColor("--text-secondary") } },
         series: [{
@@ -722,5 +740,19 @@ export default {
   margin-top: var(--space-2);
   font-size: var(--font-caption);
   color: var(--text-muted);
+}
+</style>
+
+<style>
+/*
+ * [FIX-trend-blank] 非 scoped 兜底，仅限定在本页根类下。
+ * Vue 2 的静态插槽内容在「子组件自身更新」时被 patch，节点会拿到子组件的 scopeId
+ * 而丢掉父组件的 scopeId，于是 scoped 的 `.chart { height: 252px }` 命中不了
+ * ListState slot 里的 #trendColumn / #trendLine，容器塌成 0 高，ECharts 画布空白。
+ * 实测证据：同一模板下的 #houseAddress（父组件渲染路径）带 data-v-父，#trendColumn 只带 data-v-ListState。
+ */
+.showData .chart-card .chart {
+  height: 252px;
+  min-height: 252px;
 }
 </style>
