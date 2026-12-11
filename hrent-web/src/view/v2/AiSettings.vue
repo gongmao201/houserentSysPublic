@@ -213,10 +213,12 @@ export default {
           self.conn.endpoint = res.endpoint || self.conn.endpoint;
           self.conn.model = res.model || self.conn.model;
           if (res.enabled !== undefined) { self.controls.enabled = !!res.enabled; }
-          if (res.temperature !== undefined && res.temperature >= 0) {
+          // [docs61-2.5 N6] 后端未配置时回 null（不再是 -1.0 / 0 哨兵值）；
+          // null >= 0 在 JS 里为 true，必须先用 != null 挡住，否则表单被夹成假值
+          if (res.temperature != null && res.temperature >= 0) {
             self.controls.temperature = res.temperature;
           }
-          if (res.maxTokens !== undefined) { self.controls.maxTokens = res.maxTokens; }
+          if (res.maxTokens != null && res.maxTokens > 0) { self.controls.maxTokens = res.maxTokens; }
           if (res.retries !== undefined) { self.controls.retries = res.retries; }
           if (res.fallbackToRule !== undefined) { self.controls.fallbackToRule = !!res.fallbackToRule; }
           if (res.thinkingMode) { self.controls.thinkingMode = res.thinkingMode; }
@@ -304,7 +306,8 @@ export default {
         this.$message.warning('温度取值范围为 0~1');
         return;
       }
-      if (this.controls.maxTokens && (this.controls.maxTokens < 1 || this.controls.maxTokens > 512)) {
+      // [docs61-2.5 N6] 去掉 `&&` 短路：0 / null 也要进范围校验，不能静默放行保存
+      if (this.controls.maxTokens < 1 || this.controls.maxTokens > 512) {
         this.$message.warning('max_tokens 取值范围为 1~512');
         return;
       }

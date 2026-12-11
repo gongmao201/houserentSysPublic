@@ -1,5 +1,6 @@
 package com.wt.hrentSystem.common.security;
 
+import com.wt.hrentSystem.api.v2.TraceIds;
 import com.wt.hrentSystem.common.dao.UserDao;
 import com.wt.hrentSystem.common.entity.User;
 import com.wt.hrentSystem.common.service.TokenBlacklistService;
@@ -318,7 +319,7 @@ public class LegacyAuthInterceptor implements HandlerInterceptor {
         response.setStatus(HttpServletResponse.SC_OK);
         response.setCharacterEncoding("UTF-8");
         response.setContentType("application/json;charset=UTF-8");
-        response.getWriter().write("{\"code\":\"403\",\"data\":null,\"message\":\"无权访问该功能\"}");
+        response.getWriter().write("{\"code\":403,\"data\":null,\"message\":\"无权访问该功能\",\"traceId\":\"" + TraceIds.get() + "\"}");
     }
 
     private String resolveToken(HttpServletRequest request) {
@@ -337,7 +338,7 @@ public class LegacyAuthInterceptor implements HandlerInterceptor {
         response.setStatus(HttpServletResponse.SC_OK);
         response.setCharacterEncoding("UTF-8");
         response.setContentType("application/json;charset=UTF-8");
-        response.getWriter().write("{\"code\":\"600\",\"data\":null,\"message\":\"未登录或登录已过期\"}");
+        response.getWriter().write("{\"code\":600,\"data\":null,\"message\":\"未登录或登录已过期\",\"traceId\":\"" + TraceIds.get() + "\"}");
     }
 
     /** [P0-01] 初始口令未修改：HTTP 200 + 601，前端按业务码引导到改密 */
@@ -345,7 +346,7 @@ public class LegacyAuthInterceptor implements HandlerInterceptor {
         response.setStatus(HttpServletResponse.SC_OK);
         response.setCharacterEncoding("UTF-8");
         response.setContentType("application/json;charset=UTF-8");
-        response.getWriter().write("{\"code\":\"601\",\"data\":null,\"message\":\"当前为初始口令，请先修改密码后再操作\"}");
+        response.getWriter().write("{\"code\":601,\"data\":null,\"message\":\"当前为初始口令，请先修改密码后再操作\",\"traceId\":\"" + TraceIds.get() + "\"}");
     }
 
     /** [SEC-08] 与登录限流同一口径：仅可信代理后才解析 XFF，直连伪造不生效 */

@@ -59,7 +59,7 @@ public class RegisterThrottleTest {
     @Test
     public void registerAllowedOnce() {
         ResponseResult r = controller.Register(newUser(), request);
-        assertEquals("200", r.getCode());
+        assertEquals(200, r.getCode());
     }
 
     /** 第 6 次/小时被拒 */
@@ -67,14 +67,14 @@ public class RegisterThrottleTest {
     public void registerRateLimited() {
         when(valueOps.increment(anyString())).thenReturn(6L);
         ResponseResult r = controller.Register(newUser(), request);
-        assertEquals("500", r.getCode());
+        assertEquals(500, r.getCode());
     }
 
     /** 参数缺失直接拒 */
     @Test
     public void registerBlankRejected() {
         ResponseResult r = controller.Register(new User(), request);
-        assertEquals("500", r.getCode());
+        assertEquals(500, r.getCode());
     }
 
     /** Redis 不可用时降级本地计数仍限流 */
@@ -82,11 +82,11 @@ public class RegisterThrottleTest {
     public void registerRateLimitedWhenRedisDown() {
         when(valueOps.increment(anyString())).thenThrow(new RuntimeException("redis down"));
         ResponseResult ok = controller.Register(newUser(), request);
-        assertEquals("200", ok.getCode());
+        assertEquals(200, ok.getCode());
         for (int i = 0; i < 5; i++) {
             controller.Register(newUser(), request);
         }
         ResponseResult blocked = controller.Register(newUser(), request);
-        assertEquals("500", blocked.getCode(), "本地窗口超过 5 次/小时必须拒绝");
+        assertEquals(500, blocked.getCode(), "本地窗口超过 5 次/小时必须拒绝");
     }
 }

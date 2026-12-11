@@ -110,7 +110,7 @@ public class MessageSendGuardTest {
         when(applyRentService.findList(any(ApplyRent.class))).thenReturn(Collections.emptyList());
         when(applyViewService.findList(any())).thenReturn(Collections.emptyList());
         ResponseResult r = controller.save(msg("user-c"), request);
-        assertEquals("403", r.getCode());
+        assertEquals(403, r.getCode());
     }
 
     /** A 可以给自己的房东/租客发 */
@@ -118,7 +118,7 @@ public class MessageSendGuardTest {
     public void landlordOrTenantAllowed() {
         stubLandlordRelation();
         ResponseResult r = controller.save(msg("user-b"), request);
-        assertEquals("200", r.getCode(), "期望成功，实际: " + r.getCode() + " " + r.getMessage());
+        assertEquals(200, r.getCode(), "期望成功，实际: " + r.getCode() + " " + r.getMessage());
     }
 
     /** 非管理员强制 receiverType=0（不能冒充系统通知） */
@@ -137,7 +137,7 @@ public class MessageSendGuardTest {
         stubLandlordRelation();
         when(valueOps.increment(anyString())).thenReturn(21L);
         ResponseResult r = controller.save(msg("user-b"), request);
-        assertEquals("500", r.getCode(), "第 21 条必须被频控拒绝");
+        assertEquals(500, r.getCode(), "第 21 条必须被频控拒绝");
     }
 
     /** 管理员系统通知不受收件人限制 */
@@ -145,13 +145,13 @@ public class MessageSendGuardTest {
     public void adminSystemNoticeAllowed() {
         when(userUtils.isAdmin(any())).thenReturn(true);
         ResponseResult r = controller.save(msg("anyone"), request);
-        assertEquals("200", r.getCode(), "管理员任意收件人应成功");
+        assertEquals(200, r.getCode(), "管理员任意收件人应成功");
     }
 
     /** 不能发给自己 */
     @Test
     public void cannotSendToSelf() {
         ResponseResult r = controller.save(msg("user-a"), request);
-        assertEquals("500", r.getCode());
+        assertEquals(500, r.getCode());
     }
 }

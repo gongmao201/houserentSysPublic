@@ -172,7 +172,41 @@ public class UserController {
         Page<User> page = new Page<>(request, response);
         Page<User> page1 = userService.findPage(page, user);
         maskContact(page1);
-        return new ResponseResult(ResponseCodeCanstants.SUCCESS,page1,"成功");
+        // [docs61-2.5 N7] 列表 DTO 化：User 实体继承 BaseEntity，page / sqlMap / condition
+        // 等分页与查询字段会整串序列化进每一行（实测 1.4 KB/行，20 行 ≈28 KB）。
+        // 列表页只消费 14 个业务字段，这里投影成行 Map；编辑弹窗走 /user/get 详情，不受影响。
+        List<Map<String, Object>> rows = new java.util.ArrayList<>();
+        if (page1.getList() != null) {
+            for (User u : page1.getList()) {
+                rows.add(toUserRow(u));
+            }
+        }
+        Page<Map<String, Object>> out = new Page<>();
+        out.setPageNo(page1.getPageNo());
+        out.setPageSize(page1.getPageSize());
+        out.setCount(page1.getCount());
+        out.setList(rows);
+        return new ResponseResult(ResponseCodeCanstants.SUCCESS,out,"成功");
+    }
+
+    /** [docs61-2.5 N7] 用户列表行投影：只留 UserManage 列表页用到的字段，目标 ≤300 B/行 */
+    private static Map<String, Object> toUserRow(User u) {
+        Map<String, Object> row = new java.util.LinkedHashMap<>();
+        row.put("id", u.getId());
+        row.put("name", u.getName());
+        row.put("loginName", u.getLoginName());
+        row.put("role", u.getRole());
+        row.put("roleStr", u.getRoleStr());
+        row.put("mobile", u.getMobile());
+        row.put("email", u.getEmail());
+        row.put("headUrl", u.getHeadUrl());
+        row.put("openId", u.getOpenId());
+        row.put("sex", u.getSex());
+        row.put("birthday", u.getBirthday());
+        row.put("loginTime", u.getLoginTime());
+        row.put("createDate", u.getCreateDate());
+        row.put("mustChangePassword", u.getMustChangePassword());
+        return row;
     }
 
     /**

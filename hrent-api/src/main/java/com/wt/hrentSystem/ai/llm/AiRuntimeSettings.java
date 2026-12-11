@@ -97,8 +97,10 @@ public class AiRuntimeSettings {
         out.put("mode", runtimeActive ? "deepseek" : properties.getMode());
         // AI 配置中心：控制参数一并回传，前端表单可直接回填
         out.put("enabled", enabled);
-        out.put("temperature", temperature);
-        out.put("maxTokens", maxTokens);
+        // [docs61-2.5 N6] 未配置回 null 而不是哨兵值（-1.0 / 0）：前端 el-input-number
+        // 会把 0 夹成「1」显示，管理员保存后单次输出上限就被打成 1 token
+        out.put("temperature", temperature >= 0 ? temperature : null);
+        out.put("maxTokens", maxTokens > 0 ? maxTokens : null);
         out.put("retries", retries);
         out.put("fallbackToRule", fallbackToRule);
         out.put("thinkingMode", thinkingMode);
@@ -143,8 +145,8 @@ public class AiRuntimeSettings {
     /**
      * 更新控制参数（不需要重启模型服务，立即生效）。
      * @param enabled      总开关；null 表示不修改
-     * @param temperature  温度 0~1；null 表示不修改
-     * @param maxTokens    单次上限 1~512；null 表示不修改
+     * @param temperature  温度 0~1；null 不修改；负值清除覆盖（回默认）
+     * @param maxTokens    单次上限 1~512；null 不修改；0 清除覆盖（回默认）
      * @param retries      重试次数 0~3；null 表示不修改
      * @param fallback     降级策略；null 表示不修改
      * @param thinkingMode 思考模式 off/on/auto；null 表示不修改
@@ -156,16 +158,24 @@ public class AiRuntimeSettings {
             this.enabled = enabled;
         }
         if (temperature != null) {
-            if (temperature < 0 || temperature > 1) {
+            // [docs61-2.5 N6] 传负值 = 清除覆盖，回到「沿用各任务默认」；null 仍是不修改
+            if (temperature < 0) {
+                this.temperature = -1.0;
+            } else if (temperature > 1) {
                 throw new IllegalArgumentException("温度取值范围为 0~1");
+            } else {
+                this.temperature = temperature;
             }
-            this.temperature = temperature;
         }
         if (maxTokens != null) {
-            if (maxTokens < 1 || maxTokens > 512) {
+            // [docs61-2.5 N6] 传 0 = 清除覆盖，回到「沿用默认」
+            if (maxTokens == 0) {
+                this.maxTokens = 0;
+            } else if (maxTokens < 1 || maxTokens > 512) {
                 throw new IllegalArgumentException("max_tokens 取值范围为 1~512");
+            } else {
+                this.maxTokens = maxTokens;
             }
-            this.maxTokens = maxTokens;
         }
         if (retries != null) {
             if (retries < 0 || retries > 3) {

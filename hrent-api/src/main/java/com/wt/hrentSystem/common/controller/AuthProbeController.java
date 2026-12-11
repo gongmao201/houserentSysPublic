@@ -1,5 +1,6 @@
 package com.wt.hrentSystem.common.controller;
 
+import com.wt.hrentSystem.api.v2.TraceIds;
 import com.wt.hrentSystem.common.security.AdminApi;
 import com.wt.hrentSystem.common.security.PublicApi;
 import com.wt.hrentSystem.common.security.UserApi;
@@ -49,7 +50,9 @@ public class AuthProbeController {
 
     private Map<String, Object> ok(String level) {
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("code", "200");
+        // [docs61-2.5 N8] 探针响应与全局契约同口径：数字 code + traceId
+        m.put("code", 200);
+        m.put("traceId", TraceIds.get());
         m.put("level", level);
         return m;
     }

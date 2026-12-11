@@ -1,5 +1,6 @@
 package com.wt.hrentSystem.common.config;
 
+import com.wt.hrentSystem.api.v2.TraceIds;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -73,7 +74,7 @@ public class UploadLimitFilterConfig {
             private void writeTooLarge(HttpServletResponse response) throws IOException {
                 response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
                 response.setContentType("application/json;charset=UTF-8");
-                response.getWriter().write("{\"code\":\"400\",\"message\":\"文件不能超过 5MB\",\"data\":null}");
+                response.getWriter().write("{\"code\":400,\"message\":\"文件不能超过 5MB\",\"data\":null,\"traceId\":\"" + TraceIds.get() + "\"}");
             }
         });
         bean.addUrlPatterns("/*");

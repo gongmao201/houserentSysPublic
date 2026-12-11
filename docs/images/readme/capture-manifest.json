@@ -1,17 +1,17 @@
 {
-  "generated_at": "2026-12-11 16:58:31",
+  "generated_at": "2026-12-11 17:19:26",
   "note": "captured_at = 截图时刻（重编码会改写 mtime，故 mtime 不可当抓图时间）；raw_* = 原图；final_* = 压缩后实际提交的文件",
   "build": {
     "web": {
       "path": "hrent-web/dist/index.html",
-      "mtime": "2026-12-11 16:04:51",
+      "mtime": "2026-12-11 17:10:23",
       "bytes": 515
     },
     "jars": [
       {
         "path": "hrent-api/target/hrent-0.0.1-SNAPSHOT.jar",
-        "mtime": "2026-12-11 14:51:43",
-        "bytes": 50173481
+        "mtime": "2026-12-11 17:09:15",
+        "bytes": 50174845
       }
     ]
   },
@@ -23,7 +23,7 @@
       "h": 900,
       "kb": 365,
       "ready": true,
-      "captured_at": "2026-12-11 16:56:21",
+      "captured_at": "2026-12-11 17:17:15",
       "bytes": 373517,
       "sha256": "49af08e8bc282409",
       "canvas": 0,
@@ -40,32 +40,32 @@
       "h": 900,
       "kb": 74,
       "ready": true,
-      "captured_at": "2026-12-11 16:56:39",
-      "bytes": 76202,
-      "sha256": "d0672d082dbb530c",
+      "captured_at": "2026-12-11 17:17:34",
+      "bytes": 75779,
+      "sha256": "614164f6dcac3990",
       "canvas": 1,
       "rows": 0,
-      "raw_sha256": "d0672d082dbb530c",
-      "raw_bytes": 76202,
-      "final_sha256": "327637e43201a7b5",
-      "final_bytes": 49482
+      "raw_sha256": "614164f6dcac3990",
+      "raw_bytes": 75779,
+      "final_sha256": "765efd8bd88e59e2",
+      "final_bytes": 49518
     },
     "admin-dashboard-1440.png": {
       "file": "admin-dashboard-1440.png",
       "route": "/showData",
       "w": 1440,
       "h": 900,
-      "kb": 100,
+      "kb": 99,
       "ready": true,
-      "captured_at": "2026-12-11 16:56:58",
-      "bytes": 102061,
-      "sha256": "d0e9431c9604e33a",
+      "captured_at": "2026-12-11 17:17:53",
+      "bytes": 101857,
+      "sha256": "6505f815fa01b742",
       "canvas": 6,
       "rows": 0,
-      "raw_sha256": "d0e9431c9604e33a",
-      "raw_bytes": 102061,
-      "final_sha256": "7b962c4f6396de0b",
-      "final_bytes": 64012
+      "raw_sha256": "6505f815fa01b742",
+      "raw_bytes": 101857,
+      "final_sha256": "2d6f18016479ebd6",
+      "final_bytes": 63952
     },
     "admin-dashboard-1024.png": {
       "file": "admin-dashboard-1024.png",
@@ -74,15 +74,15 @@
       "h": 768,
       "kb": 77,
       "ready": true,
-      "captured_at": "2026-12-11 16:57:16",
-      "bytes": 78888,
-      "sha256": "0212d86d8b976152",
+      "captured_at": "2026-12-11 17:18:11",
+      "bytes": 78528,
+      "sha256": "6aadadc647534fbf",
       "canvas": 6,
       "rows": 0,
-      "raw_sha256": "0212d86d8b976152",
-      "raw_bytes": 78888,
-      "final_sha256": "ff74f17ed2aeb018",
-      "final_bytes": 48474
+      "raw_sha256": "6aadadc647534fbf",
+      "raw_bytes": 78528,
+      "final_sha256": "ca0da60208af3eec",
+      "final_bytes": 48395
     },
     "admin-house-manage.png": {
       "file": "admin-house-manage.png",
@@ -91,7 +91,7 @@
       "h": 900,
       "kb": 236,
       "ready": true,
-      "captured_at": "2026-12-11 16:57:35",
+      "captured_at": "2026-12-11 17:18:30",
       "bytes": 242155,
       "sha256": "5b5820f956ac1c4f",
       "canvas": 0,
@@ -108,7 +108,7 @@
       "h": 900,
       "kb": 149,
       "ready": true,
-      "captured_at": "2026-12-11 16:57:54",
+      "captured_at": "2026-12-11 17:18:49",
       "bytes": 152484,
       "sha256": "2c32ebe0f34cffa0",
       "canvas": 0,
@@ -125,7 +125,7 @@
       "h": 900,
       "kb": 118,
       "ready": true,
-      "captured_at": "2026-12-11 16:58:13",
+      "captured_at": "2026-12-11 17:19:07",
       "bytes": 121342,
       "sha256": "7f442a46079f229b",
       "canvas": 0,
@@ -142,7 +142,7 @@
       "h": 900,
       "kb": 109,
       "ready": true,
-      "captured_at": "2026-12-11 16:58:31",
+      "captured_at": "2026-12-11 17:19:26",
       "bytes": 111131,
       "sha256": "5c0eca71e004c4f4",
       "canvas": 0,
