@@ -107,6 +107,8 @@ const MEASURE = (items) => `(async () => {
 })()`;
 
 async function main() {
+  // [docs61-2.6 约束层] --assert：量测后按红线判定，供 pre-commit/CI 直接吃退出码
+  const ASSERT = process.argv.includes('--assert');
   const lr = await fetch(BASE + '/user/loginJson', {
     method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' },
     body: JSON.stringify({ loginName: 'admin', password: '123456' }),
@@ -141,6 +143,7 @@ async function main() {
 localStorage.setItem('loginData', ${JSON.stringify(JSON.stringify({ role: 2, id: '1', loginName: 'admin' }))});` });
 
   console.log('量测视口：1440x900（首屏高度即 900，超出部分不可见）\n');
+  const measured = {};
   for (const spec of SPECS) {
     await cdp.send('Page.navigate', { url: WEB + '#' + spec.route });
     await sleep(4200); // 等表格与图表画完
@@ -149,12 +152,29 @@ localStorage.setItem('loginData', ${JSON.stringify(JSON.stringify({ role: 2, id:
     const v = r.result && r.result.value ? r.result.value : {};
     Object.keys(v).forEach((k) => console.log('  ' + k.padEnd(18) + JSON.stringify(v[k])));
     console.log('');
+    measured[spec.route] = v;
   }
 
   proc.kill('SIGKILL');
   await sleep(300);
   fs.rmSync(ud, { recursive: true, force: true });
-  return 0;
+
+  if (!ASSERT) {
+    return 0;
+  }
+  console.log('== 红线断言 (--assert) ==');
+  let failed = 0;
+  const house = (measured['/houseManage'] || {})['首屏可见数据行'] || {};
+  const checks = [
+    ['房源管理行高 ≤72px', house.height > 0 && house.height <= 72, '实际 ' + house.height + 'px'],
+    ['房源管理首屏 ≥10 行', house.inViewport >= 10, '实际 ' + house.inViewport + ' 行'],
+  ];
+  checks.forEach(([name, pass, detail]) => {
+    console.log((pass ? '  ✓ ' : '  ✗ ') + name + '  → ' + detail);
+    if (!pass) failed++;
+  });
+  console.log(failed ? '[FAIL] ' + failed + ' 项红线未过' : '[OK] 红线全部达标');
+  return failed ? 1 : 0;
 }
 
 main().then((c) => (process.exitCode = c)).catch((e) => { console.log('FATAL: ' + e.message); process.exitCode = 1; });
