@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
+import javax.servlet.http.HttpServletRequest;
+
 /**
  * v2 全局异常处理。
  * 用 basePackages 限定作用域，避免影响存量 14 个 Controller 的异常行为。
@@ -26,10 +28,21 @@ public class ApiExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
+    /** [SEC-13] 与存量拦截器同一 logger 名：越权尝试（600/403/601）统一进 AUTH_AUDIT 可检索 */
+    private static final Logger audit = LoggerFactory.getLogger("AUTH_AUDIT");
+
     @ExceptionHandler(ApiException.class)
-    public ApiResponse<Object> onBusiness(ApiException e) {
+    public ApiResponse<Object> onBusiness(ApiException e, HttpServletRequest request) {
         log.warn("v2 业务异常 traceId=" + TraceIds.get() + " code=" + e.getCode()
                 + " message=" + e.getMessage());
+        if (e.getCode() == ApiCodes.UNAUTHORIZED || e.getCode() == ApiCodes.FORBIDDEN
+                || e.getCode() == ApiCodes.MUST_CHANGE_PASSWORD) {
+            String token = request.getHeader("token");
+            audit.warn("event=v2-deny user={} ip={} method={} path={} result={} traceId={}",
+                    com.wt.hrentSystem.common.util.TokenUtils.getUserId(token),
+                    request.getRemoteAddr(), request.getMethod(), request.getRequestURI(),
+                    e.getCode(), TraceIds.get());
+        }
         return ApiResponse.fail(e.getCode(), e.getMessage());
     }
 

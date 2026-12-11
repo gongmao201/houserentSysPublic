@@ -40,6 +40,11 @@ public class ClientIpResolver {
         return resolveCore(remoteAddr, xffHeader, trustedProxies);
     }
 
+    /** [SEC-13] 直连来源是否可信代理：HSTS 判定 X-Forwarded-Proto 前先过这道闸 */
+    public boolean isTrustedProxy(String remoteAddr) {
+        return remoteAddr != null && inTrustedProxies(remoteAddr.trim(), trustedProxies);
+    }
+
     /** 静态核心：remoteAddr 不可信时 XFF 一律忽略 */
     static String resolveCore(String remoteAddr, String xffHeader, String trustedProxiesCsv) {
         if (remoteAddr == null || remoteAddr.trim().isEmpty()) {

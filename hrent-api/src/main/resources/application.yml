@@ -93,6 +93,10 @@ server:
   port: ${HRENT_PORT:8888}
   servlet:
     context-path: /hrent
+  # [SEC-13] 反代（nginx.container.conf 已传 X-Forwarded-Proto）终止 TLS 后，
+  # 应用必须信任转发头，request.isSecure() 才可能为真，SecurityHeadersFilter 的 HSTS 才会下发。
+  # 直连部署时该头不可信来源有限（仅影响是否多发一条 HSTS 头），风险可接受。
+  forward-headers-strategy: framework
   # [P1] 传输压缩：Web 包体较大，Spring 托管 dist 时也能 gzip；
   # 反向代理场景由 Nginx 的 gzip/gzip_static 承担，两者不冲突。
   compression:

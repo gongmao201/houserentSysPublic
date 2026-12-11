@@ -1,31 +1,44 @@
 package com.wt.hrentSystem.common.service;
 
+import com.wt.hrentSystem.common.dao.UserDao;
 import com.wt.hrentSystem.common.util.TokenUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Date;
 
 /**
- * JWT 吊销名单（Redis）。
+ * JWT 吊销名单。
  *
- * 键为 token 的 SHA-256 摘要，不落库原始令牌；TTL 取令牌剩余有效期，
- * 过期后键自动消失，不需要额外清理任务。
+ * [SEC-12] 分层口径：sys_user.token_revoked_at（DB）是用户级吊销的事实源，
+ * Redis 只做缓存——Redis 故障或键被清空时，判定回落到 DB，吊销不会静默失效。
+ * 单 token 黑名单（登出）仍只存 Redis，键为 token 的 SHA-256 摘要，不落库原始令牌；
+ * TTL 取令牌剩余有效期，过期后键自动消失，不需要额外清理任务。
  */
 @Service
 public class TokenBlacklistService {
 
+    private static final Logger log = LoggerFactory.getLogger(TokenBlacklistService.class);
+
     /** 键前缀：hrent:jwt:blacklist:<sha256> */
     private static final String KEY_PREFIX = "hrent:jwt:blacklist:";
 
-    /** [SEC-12] 键前缀：hrent:jwt:revoke-user:<userId> → revokeAt（epoch 秒） */
+    /** [SEC-12] 键前缀：hrent:jwt:revoke-user:<userId> → revokeAt（epoch 秒），"0"=确认未吊销的负缓存 */
     private static final String USER_KEY_PREFIX = "hrent:jwt:revoke-user:";
 
-    private final RedisService redisService;
+    /** 负缓存 TTL：仅压制「从未吊销用户」的重复 DB 查询；SETNX 写入，不会覆盖真实吊销值 */
+    private static final long NEGATIVE_CACHE_SECONDS = 60L;
 
-    public TokenBlacklistService(RedisService redisService) {
+    private final RedisService redisService;
+    private final UserDao userDao;
+
+    public TokenBlacklistService(RedisService redisService, UserDao userDao) {
         this.redisService = redisService;
+        this.userDao = userDao;
     }
 
     /**
@@ -44,22 +57,39 @@ public class TokenBlacklistService {
     /**
      * [SEC-12] 吊销该用户全部令牌（改密成功后调用，当前 token 一并失效）。
      *
-     * 记录 revokeAt=now（epoch 秒）；此后任何 iat <= revokeAt 的 token 均视为已吊销。
-     * TTL = token 最长有效期（expire-days + 老 token 宽限）+ 余量 2 天，覆盖一切存量 token 的残余寿命，过期自动清理。
+     * 先写 DB（sys_user.token_revoked_at，事实源），再刷 Redis 缓存；
+     * Redis 写失败只降级为「下次判定多查一次库」，不影响吊销本身生效。
      *
-     * @return true 表示已写入 Redis；false 表示 Redis 不可用（调用方需如实反馈，不得静默吞掉）
+     * @return true 表示 DB 落库成功；false 表示吊销未生效（调用方需如实反馈，不得静默吞掉）
      */
     public boolean revokeAllOfUser(String userId) {
         if (userId == null || userId.trim().isEmpty()) {
             return false;
         }
+        String uid = userId.trim();
+        Date now = new Date();
+        boolean dbOk;
+        try {
+            dbOk = userDao.revokeAllTokens(uid, now) > 0;
+        } catch (Exception e) {
+            log.error("[SEC-12] 令牌吊销落库失败 userId={}", uid, e);
+            dbOk = false;
+        }
+        if (!dbOk) {
+            return false;
+        }
         long ttlSeconds = (TokenUtils.expireDays() + TokenUtils.legacyGraceDays() + 2L) * 24L * 60L * 60L;
-        String revokeAt = String.valueOf(System.currentTimeMillis() / 1000L);
-        return redisService.set(USER_KEY_PREFIX + userId.trim(), revokeAt, ttlSeconds);
+        boolean cached = redisService.set(USER_KEY_PREFIX + uid,
+                String.valueOf(now.getTime() / 1000L), ttlSeconds);
+        if (!cached) {
+            log.warn("[SEC-12] 吊销缓存刷新失败（Redis 不可用），后续判定将逐次回落 DB userId={}", uid);
+        }
+        return true;
     }
 
     /**
      * [SEC-12] 用户级吊销判定：token 签发时间 <= 该用户 revokeAt 即拒绝。
+     * 读取顺序：Redis 缓存 → 未命中/降级时查 DB（事实源）并回填缓存。
      * 老 token 无 iat 时由 TokenUtils.issuedAtSeconds 按 exp - expire-days 估算；
      * 无法判定签发时间时安全方向拒绝（要求重登）。
      */
@@ -69,20 +99,54 @@ public class TokenBlacklistService {
             if (userId == null || userId.isEmpty()) {
                 return false;
             }
-            String raw = redisService.get(USER_KEY_PREFIX + userId);
-            if (raw == null || raw.trim().isEmpty()) {
+            Long revokeAt = resolveRevokeAtSeconds(userId);
+            if (revokeAt == null) {
                 return false;
             }
-            long revokeAt = Long.parseLong(raw.trim());
             long issuedAt = TokenUtils.issuedAtSeconds(token);
             if (issuedAt < 0) {
                 return true;
             }
             return issuedAt <= revokeAt;
         } catch (Exception e) {
-            // 比对异常按未吊销处理（与 Redis 降级口径一致），但不得掩盖用户级吊销键本身的解析错误
+            // 比对异常按未吊销处理（与 Redis 降级口径一致），但不得掩盖吊销判定链路本身的故障
+            log.warn("[SEC-12] 用户级吊销判定异常，按未吊销处理", e);
             return false;
         }
+    }
+
+    /**
+     * 取该用户的吊销时刻（epoch 秒）；null 表示「无吊销记录」。
+     * 缓存命中直接返回；未命中查 DB：有值回填长 TTL，无值用 SETNX 写 60 秒负缓存
+     * （SETNX 不会覆盖并发写入的真实吊销值，把竞态窗口压到接近零）。
+     */
+    private Long resolveRevokeAtSeconds(String userId) {
+        boolean cacheUsable = redisService.inService();
+        if (cacheUsable) {
+            String raw = redisService.get(USER_KEY_PREFIX + userId);
+            if (raw != null && !raw.trim().isEmpty()) {
+                return Long.parseLong(raw.trim());
+            }
+        }
+        Date revokedAt;
+        try {
+            revokedAt = userDao.getTokenRevokedAt(userId);
+        } catch (Exception e) {
+            log.error("[SEC-12] 吊销兜底查库失败（Redis 与 DB 同时不可用），按未吊销处理 userId={}", userId, e);
+            return null;
+        }
+        if (revokedAt != null) {
+            long epoch = revokedAt.getTime() / 1000L;
+            if (cacheUsable) {
+                long ttlSeconds = (TokenUtils.expireDays() + TokenUtils.legacyGraceDays() + 2L) * 24L * 60L * 60L;
+                redisService.set(USER_KEY_PREFIX + userId, String.valueOf(epoch), ttlSeconds);
+            }
+            return epoch;
+        }
+        if (cacheUsable) {
+            redisService.setIfAbsent(USER_KEY_PREFIX + userId, "0", NEGATIVE_CACHE_SECONDS);
+        }
+        return null;
     }
 
     public boolean isRevoked(String token) {

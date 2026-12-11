@@ -28,6 +28,7 @@
         <result property="remake" column="remake" jdbcType="VARCHAR"/>
         <result property="delFlag" column="del_flag" jdbcType="INTEGER"/>
         <result property="mustChangePassword" column="must_change_password" jdbcType="INTEGER"/>
+        <result property="tokenRevokedAt" column="token_revoked_at" jdbcType="TIMESTAMP"/>
     </resultMap>
 
 <!--    用户表相关列-->
@@ -54,7 +55,8 @@
         update_time,
         remake,
         del_flag,
-        must_change_password
+        must_change_password,
+        token_revoked_at
     </sql>
 
 <!--    查询单个数据-->
@@ -213,6 +215,22 @@
         from sys_user a
         where a.del_flag=0
         and a.openid=#{openId}
+    </select>
+
+    <!-- [SEC-12] 吊销该用户全部令牌：DB 是事实源，Redis 键只是缓存 -->
+    <update id="revokeAllTokens">
+        update sys_user
+        set token_revoked_at = #{revokedAt}
+        where id = #{id}
+          and del_flag = 0
+    </update>
+
+    <!-- [SEC-12] Redis 降级时的兜底读取：只取一列，避免 userCols 的重子查询 -->
+    <select id="getTokenRevokedAt" resultType="java.util.Date">
+        select token_revoked_at
+        from sys_user
+        where id = #{id}
+          and del_flag = 0
     </select>
 
 <!--    新增数据-->

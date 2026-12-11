@@ -1,57 +1,92 @@
 package com.wt.hrentSystem.security;
 
+import com.wt.hrentSystem.common.dao.UserDao;
 import com.wt.hrentSystem.common.service.RedisService;
 import com.wt.hrentSystem.common.service.TokenBlacklistService;
 import com.wt.hrentSystem.common.entity.User;
 import com.wt.hrentSystem.common.util.TokenUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
+import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 
 /**
- * [SEC-12] 改密后旧 token 失效：用户级吊销语义单测（内存版 Redis，不启 Spring）。
+ * [SEC-12] 改密后旧 token 失效：用户级吊销语义单测（内存版 Redis + mock DAO，不启 Spring）。
+ * [SEC-13] 补验收锚点：Redis 整体停用后，吊销仍经 DB 兜底立即生效。
  */
 public class TokenUserRevocationTest {
 
-    /** 内存版 RedisService：只覆盖本测试用到的三个方法 */
+    /** 内存版 RedisService：只覆盖本测试用到的方法，down=true 模拟 Redis 故障（含熔断降级） */
     static class FakeRedis extends RedisService {
         final Map<String, String> store = new HashMap<>();
+        boolean down = false;
 
         FakeRedis() {
             super(null);
         }
 
         @Override
+        public boolean inService() {
+            return !down;
+        }
+
+        @Override
         public boolean set(String key, String value, long ttlSeconds) {
+            if (down) {
+                return false;
+            }
+            store.put(key, value);
+            return true;
+        }
+
+        @Override
+        public boolean setIfAbsent(String key, String value, long ttlSeconds) {
+            if (down || store.containsKey(key)) {
+                return false;
+            }
             store.put(key, value);
             return true;
         }
 
         @Override
         public String get(String key) {
-            return store.get(key);
+            return down ? null : store.get(key);
         }
 
         @Override
         public boolean exists(String key) {
-            return store.containsKey(key);
+            return !down && store.containsKey(key);
         }
     }
 
     private FakeRedis redis;
+    /** DB 兜底的内存替身：userId → token_revoked_at */
+    private Map<String, Date> dbRevokedAt;
     private TokenBlacklistService service;
 
     @BeforeEach
     public void setUp() {
         TokenUtils.configure("unit-test-secret-for-sec12-only", 7L);
         redis = new FakeRedis();
-        service = new TokenBlacklistService(redis);
+        dbRevokedAt = new HashMap<>();
+        UserDao dao = Mockito.mock(UserDao.class);
+        Mockito.when(dao.revokeAllTokens(anyString(), any(Date.class)))
+                .thenAnswer(inv -> {
+                    dbRevokedAt.put(inv.getArgument(0), inv.getArgument(1));
+                    return 1;
+                });
+        Mockito.when(dao.getTokenRevokedAt(anyString()))
+                .thenAnswer(inv -> dbRevokedAt.get((String) inv.getArgument(0)));
+        service = new TokenBlacklistService(redis, dao);
     }
 
     private static User user(String id) {
@@ -113,6 +148,19 @@ public class TokenUserRevocationTest {
         service.revoke(t1);
         assertTrue(service.isRevoked(t1));
         assertFalse(service.isRevoked(t2));
+    }
+
+    /** [SEC-12] 验收锚点：Redis 停用后吊销仍写 DB，旧 token 立即失效、新 token 仍可用 */
+    @Test
+    public void revocationSurvivesRedisOutage() throws Exception {
+        String old = TokenUtils.sign(user("u-1"));
+        assertFalse(service.isRevoked(old), "吊销前旧 token 可用");
+        redis.down = true;
+        assertTrue(service.revokeAllOfUser("u-1"), "Redis 不可用时吊销仍应经 DB 落库成功");
+        assertTrue(service.isRevoked(old), "Redis 停用后用户级吊销必须经 DB 兜底生效");
+        Thread.sleep(1100);
+        String fresh = TokenUtils.sign(user("u-1"));
+        assertFalse(service.isRevoked(fresh), "吊销后新签发 token 不受影响");
     }
 
     /** revokeAt 键 TTL 覆盖 token 最长有效期（expire-days + legacy-grace + 2 天） */

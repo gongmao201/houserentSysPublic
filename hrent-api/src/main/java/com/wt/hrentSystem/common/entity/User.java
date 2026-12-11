@@ -88,6 +88,15 @@ public class User extends BaseEntity<User> {
     private Integer mustChangePassword;
 
     /**
+     * [SEC-12] 全量令牌吊销时刻（V82 列）：签发时间早于此时刻的 token 一律拒绝。
+     * 改密时由 TokenBlacklistService 写库，Redis 只做缓存——Redis 不可用时吊销依然生效。
+     * 不回传给前端（WRITE_ONLY 口径同 password）。
+     */
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+    private Date tokenRevokedAt;
+
+    /**
      * 数据库之外的属性
      */
     /**
