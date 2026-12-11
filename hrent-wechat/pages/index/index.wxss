@@ -21,6 +21,13 @@ page {
   z-index: 10;
 }
 
+/* [docs61-2.4] 首屏品牌锚点：方形 mark，与搜索框同高视觉对齐 */
+.brand-mark {
+  width: 64rpx;
+  height: 64rpx;
+  flex-shrink: 0;
+}
+
 /* [UI-D3] 搜索区 88→64rpx 折叠，250ms 过渡 */
 .searchbar {
   flex: 1;

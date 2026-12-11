@@ -1,6 +1,8 @@
 <!--index.wxml · 首页样板页-->
 <view class="page">
   <view class="topbar {{collapsed ? 'topbar-collapsed' : ''}}">
+    <!-- [docs61-2.4] 品牌 mark 进首屏：与管理端同源的房子图形标（SVG，禁 emoji） -->
+    <image class="brand-mark" src="/images/svg/brand-mark.svg" mode="aspectFit" />
     <view class="searchbar" bindtap="toSearch">
       <van-icon name="search" size="18px" class="search-icon" />
       <text class="search-placeholder">搜索小区、地铁、商圈</text>

@@ -17,6 +17,12 @@
         <span v-else class="brand-logo brand-logo--fallback" aria-hidden="true">房</span>
         <div class="brand-name">房屋租赁管理系统</div>
       </div>
+      <!-- [docs61-2.4] 左栏视觉锚点：3D 户型沙盘渲染图（本项目独有素材），
+           替换原先 55% 大面积留白；加载失败自动隐藏，不留碎图 -->
+      <figure v-if="!visualFailed" class="brand-visual">
+        <img :src="loginVisual" alt="3D 空间漫游渲染：户型转三维，日照角度与室内灯光联动" @error="visualFailed = true">
+        <figcaption>内置 3D 户型沙盘 · 日照角度与室内灯光联动</figcaption>
+      </figure>
       <ul class="brand-points">
         <li><i class="el-icon-s-home"></i> 房源发布、审核与上下架</li>
         <li><i class="el-icon-s-tools"></i> 报修工单全流程闭环</li>
@@ -183,6 +189,7 @@
 
 <script>
 import {base} from "../config";
+import loginVisual from "../assets/img/login-visual.jpg";
 
 /**记住登录状态：只存登录名与过期时间，不存密码 */
 const REMEMBER_KEY = "hrent_remember_login";
@@ -237,6 +244,8 @@ export default {
       picLocal:base.picLocal,
       logoUrl:"/default/system/loginLogoMark.png",
       logoFailed:false,
+      loginVisual:loginVisual,
+      visualFailed:false,
       loginForm: {
         username: "admin",
         password: ""
@@ -498,6 +507,32 @@ export default {
   font-size: var(--font-h1);
   font-weight: 600;
   line-height: 1.3;
+}
+
+/* [docs61-2.4] 左栏中部视觉锚点：渲染图吃掉原来的大面积留白，功能点贴底 */
+.brand-visual {
+  flex: 1;
+  min-height: 0;
+  margin: var(--space-6) 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.brand-visual img {
+  width: 100%;
+  max-height: 46vh;
+  object-fit: cover;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-soft);
+  display: block;
+}
+
+.brand-visual figcaption {
+  font-size: var(--font-caption);
+  opacity: 0.85;
+  text-align: center;
 }
 
 .brand-points {
