@@ -111,8 +111,8 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="money" label="租金(元)" width="104" sortable align="right">
-            <template v-slot="scope"><MoneyText :yuan="scope.row.money"></MoneyText></template>
+          <el-table-column prop="money" label="租金" width="140" sortable align="right">
+            <template v-slot="scope"><div class="rent-main"><MoneyText :yuan="scope.row.money"></MoneyText><el-tag v-if="scope.row.officialScore != null" size="mini" type="success" effect="plain" class="verified-tag" :title="'核验分 ' + scope.row.officialScore">已核验</el-tag></div><div class="cell-sub rent-unit">{{ unitPriceText(scope.row) }}</div></template>
           </el-table-column>
           <el-table-column label="评分" width="110">
             <template v-slot="scope">
@@ -879,12 +879,24 @@ export default {
       return row && row.createBy && row.createBy.name ? row.createBy.name : "—";
     },
     /**[docs61-2.3] 副行合成一条「区位 · 编号 · 房东 · 时间」，行高从三行压到两行 */
+    /** [docs61-2.6] 双单位价副单位：元/㎡/月，分→元精度走 moneyFen，缺分时回退 money*100 */
+    unitPriceText(row) {
+      if (!row) {
+        return "—";
+      }
+      const fen = row.moneyFen != null ? row.moneyFen : (row.money != null ? Math.round(row.money * 100) : null);
+      if (fen == null || !row.area) {
+        return "—";
+      }
+      const yuan = fen / 100 / row.area;
+      return (yuan >= 100 ? Math.round(yuan) : Math.round(yuan * 10) / 10) + " 元/㎡/月";
+    },
     rowMeta(row) {
       if (!row) {
         return "—";
       }
-      const region = [row.province, row.city, row.county].filter(Boolean).join("");
-      return [region, row.id, this.ownerName(row), row.createDate].filter(Boolean).join(" · ");
+      const region = row.bizArea ? (row.county ? row.county + "·" + row.bizArea : row.bizArea) : [row.province, row.city, row.county].filter(Boolean).join("");
+      return [region, this.ownerName(row)].filter(Boolean).join(" · ");
     },
     /**打开 560px 详情抽屉：行数据已含全部存量字段，评分由抽屉内按需拉取 */
     openDetail(row) {
@@ -1766,6 +1778,24 @@ export default {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* [docs61-2.6] 双单位价 + 已核验徽章（徽章前置在价格旁） */
+.rent-main {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  white-space: nowrap;
+}
+.rent-main .money-text {
+  flex-shrink: 0;
+}
+.verified-tag {
+  flex-shrink: 0;
+  transform: scale(0.9);
+}
+.rent-unit {
+  text-align: right;
 }
 .cell-sub {
   margin-top: 1px;

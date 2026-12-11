@@ -26,6 +26,8 @@
       <text class="price-symbol">¥</text>
       <text class="price-num">{{houseReource.money}}</text>
       <text class="price-unit">/月</text>
+      <text wx:if="{{unitPriceText}}" class="price-unit2">{{unitPriceText}}</text>
+      <text wx:if="{{houseReource.officialScore != null}}" class="badge-verified">已核验</text>
     </view>
     <view class="price-tags">
       <text class="mini-tag">{{houseReource.rentType == 0 ? '整租' : '合租'}}</text>
@@ -39,6 +41,10 @@
     <view class="kv">
       <text class="kv-label">所在地区</text>
       <text class="kv-value">{{houseReource.province}}{{houseReource.city}}{{houseReource.county}}</text>
+    </view>
+    <view class="kv" wx:if="{{houseReource.bizArea}}">
+      <text class="kv-label">所在小区</text>
+      <text class="kv-value">{{houseReource.county}} · {{houseReource.bizArea}}</text>
     </view>
     <view class="kv">
       <text class="kv-label">详细地址</text>

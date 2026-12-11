@@ -20,10 +20,14 @@ public class HouseResource extends BaseEntity<HouseResource> {
     private String city;
     //房源所在区(县)
     private String county;
+    //商圈/小区（区位第二级，docs/61 §2.6 迁移项4）
+    private String bizArea;
     //房源所在具体地址
     private String address;
     //租金
     private Double money;
+    //租金（分）：双单位价换算的精度源（docs/61 §2.6 迁移项2）
+    private Long moneyFen;
     //面积
     private Integer area;
     //房源描述
@@ -67,6 +71,8 @@ public class HouseResource extends BaseEntity<HouseResource> {
     private String condition;
     //房源类型字典值
     private String houseTypeStr;
+    //官方核验分（house_audit 最新一条，来自 rating_summary；null=未核验）
+    private BigDecimal officialScore;
     //标签数量
     private Integer tagNum;
 }

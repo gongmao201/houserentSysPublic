@@ -1,4 +1,5 @@
 <!--pages/index/search/search.wxml-->
+<wxs src="../../../utils/price.wxs" module="priceWx" />
 <view class="container">
   <view class="topbar">
     <view class="search-pill">
@@ -124,7 +125,7 @@
           <text class="tag" wx:for="{{item.tagList}}" wx:for-item="t" wx:key="name">{{t.name}}</text>
         </view>
         <view class="card-foot">
-          <view class="price"><text class="price-symbol">¥</text>{{item.money}}<text class="price-suffix">/月</text></view>
+          <view class="price"><text class="price-symbol">¥</text>{{item.money}}<text class="price-suffix">/月</text><text wx:if="{{priceWx.unit(item)}}" class="unit-price">{{priceWx.unit(item)}}</text><text wx:if="{{priceWx.verified(item)}}" class="badge-verified">已核验</text></view>
           <text class="card-meta">{{item.buildTime}}年建</text>
         </view>
       </view>

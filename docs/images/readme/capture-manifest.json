@@ -1,17 +1,17 @@
 {
-  "generated_at": "2026-12-11 17:19:26",
+  "generated_at": "2026-12-11 17:59:03",
   "note": "captured_at = 截图时刻（重编码会改写 mtime，故 mtime 不可当抓图时间）；raw_* = 原图；final_* = 压缩后实际提交的文件",
   "build": {
     "web": {
       "path": "hrent-web/dist/index.html",
-      "mtime": "2026-12-11 17:10:23",
+      "mtime": "2026-12-11 17:54:25",
       "bytes": 515
     },
     "jars": [
       {
         "path": "hrent-api/target/hrent-0.0.1-SNAPSHOT.jar",
-        "mtime": "2026-12-11 17:09:15",
-        "bytes": 50174845
+        "mtime": "2026-12-11 17:30:31",
+        "bytes": 50176619
       }
     ]
   },
@@ -23,7 +23,7 @@
       "h": 900,
       "kb": 365,
       "ready": true,
-      "captured_at": "2026-12-11 17:17:15",
+      "captured_at": "2026-12-11 17:56:53",
       "bytes": 373517,
       "sha256": "49af08e8bc282409",
       "canvas": 0,
@@ -40,15 +40,15 @@
       "h": 900,
       "kb": 74,
       "ready": true,
-      "captured_at": "2026-12-11 17:17:34",
-      "bytes": 75779,
-      "sha256": "614164f6dcac3990",
+      "captured_at": "2026-12-11 17:57:11",
+      "bytes": 75719,
+      "sha256": "15b311996671208f",
       "canvas": 1,
       "rows": 0,
-      "raw_sha256": "614164f6dcac3990",
-      "raw_bytes": 75779,
-      "final_sha256": "765efd8bd88e59e2",
-      "final_bytes": 49518
+      "raw_sha256": "15b311996671208f",
+      "raw_bytes": 75719,
+      "final_sha256": "673f377c402ef047",
+      "final_bytes": 50712
     },
     "admin-dashboard-1440.png": {
       "file": "admin-dashboard-1440.png",
@@ -57,15 +57,15 @@
       "h": 900,
       "kb": 99,
       "ready": true,
-      "captured_at": "2026-12-11 17:17:53",
-      "bytes": 101857,
-      "sha256": "6505f815fa01b742",
-      "canvas": 6,
+      "captured_at": "2026-12-11 17:57:30",
+      "bytes": 101837,
+      "sha256": "020048204d9510a9",
+      "canvas": 7,
       "rows": 0,
-      "raw_sha256": "6505f815fa01b742",
-      "raw_bytes": 101857,
-      "final_sha256": "2d6f18016479ebd6",
-      "final_bytes": 63952
+      "raw_sha256": "020048204d9510a9",
+      "raw_bytes": 101837,
+      "final_sha256": "acb3df016a4f38b0",
+      "final_bytes": 64003
     },
     "admin-dashboard-1024.png": {
       "file": "admin-dashboard-1024.png",
@@ -74,32 +74,32 @@
       "h": 768,
       "kb": 77,
       "ready": true,
-      "captured_at": "2026-12-11 17:18:11",
-      "bytes": 78528,
-      "sha256": "6aadadc647534fbf",
-      "canvas": 6,
+      "captured_at": "2026-12-11 17:57:49",
+      "bytes": 78591,
+      "sha256": "9129cc7d7d7eff97",
+      "canvas": 7,
       "rows": 0,
-      "raw_sha256": "6aadadc647534fbf",
-      "raw_bytes": 78528,
-      "final_sha256": "ca0da60208af3eec",
-      "final_bytes": 48395
+      "raw_sha256": "9129cc7d7d7eff97",
+      "raw_bytes": 78591,
+      "final_sha256": "809005dcd7a276c1",
+      "final_bytes": 48425
     },
     "admin-house-manage.png": {
       "file": "admin-house-manage.png",
       "route": "/houseManage",
       "w": 1440,
       "h": 900,
-      "kb": 236,
+      "kb": 231,
       "ready": true,
-      "captured_at": "2026-12-11 17:18:30",
-      "bytes": 242155,
-      "sha256": "5b5820f956ac1c4f",
+      "captured_at": "2026-12-11 17:58:07",
+      "bytes": 236366,
+      "sha256": "d074cb35f73bf122",
       "canvas": 0,
       "rows": 10,
-      "raw_sha256": "5b5820f956ac1c4f",
-      "raw_bytes": 242155,
-      "final_sha256": "e1566e810706bd60",
-      "final_bytes": 129182
+      "raw_sha256": "d074cb35f73bf122",
+      "raw_bytes": 236366,
+      "final_sha256": "a04352e85abe2a1a",
+      "final_bytes": 126142
     },
     "admin-lease-manage.png": {
       "file": "admin-lease-manage.png",
@@ -108,7 +108,7 @@
       "h": 900,
       "kb": 149,
       "ready": true,
-      "captured_at": "2026-12-11 17:18:49",
+      "captured_at": "2026-12-11 17:58:26",
       "bytes": 152484,
       "sha256": "2c32ebe0f34cffa0",
       "canvas": 0,
@@ -125,7 +125,7 @@
       "h": 900,
       "kb": 118,
       "ready": true,
-      "captured_at": "2026-12-11 17:19:07",
+      "captured_at": "2026-12-11 17:58:44",
       "bytes": 121342,
       "sha256": "7f442a46079f229b",
       "canvas": 0,
@@ -140,17 +140,17 @@
       "route": "/aiSettings",
       "w": 1440,
       "h": 900,
-      "kb": 109,
+      "kb": 108,
       "ready": true,
-      "captured_at": "2026-12-11 17:19:26",
-      "bytes": 111131,
-      "sha256": "5c0eca71e004c4f4",
+      "captured_at": "2026-12-11 17:59:03",
+      "bytes": 110587,
+      "sha256": "30e8753f4cfbe0b6",
       "canvas": 0,
       "rows": 0,
-      "raw_sha256": "5c0eca71e004c4f4",
-      "raw_bytes": 111131,
-      "final_sha256": "451a84b7a7b1f38b",
-      "final_bytes": 69282
+      "raw_sha256": "30e8753f4cfbe0b6",
+      "raw_bytes": 110587,
+      "final_sha256": "3a83fd73933d4963",
+      "final_bytes": 68878
     }
   }
 }

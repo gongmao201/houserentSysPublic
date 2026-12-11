@@ -98,4 +98,7 @@ public interface StatsMapper {
 
     /** 成交（租房申请）计数：窗口 [from, to]，口径与 countApplyRentByMonth 一致（不筛 del_flag） */
     int countApplyRentBetween(@Param("from") Date from, @Param("to") Date to);
+
+    /** [docs61-2.6] 小区维度热度榜：按 biz_area 聚合在售套数、均价（元/月）、平均核验分 */
+    List<Map<String, Object>> areaRanking();
 }

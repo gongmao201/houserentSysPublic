@@ -63,4 +63,11 @@ public class StatsController {
         User user = v2Context.current(request);
         return ApiResponse.ok(statsService.dashboard(user));
     }
+
+    /** [docs61-2.6] 小区热度榜：按 biz_area 聚合的套数/均价/平均核验分，前 10 */
+    @GetMapping("/areas")
+    public ApiResponse<Map<String, Object>> areas(HttpServletRequest request) {
+        v2Context.current(request);
+        return ApiResponse.ok(statsService.areaRanking());
+    }
 }

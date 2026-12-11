@@ -7,8 +7,11 @@
         <result property="province" column="province" jdbcType="VARCHAR"/>
         <result property="city" column="city" jdbcType="VARCHAR"/>
         <result property="county" column="county" jdbcType="VARCHAR"/>
+        <result property="bizArea" column="biz_area" jdbcType="VARCHAR"/>
         <result property="address" column="address" jdbcType="VARCHAR"/>
         <result property="money" column="money" jdbcType="DOUBLE"/>
+        <result property="moneyFen" column="money_fen" jdbcType="BIGINT"/>
+        <result property="officialScore" column="official_score" jdbcType="DECIMAL"/>
         <result property="area" column="area" jdbcType="INTEGER"/>
         <result property="describe" column="describe" jdbcType="VARCHAR"/>
         <result property="houseType" column="house_type" jdbcType="VARCHAR"/>
@@ -36,8 +39,12 @@
             province,
             city,
             county,
+            biz_area,
             address,
             money,
+            money_fen,
+            (select rs.official_score from rating_summary rs
+              where rs.target_type = 'HOUSE' and rs.target_id = a.id limit 1) as official_score,
             area,
             `describe`,
             house_type,
@@ -569,6 +576,7 @@
                                                     province,
                                                     city,
                                                     county,
+                                                    biz_area,
                                                     address,
                                                     money,
                                                     area,
@@ -587,7 +595,7 @@
                                                     update_time,
                                                     remake,
                                                     del_flag)
-        values (#{id},#{province}, #{city}, #{county}, #{address}, #{money}, #{area},#{describe},
+        values (#{id},#{province}, #{city}, #{county}, #{bizArea}, #{address}, #{money}, #{area},#{describe},
                 #{houseType},#{floor},#{latitude},#{longitude},#{buildTime},#{rentType}, #{peopleNum},#{state}, #{createBy.id},
                 #{createDate},#{updateBy.id}, #{updateDate}, #{remake}, #{delFlag})
     </insert>
@@ -604,6 +612,9 @@
             </if>
             <if test="county != null and county != ''">
                 county = #{county},
+            </if>
+            <if test="bizArea != null and bizArea != ''">
+                biz_area = #{bizArea},
             </if>
             <if test="address != null and address != ''">
                 address = #{address},

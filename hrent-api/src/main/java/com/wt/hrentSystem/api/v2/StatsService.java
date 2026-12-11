@@ -154,6 +154,31 @@ public class StatsService {
         return Math.round(value * 10) / 10.0;
     }
 
+    /**
+     * [docs61-2.6] 小区维度热度榜：套数 / 均价（元/月）/ 平均核验分。
+     * 数据只有聚合后的区名与统计值，不含个体房源，各登录角色口径一致。
+     */
+    public Map<String, Object> areaRanking() {
+        List<Map<String, Object>> raw = statsMapper.areaRanking();
+        List<Map<String, Object>> list = new ArrayList<>();
+        int rank = 0;
+        for (Map<String, Object> row : raw) {
+            rank++;
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("rank", rank);
+            item.put("bizArea", row.get("bizArea"));
+            item.put("region", row.get("region"));
+            item.put("houseCount", toInt(row.get("houseCount")));
+            item.put("avgRent", toInt(row.get("avgRent")));
+            Object audit = row.get("avgAudit");
+            item.put("avgAudit", audit == null ? null : Double.parseDouble(String.valueOf(audit)));
+            list.add(item);
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("list", list);
+        return result;
+    }
+
     // ---------------- 参数白名单 ----------------
 
     private String normalizeGranularity(String value) {

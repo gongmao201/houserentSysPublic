@@ -35,6 +35,8 @@ Page({
     houseReource: {
 
     },
+    // [docs61-2.6] 双单位价副单位文案（元/㎡/月）
+    unitPriceText: '',
     owner: {
 
     },
@@ -75,8 +77,17 @@ Page({
       // [ROUND3-ENTRY] 判断当前登录用户是否房源房东（决定是否显示“编辑户型”）
       var login = wx.getStorageSync('loginData') || {}
       var ownerId = res.data && res.data.createBy ? res.data.createBy.id : ''
+      // [docs61-2.6] 双单位价：副单位 元/㎡/月，分→元精度走 moneyFen
+      var h = res.data || {}
+      var fen = h.moneyFen != null ? h.moneyFen : (h.money != null ? Math.round(h.money * 100) : null)
+      var unitPriceText = ''
+      if (fen != null && h.area) {
+        var yuan = fen / 100 / h.area
+        unitPriceText = (yuan >= 100 ? Math.round(yuan) : Math.round(yuan * 10) / 10) + ' 元/㎡/月'
+      }
       this.setData({
         houseReource: res.data,
+        unitPriceText: unitPriceText,
         isOwner: !!(login && login.id && ownerId && login.id === ownerId)
       })
       //console.log(this.data.houseReource)

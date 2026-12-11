@@ -132,6 +132,36 @@
       </el-col>
     </el-row>
 
+    <div class="group-title">小区热度榜 <span class="group-sub">按在售套数排序，含均价与平均核验分</span></div>
+    <el-row :gutter="20" class="chart-row">
+      <el-col :span="12">
+        <div class="chart-card">
+          <ListState :loading="areaLoading" :error="areaErr" :empty="!areaLoading && !areaErr && !areaList.length" empty-text="暂无小区维度数据" :rows="4" @retry="loadAreas">
+            <div id="areaBar" class="chart"></div>
+          </ListState>
+        </div>
+      </el-col>
+      <el-col :span="12">
+        <div class="chart-card">
+          <ListState :loading="areaLoading" :error="areaErr" :empty="!areaLoading && !areaErr && !areaList.length" empty-text="暂无小区维度数据" :rows="4" @retry="loadAreas">
+            <table class="area-table">
+              <thead><tr><th>排名</th><th>小区</th><th>区位</th><th class="num">套数</th><th class="num">均价(元/月)</th><th class="num">平均核验分</th></tr></thead>
+              <tbody>
+                <tr v-for="a in areaList" :key="a.bizArea">
+                  <td class="num">{{ a.rank }}</td>
+                  <td>{{ a.bizArea }}</td>
+                  <td>{{ a.region || '—' }}</td>
+                  <td class="num tabular-nums">{{ a.houseCount }}</td>
+                  <td class="num tabular-nums">{{ a.avgRent }}</td>
+                  <td class="num tabular-nums">{{ a.avgAudit == null ? '—' : Number(a.avgAudit).toFixed(2) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </ListState>
+        </div>
+      </el-col>
+    </el-row>
+
     <div class="group-title">报修工单转化</div>
     <el-row :gutter="20" class="chart-row">
       <el-col :span="8">
@@ -197,6 +227,9 @@ export default {
       funnelLoading: false,
       funnelErr: null,
       funnelCounts: [],
+      areaLoading: false,
+      areaErr: null,
+      areaList: [],
       granularity: "day",
       granularities: GRANULARITIES,
       metric: "apply",
@@ -238,6 +271,7 @@ export default {
       this.getDataCount();
       this.loadDashboard();
       this.loadFunnel();
+      this.loadAreas();
       this.loadTrend();
     },
     nowText() {
@@ -335,6 +369,58 @@ export default {
       }).catch(function (err) {
         self.funnelLoading = false;
         self.funnelErr = err || new Error("报修统计获取失败");
+      });
+    },
+    /** [docs61-2.6] 小区热度榜：服务端 GROUP BY biz_area 聚合，前端只展示 */
+    loadAreas() {
+      this.areaLoading = true;
+      this.areaErr = null;
+      const self = this;
+      v2.statsAreas()
+        .then(function (res) {
+          self.areaList = (res && res.list) || [];
+        })
+        .catch(function (err) {
+          self.areaErr = err;
+          self.areaList = [];
+        })
+        .then(function () {
+          self.areaLoading = false;
+          if (!self.areaErr && self.areaList.length) {
+            self.$nextTick(self.renderArea);
+          }
+        });
+    },
+    renderArea() {
+      const rows = this.areaList.slice(0, 10);
+      this.render("areaBar", {
+        title: { text: "小区在售套数", textStyle: this.titleStyle() },
+        tooltip: {
+          trigger: "axis",
+          axisPointer: { type: "shadow" },
+          formatter: function (params) {
+            const p = params && params[0];
+            if (!p) { return ""; }
+            const hit = rows.filter(function (r) { return r.bizArea === p.name; })[0] || {};
+            return p.name + "：" + p.value + " 套<br/>均价 " + hit.avgRent + " 元/月<br/>平均核验分 " + (hit.avgAudit == null ? "—" : hit.avgAudit);
+          }
+        },
+        grid: { left: 90, right: 24, top: 44, bottom: 28 },
+        xAxis: { type: "value", minInterval: 1, axisLabel: { color: tokenColor("--text-secondary") } },
+        yAxis: {
+          type: "category",
+          inverse: true,
+          data: rows.map(function (r) { return r.bizArea; }),
+          axisLabel: { color: tokenColor("--text-secondary") }
+        },
+        series: [{
+          name: "套数",
+          type: "bar",
+          barMaxWidth: 18,
+          data: rows.map(function (r) { return r.houseCount; }),
+          itemStyle: { color: tokenColor("--brand-primary"), borderRadius: [0, 4, 4, 0] },
+          label: { show: true, position: "right", color: tokenColor("--text-secondary") }
+        }]
       });
     },
     /**多粒度趋势 */
@@ -658,6 +744,39 @@ export default {
   border: 1px solid var(--border-base);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
+}
+
+.group-sub {
+  font-size: var(--font-caption);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.area-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-body);
+}
+
+.area-table th,
+.area-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-base);
+  text-align: left;
+  color: var(--text-secondary);
+}
+
+.area-table th {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.area-table .num {
+  text-align: right;
+}
+
+.area-table tbody tr:hover {
+  background-color: var(--bg-hover, rgba(0, 0, 0, 0.02));
 }
 
 .chart {

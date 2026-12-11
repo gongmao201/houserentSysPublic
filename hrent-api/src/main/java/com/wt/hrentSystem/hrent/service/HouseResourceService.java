@@ -260,6 +260,8 @@ public class HouseResourceService extends BaseService<HouseResourceDao, HouseRes
             houseResource.setState(0);
             //将删除标志设置为0
             houseResource.setDelFlag(0);
+            // [docs61-2.6] 区位两级：发布时按地址首段派生小区名（与 V81 回填同规则）
+            houseResource.setBizArea(deriveBizArea(houseResource));
             //先将房源图片全部插入
             List<Pic> picList = houseResource.getPicList();
             for (Pic pic : picList) {
@@ -285,6 +287,10 @@ public class HouseResourceService extends BaseService<HouseResourceDao, HouseRes
         }else{
             //如果房源id不为空
             houseResource.preUpdate();
+            // [docs61-2.6] 编辑时若改了地址且未显式给小区名，同样按首段派生补齐
+            if (StringUtils.isBlank(houseResource.getBizArea())) {
+                houseResource.setBizArea(deriveBizArea(houseResource));
+            }
             //如果更改了图片将原本的房源图片查询出来，删除后在添加新的图片
             if(houseResource.getPicList()!=null&&houseResource.getPicList().size()>0){
                 Pic picFind = new Pic();
@@ -321,6 +327,17 @@ public class HouseResourceService extends BaseService<HouseResourceDao, HouseRes
             //保存房源信息
             this.dao.update(houseResource);
         }
+    }
+
+    /** [docs61-2.6] 小区名派生：地址首个空格前的段（2~16 字）视为小区，形态不符留空 */
+    private String deriveBizArea(HouseResource houseResource) {
+        String addr = houseResource.getAddress();
+        if (StringUtils.isBlank(addr)) {
+            return null;
+        }
+        int sp = addr.indexOf(' ');
+        String seg = (sp > 0 ? addr.substring(0, sp) : addr).trim();
+        return (seg.length() >= 2 && seg.length() <= 16) ? seg : null;
     }
 
     //根据角色查询房源信息

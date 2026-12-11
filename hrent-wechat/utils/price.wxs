@@ -1,0 +1,16 @@
+// [docs61-2.6] 双单位价副单位：元/㎡/月。分→元精度走 moneyFen，缺分时回退 money*100。
+function unit(h) {
+  if (!h) return ''
+  var fen = h.moneyFen != null ? h.moneyFen : (h.money != null ? Math.round(h.money * 100) : null)
+  if (fen == null || !h.area) return ''
+  var y = fen / 100 / h.area
+  var v = y >= 100 ? Math.round(y) : Math.round(y * 10) / 10
+  return v + ' 元/㎡/月'
+}
+
+// 已核验：house_audit 最新核验分落在 rating_summary.official_score
+function verified(h) {
+  return !!(h && h.officialScore != null)
+}
+
+module.exports = { unit: unit, verified: verified }

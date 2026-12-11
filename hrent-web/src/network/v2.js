@@ -247,6 +247,8 @@ export const v2 = {
   statsTodos: function () { return call('get', '/stats/todos'); },
   /**[docs61-2.3] 数据看板 KPI 聚合（房源/空置率按生效租约/均分/成交环比） */
   statsDashboard: function () { return call('get', '/stats/dashboard'); },
+  /**[docs61-2.6] 小区热度榜：按 biz_area 聚合的套数/均价/平均核验分 */
+  statsAreas: function () { return call('get', '/stats/areas'); },
 
   // ---- 押金 ----
   depositLedger: function (leaseId) { return call('get', '/deposit/ledgers/' + encodeURIComponent(leaseId)); },

@@ -263,4 +263,24 @@
           AND a.create_time &lt;= #{to}
     </select>
 
+    <!-- [docs61-2.6] 小区热度榜：对标安居客「万科云城米酷 · 天河区 小新塘 · 867套」形态。
+         口径与 countHouseOccupancy 一致（state 1/2 的在售供给），按套数降序取前 10 -->
+    <select id="areaRanking" resultType="map">
+        SELECT h.biz_area                                        AS bizArea,
+               MAX(CONCAT(h.city, ' ', h.county))                AS region,
+               COUNT(1)                                          AS houseCount,
+               ROUND(AVG(COALESCE(h.money_fen, ROUND(h.money * 100))) / 100, 0) AS avgRent,
+               ROUND(AVG(rs.official_score), 2)                  AS avgAudit
+        FROM hrent_house_resource h
+        LEFT JOIN rating_summary rs
+               ON rs.target_type = 'HOUSE' AND rs.target_id = h.id
+        WHERE h.del_flag = 0
+          AND h.state IN (1, 2)
+          AND h.biz_area IS NOT NULL
+          AND h.biz_area &lt;&gt; ''
+        GROUP BY h.biz_area
+        ORDER BY houseCount DESC, bizArea ASC
+        LIMIT 10
+    </select>
+
 </mapper>
