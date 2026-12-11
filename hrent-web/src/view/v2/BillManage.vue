@@ -86,7 +86,8 @@
             <el-option v-for="s in statuses" :label="s.label" :value="s.value" :key="s.value"></el-option>
           </el-select>
         </el-form-item>
-        <el-button type="primary" size="small" :loading="loading" @click="search">查询</el-button>
+        <!-- [docs61-2.1 N9] 查询降为 plain：首屏实心只留「生成账单」 -->
+        <el-button type="primary" plain size="small" :loading="loading" @click="search">查询</el-button>
         <el-button size="small" @click="loadPending">待确认队列</el-button>
       </el-form>
 

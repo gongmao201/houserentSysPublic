@@ -146,7 +146,7 @@ export default {
           value: this.todos.openRepair,
           label: '进行中工单',
           hint: '报修受理与上门进度',
-          icon: 'el-icon-tools',
+          icon: 'el-icon-s-tools',
           tone: 'info',
           path: '/repairManage',
           query: {}
@@ -169,7 +169,7 @@ export default {
         return [
           { title: '找房', sub: '按区域预算筛选房源', icon: 'el-icon-search', path: '/houseManage' },
           { title: '我的租约', sub: '查看租约与到期时间', icon: 'el-icon-key', path: '/leaseManage' },
-          { title: '提交报修', sub: '家电水暖在线报修', icon: 'el-icon-tools', path: '/repairManage' },
+          { title: '提交报修', sub: '家电水暖在线报修', icon: 'el-icon-s-tools', path: '/repairManage' },
           { title: '智能推荐', sub: 'AI 按偏好推荐房源', icon: 'el-icon-magic-stick', path: '/aiRecommend' }
         ];
       }

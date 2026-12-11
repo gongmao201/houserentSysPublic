@@ -128,7 +128,7 @@ const TASK_GROUPS = [
   {
     key: 'service',
     name: '工单与评价',
-    icon: 'el-icon-tools',
+    icon: 'el-icon-s-tools',
     roles: [0, 1, 2],
     items: [
       { url: '/repairManage', name: '报修工单' },

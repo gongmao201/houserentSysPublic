@@ -1,7 +1,7 @@
 <template>
   <span class="rating-badge">
+    <!-- [docs61-2.1 N1] 「新上」不再占用评分列（改挂房源列角标），本组件只表达评分 -->
     <span v-if="loading || failed" class="rating-badge__none">—</span>
-    <el-tag v-else-if="isNew" type="primary" size="mini">新上房源</el-tag>
     <span v-else class="rating-badge__score">
       <el-rate
         :value="displayScore"
@@ -37,9 +37,6 @@ export default {
     };
   },
   computed: {
-    isNew() {
-      return !!(this.summary && this.summary.isNew);
-    },
     displayScore() {
       const v = this.summary && this.summary.displayScore;
       return v === null || v === undefined ? 0 : Number(v);

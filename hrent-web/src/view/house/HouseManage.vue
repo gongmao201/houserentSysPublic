@@ -31,7 +31,8 @@
         </el-form-item>
         <!-- 按钮放进 form-item：否则 flex 行里它会和带 margin-bottom 的 form-item 错开基线 -->
         <el-form-item class="filter-actions">
-          <el-button type="primary" size="small" icon="el-icon-search" @click="findHousePage">搜索</el-button>
+          <!-- [docs61-2.1 N9] 查询降为 plain：全页实心主行动只留「发布房源」 -->
+          <el-button type="primary" plain size="small" icon="el-icon-search" @click="findHousePage">搜索</el-button>
           <el-button size="small" icon="el-icon-refresh" @click="resetSearch">重置</el-button>
         </el-form-item>
       </el-form>
@@ -75,7 +76,10 @@
                10 列并排必然横向滚动，信息一条不删，只重排 -->
           <el-table-column prop="createDate" label="房源" min-width="220" sortable>
             <template v-slot="scope">
-              <div class="cell-main" :title="scope.row.address">{{ scope.row.address }}</div>
+              <!-- [docs61-2.1 N1] 「新上」角标从评分列迁到这里，评分列只放星级 -->
+              <div class="cell-main" :title="scope.row.address">
+                <el-tag v-if="ratingMap[scope.row.id] && ratingMap[scope.row.id].isNew" size="mini" type="primary" class="cell-new">新上</el-tag>{{ scope.row.address }}
+              </div>
               <div class="cell-sub">{{ scope.row.province }}{{ scope.row.city }}{{ scope.row.county }}</div>
               <div class="cell-sub">
                 <span class="cell-id">{{ scope.row.id }}</span> ·
@@ -143,19 +147,20 @@
                   aria-label="通过审核"
                   @click="adoptHouse(scope.row)"
                 ></el-button>
+                <!-- [docs61-2.1 N9] 行内编辑/删除降为文字按钮，实心不再按行铺开 -->
                 <el-button
                   class="op-btn"
                   size="mini"
-                  type="primary"
+                  type="text"
                   icon="el-icon-edit"
                   title="编辑"
                   aria-label="编辑房源"
                   @click="edit(scope.row)"
                 ></el-button>
                 <el-button
-                  class="op-btn"
+                  class="op-btn op-del"
                   size="mini"
-                  type="danger"
+                  type="text"
                   icon="el-icon-delete"
                   title="删除"
                   aria-label="删除房源"
@@ -444,7 +449,7 @@
       </el-form>
 
       <div slot="footer" class="dialog-footer house-dialog-footer">
-        <div class="footer-hint"><i class="el-icon-shield-check"></i> 发布后进入审核，审核通过才会对外展示</div>
+        <div class="footer-hint"><i class="el-icon-circle-check"></i> 发布后进入审核，审核通过才会对外展示</div>
         <div>
           <el-button size="small" @click="cancelEdit">取 消</el-button>
           <el-button size="small" type="primary" :loading="saving" @click="saveHouseForm('houseEdit')">保 存</el-button>
@@ -484,7 +489,7 @@
             </li>
           </ul>
         </div>
-        <el-button size="small" icon="el-icon-my-location" :loading="mapLocating" :disabled="!mapKeyReady" @click="locateCurrent">定位我附近</el-button>
+        <el-button size="small" icon="el-icon-location-outline" :loading="mapLocating" :disabled="!mapKeyReady" @click="locateCurrent">定位我附近</el-button>
       </div>
       <div v-if="!mapKeyReady" class="map-inline-error">
         <i class="el-icon-warning-outline"></i>
@@ -495,7 +500,7 @@
         <span>{{ mapError }}</span>
         <el-button type="text" @click="retryInitMap">重试</el-button>
       </div>
-      <div class="map-tip"><i class="el-icon-pointer"></i> 点击地图选点不会移动当前视野；搜索结果和“定位我附近”会自动放大到 17 级</div>
+      <div class="map-tip"><i class="el-icon-position"></i> 点击地图选点不会移动当前视野；搜索结果和“定位我附近”会自动放大到 17 级</div>
       <div id="house-map" class="house-map" v-loading="mapLoading" element-loading-text="地图加载中..."></div>
       <div v-if="mapPick.latitude != null && mapPick.longitude != null" class="map-result">
         <div class="map-result-icon"><i class="el-icon-location"></i></div>
@@ -1660,6 +1665,13 @@ export default {
   width: 32px;
   height: 32px;
   padding: 0;
+}
+.op-del {
+  color: var(--state-danger-text);
+}
+.cell-new {
+  margin-right: 6px;
+  vertical-align: 1px;
 }
 
 .table-cover {
