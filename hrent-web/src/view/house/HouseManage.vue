@@ -13,29 +13,46 @@
     </div>
 
     <div class="filter-card">
-      <el-form :inline="true" :model="searchHouse" class="searchHouse" size="small">
-        <el-form-item label="状态">
-          <el-select v-model="searchHouse.state" placeholder="全部状态" clearable @change="onFilterChange">
-            <el-option label="审核中" :value="0"></el-option>
-            <el-option label="已发布" :value="1"></el-option>
-            <el-option label="已出租" :value="2"></el-option>
-          </el-select>
-        </el-form-item>
-        <el-form-item label="户型">
-          <el-select v-model="searchHouse.houseType" placeholder="全部户型" clearable @change="onFilterChange">
-            <el-option v-for="item in houseTypeList" :key="item.value" :label="item.label" :value="item.value"></el-option>
-          </el-select>
-        </el-form-item>
-        <el-form-item label="检索条件">
-          <el-input v-model="searchHouse.condition" clearable placeholder="地址或房源编号" @keyup.enter.native="findHousePage"></el-input>
-        </el-form-item>
-        <!-- 按钮放进 form-item：否则 flex 行里它会和带 margin-bottom 的 form-item 错开基线 -->
-        <el-form-item class="filter-actions">
-          <!-- [docs61-2.1 N9] 查询降为 plain：全页实心主行动只留「发布房源」 -->
-          <el-button type="primary" plain size="small" icon="el-icon-search" @click="findHousePage">搜索</el-button>
-          <el-button size="small" icon="el-icon-refresh" @click="resetSearch">重置</el-button>
-        </el-form-item>
-      </el-form>
+      <!-- [docs61-2.3] 下拉筛选改 chip：可选值一眼可见、点一下即生效；
+           筛选同步写进 URL（可分享 / 可回退 / 再点一次单个撤销），实心主行动仍只留「发布房源」 -->
+      <div class="filter-chips">
+        <span class="chip-label">状态</span>
+        <button
+          v-for="s in stateOptions"
+          :key="'st-' + s.value"
+          type="button"
+          class="filter-chip"
+          :class="{ 'is-active': searchHouse.state === s.value }"
+          :aria-pressed="searchHouse.state === s.value ? 'true' : 'false'"
+          @click="setFilter('state', s.value)"
+        >{{ s.label }}</button>
+      </div>
+      <div class="filter-chips">
+        <span class="chip-label">户型</span>
+        <button
+          v-for="t in houseTypeOptions"
+          :key="'ht-' + t.value"
+          type="button"
+          class="filter-chip"
+          :class="{ 'is-active': searchHouse.houseType === t.value }"
+          :aria-pressed="searchHouse.houseType === t.value ? 'true' : 'false'"
+          @click="setFilter('houseType', t.value)"
+        >{{ t.label }}</button>
+      </div>
+      <div class="filter-chips filter-keyword">
+        <span class="chip-label">检索</span>
+        <el-input
+          v-model="searchHouse.condition"
+          size="small"
+          clearable
+          placeholder="地址或房源编号，回车生效"
+          class="keyword-input"
+          @keyup.enter.native="applyKeyword"
+          @clear="applyKeyword"
+        ></el-input>
+        <el-button size="small" icon="el-icon-refresh" @click="resetSearch">重置</el-button>
+        <span class="result-count">共 {{ filteredRows.length }} 套</span>
+      </div>
     </div>
 
     <div class="table-card">
@@ -80,11 +97,7 @@
               <div class="cell-main" :title="scope.row.address">
                 <el-tag v-if="ratingMap[scope.row.id] && ratingMap[scope.row.id].isNew" size="mini" type="primary" class="cell-new">新上</el-tag>{{ scope.row.address }}
               </div>
-              <div class="cell-sub">{{ scope.row.province }}{{ scope.row.city }}{{ scope.row.county }}</div>
-              <div class="cell-sub">
-                <span class="cell-id">{{ scope.row.id }}</span> ·
-                {{ ownerName(scope.row) }} · {{ scope.row.createDate }}
-              </div>
+              <div class="cell-sub" :title="rowMeta(scope.row)">{{ rowMeta(scope.row) }}</div>
             </template>
           </el-table-column>
           <!-- 户型/面积/楼层/出租类型并入「规格」列两行 -->
@@ -98,8 +111,8 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="money" label="租金(元)" width="88" sortable align="right">
-            <template v-slot="scope"><span class="tabular-nums">{{ scope.row.money }}</span></template>
+          <el-table-column prop="money" label="租金(元)" width="104" sortable align="right">
+            <template v-slot="scope"><MoneyText :yuan="scope.row.money"></MoneyText></template>
           </el-table-column>
           <el-table-column label="评分" width="110">
             <template v-slot="scope">
@@ -527,6 +540,7 @@ import { applyLocalPage } from "../../utils/page";
 import ListState from "../../components/ListState";
 import RatingBadge from "../../components/RatingBadge";
 import AiSuggestionPanel from "../../components/AiSuggestionPanel";
+import MoneyText from "../../components/common/MoneyText";
 // 详情抽屉含雷达图（ECharts），单独分包，不进首屏
 const HouseDetailDrawer = resolve => {
   require.ensure(["../../components/HouseDetailDrawer"], () => {
@@ -607,7 +621,7 @@ function areaName(options, value) {
 
 export default {
   name: "HouseManage",
-  components: { ListState, RatingBadge, HouseDetailDrawer, AiSuggestionPanel },
+  components: { ListState, RatingBadge, HouseDetailDrawer, AiSuggestionPanel, MoneyText },
   data() {
     return {
       // [P2-03] 批量评分快照：houseId -> {displayScore, reviewCount, isNew}
@@ -668,6 +682,19 @@ export default {
     };
   },
   computed: {
+    /** [docs61-2.3] 状态 chip 固定四值；null 表示「全部」 */
+    stateOptions() {
+      return [
+        { value: null, label: "全部" },
+        { value: 0, label: "审核中" },
+        { value: 1, label: "已发布" },
+        { value: 2, label: "已出租" }
+      ];
+    },
+    /** 户型 chip 来自字典（house_type），首项固定「全部」 */
+    houseTypeOptions() {
+      return [{ value: null, label: "全部" }].concat(this.houseTypeList || []);
+    },
     hasLocation() {
       return !!(this.houseEdit.latitude && this.houseEdit.longitude);
     },
@@ -738,12 +765,62 @@ export default {
     resetSearch() {
       this.searchHouse = { state: null, houseType: null, condition: "" };
       this.housePage.pageNo = 1;
+      this.syncUrl();
       this.findHousePage();
     },
-    /**下拉筛选变化：回到第 1 页重新拉取（状态是服务端筛选，户型是本地筛选） */
-    onFilterChange() {
+    /** chip 点击：再点已选中的 chip 等于撤销该项；变化后回第 1 页并同步 URL */
+    setFilter(key, val) {
+      const next = this.searchHouse[key] === val ? null : val;
+      if (next === this.searchHouse[key]) {
+        return;
+      }
+      this.searchHouse[key] = next;
       this.housePage.pageNo = 1;
+      this.syncUrl();
       this.findHousePage();
+    },
+    /**关键字是本地过滤（见 filteredRows），回车 / 清空只重切分页，不重新请求 */
+    applyKeyword() {
+      this.housePage.pageNo = 1;
+      this.syncUrl();
+      this.applyPage();
+    },
+    /**把筛选写进 URL；全空时清掉参数，分享链接不带脏 query */
+    syncUrl() {
+      const q = this.pickQuery(this.searchHouse);
+      if (JSON.stringify(q) === JSON.stringify(this.pickQuery(this.$route.query || {}))) {
+        return;
+      }
+      this.$router.push({ path: this.$route.path, query: q }).catch(() => {});
+    },
+    /**只保留筛选相关键并归一成字符串，URL 侧与本地状态侧共用同一比较口径 */
+    pickQuery(src) {
+      const out = {};
+      const state = src.state;
+      if (state !== null && state !== undefined && state !== "") {
+        out.state = String(state);
+      }
+      const type =
+        src.houseType !== null && src.houseType !== undefined && src.houseType !== ""
+          ? src.houseType
+          : src.type;
+      if (type !== null && type !== undefined && type !== "") {
+        out.type = String(type);
+      }
+      const kw = String(src.condition || src.kw || "").trim();
+      if (kw) {
+        out.kw = kw;
+      }
+      return out;
+    },
+    /**从 URL query 回填筛选（深链进入 / 浏览器前进后退） */
+    applyRouteQuery() {
+      const q = (this.$route && this.$route.query) || {};
+      this.searchHouse = {
+        state: q.state === undefined || q.state === "" ? null : Number(q.state),
+        houseType: q.type ? String(q.type) : null,
+        condition: q.kw ? String(q.kw) : ""
+      };
     },
     findHousePage() {
       // 关键字不发给后端（后端 condition 语义是房东 id，见 filteredRows 注释），这里只带状态
@@ -800,6 +877,14 @@ export default {
     /**房东名兜底：存量行里 createBy 可能为 null */
     ownerName(row) {
       return row && row.createBy && row.createBy.name ? row.createBy.name : "—";
+    },
+    /**[docs61-2.3] 副行合成一条「区位 · 编号 · 房东 · 时间」，行高从三行压到两行 */
+    rowMeta(row) {
+      if (!row) {
+        return "—";
+      }
+      const region = [row.province, row.city, row.county].filter(Boolean).join("");
+      return [region, row.id, this.ownerName(row), row.createDate].filter(Boolean).join(" · ");
     },
     /**打开 560px 详情抽屉：行数据已含全部存量字段，评分由抽屉内按需拉取 */
     openDetail(row) {
@@ -1554,6 +1639,21 @@ export default {
         });
     }
   },
+  created() {
+    // [docs61-2.3] 首屏前先回填 URL 筛选，分享链接打开即是筛好的列表
+    this.applyRouteQuery();
+  },
+  watch: {
+    /**前进 / 后退改了 query：回填并重查；值没变直接跳过，防 replace 自触发 */
+    "$route.query"(q) {
+      if (JSON.stringify(this.pickQuery(q || {})) === JSON.stringify(this.pickQuery(this.searchHouse))) {
+        return;
+      }
+      this.applyRouteQuery();
+      this.housePage.pageNo = 1;
+      this.findHousePage();
+    }
+  },
   mounted() {
     this.findHousePage().then(() => this.openFromQuery());
     this.$network.findAllJson({ type: "house_type" }).then(res => {
@@ -1598,41 +1698,65 @@ export default {
 }
 
 .filter-card {
-  padding: 16px 18px;
-  margin-bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  padding: 12px 18px;
+  margin-bottom: 12px;
 }
 
 .table-card {
   padding: 8px 18px 16px;
 }
 
-/* float 让表单脱离文档流，父级卡片 height 只剩 padding → 白底塌陷、控件压到下面的表格卡上。
-   改 flex 行：卡片按内容撑高，组与组之间固定间距，换行也不会串位。 */
-.searchHouse {
+/* [docs61-2.3] chip 筛选行：一组一行，标签固定宽度，chip 圆角胶囊 */
+.filter-chips {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3) var(--space-5);
-  float: none;
+  gap: 8px;
 }
 
-.searchHouse .el-form-item {
-  margin: 0;
+
+.chip-label {
+  width: 40px;
+  flex-shrink: 0;
+  font-size: var(--font-caption);
+  color: var(--text-secondary);
 }
 
-/* 标签与 32px 高的输入框对齐：Element 默认 label 带 10px 下内边距，在 flex 行里会整体偏上 */
-/deep/ .searchHouse .el-form-item__label {
-  line-height: 32px;
-  padding: 0 var(--space-2) 0 0;
+.filter-chip {
+  padding: 4px 12px;
+  font-size: var(--font-table);
+  line-height: 20px;
+  color: var(--text-secondary);
+  background: var(--bg-card);
+  border: 1px solid var(--border-base);
+  border-radius: 999px;
+  cursor: pointer;
 }
 
-/deep/ .searchHouse .el-form-item__content {
-  line-height: 32px;
+.filter-chip:hover {
+  color: var(--brand-primary);
+  border-color: var(--brand-primary);
 }
 
-.searchHouse .el-input,
-.searchHouse .el-select {
-  width: 180px;
+.filter-chip.is-active {
+  color: var(--brand-primary);
+  background: var(--brand-primary-soft);
+  border-color: var(--brand-primary);
+  font-weight: 600;
+}
+
+.keyword-input {
+  width: 220px;
+}
+
+.result-count {
+  margin-left: auto;
+  font-size: var(--font-caption);
+  color: var(--text-muted);
 }
 
 /* 合并列里的主/副行：一行地址 + 两行辅助信息，替代原来的 4 个独立列 */
@@ -1644,7 +1768,7 @@ export default {
   white-space: nowrap;
 }
 .cell-sub {
-  margin-top: 2px;
+  margin-top: 1px;
   font-size: var(--font-caption);
   color: var(--text-muted);
   overflow: hidden;
@@ -1675,8 +1799,8 @@ export default {
 }
 
 .table-cover {
-  width: 72px;
-  height: 54px;
+  width: 56px;
+  height: 40px;
   border-radius: var(--radius-tag);
   display: block;
 }
@@ -1709,6 +1833,17 @@ export default {
 
 .el-table {
   font-size: var(--font-table);
+}
+
+/* [docs61-2.3] 信息位骨架：行高压到 ≤72px，1440x900 首屏可见数据行 ≥10 */
+/deep/ .el-table td.el-table__cell,
+/deep/ .el-table th.el-table__cell {
+  padding: 6px 0;
+}
+
+/* Element 默认 .cell 行距 23px，两行内容就是 46px；收到 20 后整行 ≈52px */
+/deep/ .el-table .cell {
+  line-height: 20px;
 }
 
 .el-pagination {

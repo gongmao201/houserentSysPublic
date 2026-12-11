@@ -45,7 +45,7 @@
         </template>
       </el-table-column>
       <el-table-column label="月租(元)" width="96" align="right">
-        <template slot-scope="scope"><span class="tabular-nums">{{ fen2yuan(scope.row.moneyFen) }}</span></template>
+        <template slot-scope="scope"><MoneyText :fen="scope.row.moneyFen"></MoneyText></template>
       </el-table-column>
       <el-table-column label="租期" width="190">
         <template slot-scope="scope">
@@ -134,7 +134,7 @@
             <el-tag :type="tagType(detail.status)">{{ statusLabel(detail.status) }}</el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="房源">{{ detail.houseTitle || detail.houseId }}</el-descriptions-item>
-          <el-descriptions-item label="月租(元)">{{ fen2yuan(detail.moneyFen) }}</el-descriptions-item>
+          <el-descriptions-item label="月租(元)"><MoneyText :fen="detail.moneyFen"></MoneyText></el-descriptions-item>
           <el-descriptions-item label="租客 ID">{{ detail.tenantId || '—' }}</el-descriptions-item>
           <el-descriptions-item label="房东 ID">{{ detail.landlordId || '—' }}</el-descriptions-item>
           <el-descriptions-item label="起租日">{{ detail.startDate || '—' }}</el-descriptions-item>
@@ -198,6 +198,7 @@ import { v2, fen2yuan } from '../../network/v2';
 import { onErr, enumLabel } from './common';
 import { base } from '../../config';
 import ListState from '../../components/ListState';
+import MoneyText from '../../components/common/MoneyText';
 import { LEASE_STATUSES } from '../../constants/enums';
 
 /**把今天格式化成 yyyy-MM-dd（后端 terminate 要求 ≤ 今天） */
@@ -210,7 +211,7 @@ function today() {
 
 export default {
   name: 'LeaseManage',
-  components: { ListState },
+  components: { ListState, MoneyText },
   data() {
     return {
       loading: false,

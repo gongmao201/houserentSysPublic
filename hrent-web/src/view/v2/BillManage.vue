@@ -53,7 +53,7 @@
           <span class="q-house" :title="row.houseTitle || row.houseId">{{ row.houseTitle || row.houseId || '—' }}</span>
           <!-- [FIX-id] 原先直出 tenantId（SEEDT4 这类库内主键），业务用户读不懂且泄露内部编号 -->
           <span class="q-tenant" :title="tenantLabel(row)">{{ tenantLabel(row) }}</span>
-          <span class="q-amount tabular-nums">¥ {{ fen2yuan(row.amountFen) }}</span>
+          <MoneyText class="q-amount" :fen="row.amountFen"></MoneyText>
           <span class="q-voucher">
             <el-image
               v-if="row.voucherPic"
@@ -101,11 +101,11 @@
         <el-table :data="list" border size="small" style="width: 100%">
           <el-table-column prop="period" label="账期" width="100"></el-table-column>
           <el-table-column prop="houseTitle" label="房源" show-overflow-tooltip></el-table-column>
-          <el-table-column label="应收(元)" width="120">
-            <template slot-scope="scope">¥ {{ fen2yuan(scope.row.amountFen) }}</template>
+          <el-table-column label="应收(元)" width="120" align="right">
+            <template slot-scope="scope"><MoneyText :fen="scope.row.amountFen"></MoneyText></template>
           </el-table-column>
-          <el-table-column label="已收(元)" width="120">
-            <template slot-scope="scope">¥ {{ fen2yuan(scope.row.paidFen) }}</template>
+          <el-table-column label="已收(元)" width="120" align="right">
+            <template slot-scope="scope"><MoneyText :fen="scope.row.paidFen"></MoneyText></template>
           </el-table-column>
           <el-table-column label="状态" width="120">
             <template slot-scope="scope"><el-tag :type="tagType(scope.row.billStatus)">{{ statusLabel(scope.row.billStatus) }}</el-tag></template>
@@ -140,7 +140,7 @@
     <el-dialog title="账单明细" :visible.sync="detailVisible" width="600px">
       <div v-if="detail">
         <p><b>账期：</b>{{ detail.period }}　<b>状态：</b>{{ statusLabel(detail.billStatus) }}</p>
-        <p><b>应收：</b>¥ {{ fen2yuan(detail.amountFen) }}　<b>已收：</b>¥ {{ fen2yuan(detail.paidFen) }}</p>
+        <p><b>应收：</b><MoneyText :fen="detail.amountFen"></MoneyText>　<b>已收：</b><MoneyText :fen="detail.paidFen"></MoneyText></p>
         <p><b>应缴日：</b>{{ detail.payableDate || '—' }}　<b>确认时间：</b>{{ detail.confirmAt || '—' }}</p>
         <p v-if="detail.channel"><b>缴费渠道：</b>{{ channelLabel(detail.channel) }}</p>
         <div v-if="detail.voucherPic" class="detail-voucher">
@@ -157,11 +157,11 @@
           <el-table-column label="项目" width="140">
             <template slot-scope="s">{{ itemTypeLabel(s.row.itemType) }}</template>
           </el-table-column>
-          <el-table-column label="金额(元)"><template slot-scope="s">¥ {{ fen2yuan(s.row.amountFen) }}</template></el-table-column>
+          <el-table-column label="金额(元)" align="right"><template slot-scope="s"><MoneyText :fen="s.row.amountFen"></MoneyText></template></el-table-column>
           <el-table-column prop="remark" label="备注"></el-table-column>
         </el-table>
         <p class="muted sum-check">
-          明细合计 ¥ {{ fen2yuan(itemsTotalFen) }} / 应收 ¥ {{ fen2yuan(detail.amountFen) }}
+          明细合计 <MoneyText :fen="itemsTotalFen"></MoneyText> / 应收 <MoneyText :fen="detail.amountFen"></MoneyText>
           <el-tag v-if="itemsTotalFen !== Number(detail.amountFen || 0)" type="danger" size="mini">不一致</el-tag>
           <el-tag v-else type="success" size="mini">一致</el-tag>
         </p>
@@ -253,7 +253,7 @@
     <el-dialog title="AI 催缴话术" :visible.sync="aiScriptVisible" width="560px" :close-on-click-modal="false">
       <p class="ai-script-tip">
         账期 {{ aiScript.bill ? aiScript.bill.period : '—' }}，
-        应收 ¥ {{ aiScript.bill ? fen2yuan(aiScript.bill.amountFen) : '0.00' }}
+        应收 <MoneyText :fen="aiScript.bill ? aiScript.bill.amountFen : 0"></MoneyText>
       </p>
       <AiSuggestionPanel
         title="催缴话术建议"
@@ -293,11 +293,12 @@ import { onErr, enumLabel, fetchList } from './common';
 import { base } from '../../config';
 import ListState from '../../components/ListState';
 import AiSuggestionPanel from '../../components/AiSuggestionPanel';
+import MoneyText from '../../components/common/MoneyText';
 import { BILL_STATUSES, BILL_ITEM_TYPES, BILL_ITEM_TYPES_ALL, BILL_CHANNELS } from '../../constants/enums';
 
 export default {
   name: 'BillManage',
-  components: { ListState, AiSuggestionPanel },
+  components: { ListState, AiSuggestionPanel, MoneyText },
   data() {
     return {
       loading: false,
@@ -353,6 +354,12 @@ export default {
         return sum + Number(item.amountFen || 0);
       }, 0);
     }
+  },
+  created() {
+    // [docs61-2.3] 工作台待办深链：?status=MARKED / ?status=UNPAID 落地即带筛选
+    const q = (this.$route && this.$route.query) || {};
+    if (q.status) { this.status = String(q.status); }
+    if (q.period) { this.period = String(q.period); }
   },
   mounted() {
     this.loadList();

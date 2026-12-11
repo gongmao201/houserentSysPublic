@@ -328,6 +328,13 @@ export default {
       if (this.charts.trend) { this.charts.trend.resize(); }
     }
   },
+  created() {
+    // [docs61-2.3] 工作台待办深链 ?state=0：0 未读 / 1 已读（默认已是未读）
+    const q = (this.$route && this.$route.query) || {};
+    if (q.state === '1') {
+      this.state = 1;
+    }
+  },
   watch: {
     granularity: function () {
       this.loadTrend();

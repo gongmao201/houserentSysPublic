@@ -323,6 +323,15 @@ export default {
       return this.detail ? this.actionsOf(this.detail) : [];
     }
   },
+  created() {
+    // [docs61-2.3] 工作台待办深链 ?status=CREATED：落地即切到对应状态 tab（非法值忽略）
+    const q = (this.$route && this.$route.query) || {};
+    const st = String(q.status || '');
+    if (st && this.statuses.some(function (s) { return s.value === st; })) {
+      this.status = st;
+      this.statusTab = st;
+    }
+  },
   mounted() {
     this.loadList();
     this.loadCounts();

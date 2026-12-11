@@ -17,6 +17,23 @@
           class="findLookApply"
           size="mini"
         >
+          <!-- [docs61-2.3] 状态筛选：工作台「待审核申请」深链 ?state=0 落地即筛好 -->
+          <el-form-item label="状态">
+            <el-select
+              v-model="findRentApply.state"
+              placeholder="全部状态"
+              clearable
+              style="width: 130px;"
+              @change="rebuildRows"
+            >
+              <el-option label="申请中" :value="0"></el-option>
+              <el-option label="申请通过" :value="1"></el-option>
+              <el-option label="申请拒绝" :value="2"></el-option>
+              <el-option label="押金已支付" :value="3"></el-option>
+              <el-option label="押金未支付" :value="4"></el-option>
+              <el-option label="已结束" :value="5"></el-option>
+            </el-select>
+          </el-form-item>
           <el-form-item label="申请时间">
             <!--申请时间区间由前端过滤（后端 ApplyRentDao 的区间条件写错列名，传后端会 500）-->
             <el-date-picker
@@ -195,8 +212,11 @@ export default {
       },
       //后端 findPage 不分页且 count 恒 0（见 utils/page.js），这里保留全量做本地分页
       allRows: [],
+      //服务端返回的原始全量：状态 / 时间两个本地筛选都从它重算，避免互相覆盖
+      rawRows: [],
       findRentApply: {
-        applyDate: ""
+        applyDate: "",
+        state: ""
       },
       tabList: [],
       handleApply: {},
@@ -301,15 +321,9 @@ export default {
             this.loadErr = new Error((res.data && res.data.message) || "租房申请列表获取失败");
             return;
           }
-          //后端返回的是全量 list 且 count 恒 0，这里落地全量后按时间过滤 + 本地切页
-          const list = (res.data.data && res.data.data.list) || [];
-          this.allRows = this.filterByApplyDate(list);
-          this.rentApplyPage.pageNo = 1;
-          applyLocalPage(this, {
-            all: this.allRows,
-            page: this.rentApplyPage,
-            listKey: "rentApplyList"
-          });
+          //后端返回的是全量 list 且 count 恒 0，这里落地全量后按时间 + 状态过滤 + 本地切页
+          this.rawRows = (res.data.data && res.data.data.list) || [];
+          this.rebuildRows();
         })
         .catch(err => {
           console.log(err);
@@ -318,6 +332,24 @@ export default {
         .then(() => {
           this.loading = false;
         });
+    },
+    /**[docs61-2.3] 两个本地筛选（状态 + 时间）都从 rawRows 重算，筛选变化不重新请求 */
+    rebuildRows() {
+      this.allRows = this.filterState(this.filterByApplyDate(this.rawRows));
+      this.rentApplyPage.pageNo = 1;
+      applyLocalPage(this, {
+        all: this.allRows,
+        page: this.rentApplyPage,
+        listKey: "rentApplyList"
+      });
+    },
+    /**状态筛选：'' 表示全部；后端 state 是数字，这里按字符串比较兼容 URL 回填 */
+    filterState(list) {
+      const st = this.findRentApply.state;
+      if (st === "" || st === null || st === undefined) {
+        return list;
+      }
+      return (list || []).filter(row => String(row.state) === String(st));
     },
     /**按申请时间区间（yyyy-MM-dd HH:mm:ss 字符串）过滤，区间为空时不过滤 */
     filterByApplyDate(list) {
@@ -577,6 +609,13 @@ export default {
             message: "已取消操作"
           });
         });
+    }
+  },
+  created() {
+    // [docs61-2.3] 工作台待办深链 ?state=0：落地先把筛选回填，再首屏加载
+    const q = (this.$route && this.$route.query) || {};
+    if (q.state !== undefined && q.state !== "") {
+      this.findRentApply.state = Number(q.state);
     }
   },
   beforeMount() {

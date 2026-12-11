@@ -1,17 +1,17 @@
 {
-  "generated_at": "2026-12-11 14:30:55",
+  "generated_at": "2026-12-11 15:29:40",
   "note": "captured_at = 截图时刻（重编码会改写 mtime，故 mtime 不可当抓图时间）；raw_* = 原图；final_* = 压缩后实际提交的文件",
   "build": {
     "web": {
       "path": "hrent-web/dist/index.html",
-      "mtime": "2026-12-11 14:18:39",
+      "mtime": "2026-12-11 15:22:06",
       "bytes": 515
     },
     "jars": [
       {
         "path": "hrent-api/target/hrent-0.0.1-SNAPSHOT.jar",
-        "mtime": "2026-12-11 14:19:26",
-        "bytes": 50165661
+        "mtime": "2026-12-11 14:51:43",
+        "bytes": 50173481
       }
     ]
   },
@@ -23,15 +23,15 @@
       "h": 900,
       "kb": 312,
       "ready": true,
-      "captured_at": "2026-12-11 14:28:44",
+      "captured_at": "2026-12-11 15:27:29",
       "bytes": 319985,
       "sha256": "98646bc88f65caba",
       "canvas": 0,
       "rows": 0,
       "raw_sha256": "98646bc88f65caba",
       "raw_bytes": 319985,
-      "final_sha256": "e24051abb54db3e6",
-      "final_bytes": 113494
+      "final_sha256": "27aeca9d3fd1508e",
+      "final_bytes": 104167
     },
     "admin-workbench.png": {
       "file": "admin-workbench.png",
@@ -40,15 +40,15 @@
       "h": 900,
       "kb": 74,
       "ready": true,
-      "captured_at": "2026-12-11 14:29:03",
-      "bytes": 76104,
-      "sha256": "4c0d82d17614a7dc",
+      "captured_at": "2026-12-11 15:27:48",
+      "bytes": 75989,
+      "sha256": "6a8fb9e0df4b002a",
       "canvas": 1,
       "rows": 0,
-      "raw_sha256": "4c0d82d17614a7dc",
-      "raw_bytes": 76104,
-      "final_sha256": "0279ff7cbdabeb30",
-      "final_bytes": 44956
+      "raw_sha256": "6a8fb9e0df4b002a",
+      "raw_bytes": 75989,
+      "final_sha256": "f3a15b54f142524c",
+      "final_bytes": 49375
     },
     "admin-dashboard-1440.png": {
       "file": "admin-dashboard-1440.png",
@@ -57,15 +57,15 @@
       "h": 900,
       "kb": 100,
       "ready": true,
-      "captured_at": "2026-12-11 14:29:22",
-      "bytes": 101965,
-      "sha256": "8437238f7a3c3db4",
+      "captured_at": "2026-12-11 15:28:06",
+      "bytes": 101974,
+      "sha256": "6e96c32fb5e6dd29",
       "canvas": 6,
       "rows": 0,
-      "raw_sha256": "8437238f7a3c3db4",
-      "raw_bytes": 101965,
-      "final_sha256": "b5c8825239b3ec70",
-      "final_bytes": 58942
+      "raw_sha256": "6e96c32fb5e6dd29",
+      "raw_bytes": 101974,
+      "final_sha256": "29f8b31b08c6c035",
+      "final_bytes": 63940
     },
     "admin-dashboard-1024.png": {
       "file": "admin-dashboard-1024.png",
@@ -74,66 +74,66 @@
       "h": 768,
       "kb": 77,
       "ready": true,
-      "captured_at": "2026-12-11 14:29:40",
-      "bytes": 78768,
-      "sha256": "ab628af866601bbd",
+      "captured_at": "2026-12-11 15:28:25",
+      "bytes": 78836,
+      "sha256": "dfbbacc1c6c2da07",
       "canvas": 6,
       "rows": 0,
-      "raw_sha256": "ab628af866601bbd",
-      "raw_bytes": 78768,
-      "final_sha256": "1828c442bcbee39a",
-      "final_bytes": 45780
+      "raw_sha256": "dfbbacc1c6c2da07",
+      "raw_bytes": 78836,
+      "final_sha256": "29c6260d7c9b8515",
+      "final_bytes": 48470
     },
     "admin-house-manage.png": {
       "file": "admin-house-manage.png",
       "route": "/houseManage",
       "w": 1440,
       "h": 900,
-      "kb": 194,
+      "kb": 236,
       "ready": true,
-      "captured_at": "2026-12-11 14:29:59",
-      "bytes": 198448,
-      "sha256": "e5e5b9f8bf5ae28a",
+      "captured_at": "2026-12-11 15:28:44",
+      "bytes": 242155,
+      "sha256": "5b5820f956ac1c4f",
       "canvas": 0,
       "rows": 10,
-      "raw_sha256": "e5e5b9f8bf5ae28a",
-      "raw_bytes": 198448,
-      "final_sha256": "2cb825f06162a240",
-      "final_bytes": 99199
+      "raw_sha256": "5b5820f956ac1c4f",
+      "raw_bytes": 242155,
+      "final_sha256": "e1566e810706bd60",
+      "final_bytes": 129182
     },
     "admin-lease-manage.png": {
       "file": "admin-lease-manage.png",
       "route": "/leaseManage",
       "w": 1440,
       "h": 900,
-      "kb": 147,
+      "kb": 149,
       "ready": true,
-      "captured_at": "2026-12-11 14:30:18",
-      "bytes": 150269,
-      "sha256": "36803e8e13be0d57",
+      "captured_at": "2026-12-11 15:29:03",
+      "bytes": 152484,
+      "sha256": "2c32ebe0f34cffa0",
       "canvas": 0,
       "rows": 10,
-      "raw_sha256": "36803e8e13be0d57",
-      "raw_bytes": 150269,
-      "final_sha256": "157df554aa772271",
-      "final_bytes": 80103
+      "raw_sha256": "2c32ebe0f34cffa0",
+      "raw_bytes": 152484,
+      "final_sha256": "01fb7f6c60c14f49",
+      "final_bytes": 89206
     },
     "admin-bill-queue.png": {
       "file": "admin-bill-queue.png",
       "route": "/billManage",
       "w": 1440,
       "h": 900,
-      "kb": 119,
+      "kb": 118,
       "ready": true,
-      "captured_at": "2026-12-11 14:30:36",
-      "bytes": 121820,
-      "sha256": "65aebe5d44e52f36",
+      "captured_at": "2026-12-11 15:29:21",
+      "bytes": 121342,
+      "sha256": "7f442a46079f229b",
       "canvas": 0,
       "rows": 10,
-      "raw_sha256": "65aebe5d44e52f36",
-      "raw_bytes": 121820,
-      "final_sha256": "611826001e857e03",
-      "final_bytes": 66819
+      "raw_sha256": "7f442a46079f229b",
+      "raw_bytes": 121342,
+      "final_sha256": "973de99f53bbc95c",
+      "final_bytes": 67706
     },
     "admin-ai-settings.png": {
       "file": "admin-ai-settings.png",
@@ -142,15 +142,15 @@
       "h": 900,
       "kb": 108,
       "ready": true,
-      "captured_at": "2026-12-11 14:30:55",
+      "captured_at": "2026-12-11 15:29:40",
       "bytes": 110885,
       "sha256": "0bdbc01fdf162fc7",
       "canvas": 0,
       "rows": 0,
       "raw_sha256": "0bdbc01fdf162fc7",
       "raw_bytes": 110885,
-      "final_sha256": "b2f2b5961d5b481b",
-      "final_bytes": 64756
+      "final_sha256": "81efacf66b8a0948",
+      "final_bytes": 69066
     }
   }
 }

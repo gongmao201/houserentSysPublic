@@ -129,7 +129,7 @@ export default {
           icon: 'el-icon-document-checked',
           tone: 'primary',
           path: '/rentHouseApply',
-          query: {}
+          query: { state: 0 }
         },
         {
           key: 'pendingBill',
@@ -149,7 +149,7 @@ export default {
           icon: 'el-icon-s-tools',
           tone: 'info',
           path: '/repairManage',
-          query: {}
+          query: { status: 'CREATED' }
         },
         {
           key: 'unreadMessage',
