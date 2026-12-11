@@ -17,21 +17,21 @@
         <div class="kpi-card">
           <div class="kpi-label">房源总数</div>
           <div class="kpi-value tabular-nums">{{ kpi.houseTotal }}</div>
-          <div class="kpi-foot">按区县统计合计</div>
+          <div class="kpi-foot">已审核在售房源，服务端聚合</div>
         </div>
       </el-col>
       <el-col :span="6">
         <div class="kpi-card">
           <div class="kpi-label">当前空置率</div>
           <div class="kpi-value tabular-nums">{{ kpi.vacancy }}</div>
-          <div class="kpi-foot">已审核未租 /（已审核 + 已租）</div>
+          <div class="kpi-foot">无生效租约 / 已审核房源（按租约反查）</div>
         </div>
       </el-col>
       <el-col :span="6">
         <div class="kpi-card">
           <div class="kpi-label">{{ periodApplyLabel }}</div>
           <div class="kpi-value tabular-nums">{{ kpi.periodApply }}</div>
-          <div class="kpi-foot">按当前统计粒度合计</div>
+          <div class="kpi-foot">{{ applyMomText }}</div>
         </div>
       </el-col>
       <el-col :span="6">
@@ -193,6 +193,7 @@ export default {
         periodApply: "—",
         avgScore: "—"
       },
+      dashboard: null,
       funnelLoading: false,
       funnelErr: null,
       funnelCounts: [],
@@ -219,6 +220,15 @@ export default {
       if (this.granularity === "month") { return "近 12 个月成交"; }
       return "近 5 年成交";
     },
+    /**成交卡脚注：优先展示本月环比，其余指标仍按粒度合计 */
+    applyMomText() {
+      if (this.metric !== "apply") { return "按当前统计粒度合计"; }
+      const d = this.dashboard;
+      if (!d || d.applyMom === null || d.applyMom === undefined) { return "本月较上月 —"; }
+      const v = Number(d.applyMom);
+      const sign = v > 0 ? "+" : "";
+      return "本月较上月 " + sign + v + "%（" + d.applyThisMonth + " vs " + d.applyLastMonth + "）";
+    },
     isAdmin() {
       return this.$store && this.$store.getters.role === 2;
     }
@@ -226,7 +236,7 @@ export default {
   methods: {
     reloadAll() {
       this.getDataCount();
-      this.loadHouseState();
+      this.loadDashboard();
       this.loadFunnel();
       this.loadTrend();
     },
@@ -258,7 +268,6 @@ export default {
             this.dataCount.addResultList.length === 0 &&
             this.dataCount.priceResultList.length === 0 &&
             this.dataCount.areaResultList.length === 0;
-          this.fillKpi();
           this.lastUpdated = this.nowText();
         })
         .catch(err => {
@@ -276,41 +285,27 @@ export default {
           }
         });
     },
-    /**KPI：只用车载数据能算出的真实口径，缺口项显示「—」 */
-    fillKpi() {
-      const add = this.dataCount.addResultList || [];
-      const total = add.reduce(function (sum, item) { return sum + (Number(item.value) || 0); }, 0);
-      this.kpi.houseTotal = total;
-    },
     /**
-     * 空置率：存量 findPage 返回全量行（后端不分页），按 state 统计。
-     * 0 审核中 / 1 已审核（可租） / 2 已出租。
-     * 审核中尚未成为可租供给，不能进分母，否则空置率被系统性拉低；
-     * 分母取「已审核 + 已租」，分子取「已审核未租」。
+     * [docs61-2.3] KPI 走服务端聚合（/api/v2/stats/dashboard）。
+     * 空置率口径：分母 = 已审核房源（state 1/2），分子 = 其中无「生效租约」的房源；
+     * 生效 = hrent_house_renting.status=0 且未过期，不再按 house.state 静态判定，
+     * 也不再用 pageSize:1000 拉全量行回前端统计。
      */
-    loadHouseState() {
-      this.$network
-        .findHousePageJson({ pageNo: 1, pageSize: 1000 })
+    loadDashboard() {
+      v2.statsDashboard()
         .then(res => {
-          if (res.data.code != "200") { return; }
-          const rows = (res.data.data && res.data.data.list) || [];
-          if (!rows.length) {
-            this.kpi.vacancy = "—";
-            return;
-          }
-          let rentable = 0;
-          let rented = 0;
-          rows.forEach(function (row) {
-            const state = Number(row.state);
-            if (state === 1) { rentable++; }
-            else if (state === 2) { rented++; }
-          });
-          const stock = rentable + rented;
-          this.kpi.vacancy = stock ? (rentable / stock * 100).toFixed(1) + "%" : "—";
+          const d = res || {};
+          this.dashboard = d;
+          this.kpi.houseTotal = d.houseTotal === null || d.houseTotal === undefined ? "—" : d.houseTotal;
+          this.kpi.vacancy = d.vacancyRate === null || d.vacancyRate === undefined ? "—" : d.vacancyRate + "%";
+          this.kpi.avgScore = d.avgScore === null || d.avgScore === undefined ? "—" : Number(d.avgScore).toFixed(1);
         })
         .catch(err => {
-          console.error("[showData] 空置率统计失败", err);
+          console.error("[showData] 看板 KPI 获取失败", err);
+          this.dashboard = null;
+          this.kpi.houseTotal = "—";
           this.kpi.vacancy = "—";
+          this.kpi.avgScore = "—";
         });
     },
     /**报修漏斗：5 个状态各发一个 count 请求（pageSize=1），并行拉取 */

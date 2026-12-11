@@ -83,4 +83,19 @@ public interface StatsMapper {
     /** 成交（租房申请）按自然月聚合；口径与原 countApply 一致（不筛 del_flag） */
     List<Map<String, Object>> countApplyRentByMonth(@Param("from") Date from,
                                                     @Param("to") Date to);
+
+    /* ==================== [docs61-2.3] 数据看板 KPI 聚合 ==================== */
+
+    /**
+     * 供给与在租：分母为已审核房源（state 1/2，即真正成为过可租供给的房源），
+     * 在租按「生效租约」（status=0 且未过期）反查，而不是 house.state ——
+     * state 是发布时写死的静态值，与真实履约状态脱节（空置率 98.3% vs 41 条租约的矛盾根源）。
+     */
+    Map<String, Object> countHouseOccupancy(@Param("createBy") String createBy);
+
+    /** 全部已发布评价的平均分（无评价返回 null） */
+    Double avgPublishedReviewScore();
+
+    /** 成交（租房申请）计数：窗口 [from, to]，口径与 countApplyRentByMonth 一致（不筛 del_flag） */
+    int countApplyRentBetween(@Param("from") Date from, @Param("to") Date to);
 }

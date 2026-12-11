@@ -53,4 +53,14 @@ public class StatsController {
         User user = v2Context.current(request);
         return ApiResponse.ok(statsService.todos(user));
     }
+
+    /**
+     * [docs61-2.3] 数据看板 KPI 聚合：房源总数 / 空置率（按生效租约）/ 平均评分 / 成交环比。
+     * 前端不再拉 pageSize:1000 全量行自行统计。
+     */
+    @GetMapping("/dashboard")
+    public ApiResponse<Map<String, Object>> dashboard(HttpServletRequest request) {
+        User user = v2Context.current(request);
+        return ApiResponse.ok(statsService.dashboard(user));
+    }
 }

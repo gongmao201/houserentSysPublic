@@ -64,12 +64,13 @@ FROM sys_user u WHERE u.id LIKE 'SEED%';
 -- 2. 房源 60 套（3 个虚构小区 × 20 套）
 -- ---------------------------------------------------------------------
 INSERT INTO hrent_house_resource
- (id, province, city, county, address, money, money_fen, area, `describe`, house_type, floor, build_time,
+ (id, province, city, county, biz_area, address, money, money_fen, area, `describe`, house_type, floor, build_time,
   rent_type, people_num, latitude, longitude, state, create_by, create_time, update_by, update_time, del_flag)
 WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < 60)
 SELECT CONCAT('SEEDH', LPAD(n, 4, '0')),
        '四川省', '成都市',
        ELT(1 + (n % 3), '武侯区', '高新区', '锦江区'),
+       ELT(1 + (n % 3), '云栖花园', '锦官苑', '天府雅居'),
        CONCAT(ELT(1 + (n % 3), '云栖花园', '锦官苑', '天府雅居'), ' ',
               1 + (n DIV 20), '栋', 100 + n, '室'),
        1200 + (n % 12) * 200,
@@ -93,21 +94,28 @@ SELECT CONCAT('SEEDP', LPAD(n, 3, '0')), CONCAT('房源图-', n), 5, 1,
        CONCAT('SEEDH', LPAD(n, 4, '0')), '2', NOW(), '2', NOW(), 0
 FROM s;
 
--- 标签主数据（关联表用的 9001..9004 必须有对应行，否则列表“标签”列永远为空）
-INSERT INTO hrent_tag (id, name, rgb, state, create_by, create_time, update_by, update_time, del_flag)
+-- 标签主数据（V80 口径：全部为可验证条件；9004 采光好 已下线）
+INSERT INTO hrent_tag (id, name, rgb, state, remake, create_by, create_time, update_by, update_time, del_flag)
 VALUES
- ('9001', '养宠',   '#67C23A', '1', '2', NOW(), '2', NOW(), 0),
- ('9002', '近地铁', '#409EFF', '1', '2', NOW(), '2', NOW(), 0),
- ('9003', '有电梯', '#E6A23C', '1', '2', NOW(), '2', NOW(), 0),
- ('9004', '采光好', '#F56C6C', '1', '2', NOW(), '2', NOW(), 0)
-ON DUPLICATE KEY UPDATE name = VALUES(name), rgb = VALUES(rgb), state = '1', del_flag = 0, update_time = NOW();
+ ('9001', '可养宠',       '#67C23A', '1', '可验证：合同/现场允许饲养宠物',           '2', NOW(), '2', NOW(), 0),
+ ('9002', '距地铁≤500m', '#409EFF', '1', '可验证：实测步行距离≤500米',             '2', NOW(), '2', NOW(), 0),
+ ('9003', '有电梯',       '#E6A23C', '1', '可验证：楼栋配有电梯',                     '2', NOW(), '2', NOW(), 0),
+ ('9005', '押一付一',     '#7C3AED', '1', '可验证：押金=1个月租金且首付=1个月租金', '2', NOW(), '2', NOW(), 0),
+ ('9006', '可短租',       '#0891B1', '1', '可验证：接受租期短于12个月',               '2', NOW(), '2', NOW(), 0),
+ ('9007', '独立卫浴',     '#DB2777', '1', '可验证：卫生间独立、非合租共用',           '2', NOW(), '2', NOW(), 0)
+ON DUPLICATE KEY UPDATE name = VALUES(name), rgb = VALUES(rgb), state = '1',
+    remake = VALUES(remake), del_flag = 0, update_time = NOW();
 
--- 每个房源挂 2 个标签（4 个标签轮换，保证推荐场景有区分度）
+-- 主观标签「采光好」下线（与 V80 迁移保持一致，重复执行无害）
+UPDATE hrent_tag SET del_flag = 1, update_time = NOW() WHERE id = '9004';
+UPDATE hrent_tag_and_house SET del_flag = 1, update_time = NOW() WHERE tag_id = '9004' AND del_flag = 0;
+
+-- 每个房源挂 2 个标签（6 个可验证标签轮换，保证推荐场景有区分度）
 INSERT INTO hrent_tag_and_house (id, house_id, tag_id, create_by, create_time, update_by, update_time, del_flag)
 WITH RECURSIVE s(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM s WHERE n < 60)
 SELECT CONCAT('STH', LPAD(n, 4, '0'), '-', k.k),
        CONCAT('SEEDH', LPAD(n, 4, '0')),
-       ELT(1 + ((n + k.k) % 4), '9001', '9002', '9003', '9004'),
+       ELT(1 + ((n + k.k) % 6), '9001', '9002', '9003', '9005', '9006', '9007'),
        '2', NOW(), '2', NOW(), 0
 FROM s
 CROSS JOIN (SELECT 1 AS k UNION ALL SELECT 2) k;

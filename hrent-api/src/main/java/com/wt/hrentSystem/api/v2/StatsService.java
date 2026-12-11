@@ -5,6 +5,7 @@ import com.wt.hrentSystem.common.entity.User;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -110,6 +111,47 @@ public class StatsService {
         result.put("openRepair", statsMapper.countOpenRepair(user.getId(), isAdmin));
         result.put("unreadMessage", statsMapper.countUnreadMessage(user.getId()));
         return result;
+    }
+
+    /**
+     * [docs61-2.3] 数据看板 KPI 聚合。
+     *
+     * 替代前端「pageSize:1000 拉全量再客户端统计」：一次请求返回房源总数、
+     * 空置率（按生效租约反查，非 house.state）、平均评分与成交环比。
+     * 房东只看自己房源，其余角色看全量。
+     */
+    public Map<String, Object> dashboard(User user) {
+        boolean isLandlord = user.getRole() != null && user.getRole() == 1;
+        String createBy = isLandlord ? user.getId() : null;
+
+        Map<String, Object> occupancy = statsMapper.countHouseOccupancy(createBy);
+        int supply = toInt(occupancy == null ? null : occupancy.get("supplyCount"));
+        int occupied = toInt(occupancy == null ? null : occupancy.get("occupiedCount"));
+        int vacant = Math.max(supply - occupied, 0);
+
+        LocalDate monthStart = LocalDate.now(ZONE).withDayOfMonth(1);
+        int applyThisMonth = statsMapper.countApplyRentBetween(
+                toDate(monthStart.atStartOfDay()), toDate(LocalDateTime.now(ZONE)));
+        int applyLastMonth = statsMapper.countApplyRentBetween(
+                toDate(monthStart.minusMonths(1).atStartOfDay()),
+                toDate(monthStart.atStartOfDay().minusSeconds(1)));
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("houseTotal", supply);
+        result.put("supplyCount", supply);
+        result.put("occupiedCount", occupied);
+        result.put("vacantCount", vacant);
+        result.put("vacancyRate", supply == 0 ? null : round1(vacant * 100.0 / supply));
+        result.put("avgScore", statsMapper.avgPublishedReviewScore());
+        result.put("applyThisMonth", applyThisMonth);
+        result.put("applyLastMonth", applyLastMonth);
+        result.put("applyMom", applyLastMonth == 0 ? null
+                : round1((applyThisMonth - applyLastMonth) * 100.0 / applyLastMonth));
+        return result;
+    }
+
+    private double round1(double value) {
+        return Math.round(value * 10) / 10.0;
     }
 
     // ---------------- 参数白名单 ----------------

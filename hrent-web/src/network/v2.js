@@ -245,6 +245,8 @@ export const v2 = {
   statsMessageCategories: function () { return call('get', '/stats/message/categories'); },
   /**工作台待办计数 */
   statsTodos: function () { return call('get', '/stats/todos'); },
+  /**[docs61-2.3] 数据看板 KPI 聚合（房源/空置率按生效租约/均分/成交环比） */
+  statsDashboard: function () { return call('get', '/stats/dashboard'); },
 
   // ---- 押金 ----
   depositLedger: function (leaseId) { return call('get', '/deposit/ledgers/' + encodeURIComponent(leaseId)); },

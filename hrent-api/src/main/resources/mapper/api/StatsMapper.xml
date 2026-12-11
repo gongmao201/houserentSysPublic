@@ -225,4 +225,42 @@
         ORDER BY name
     </select>
 
+    <!-- ==================== [docs61-2.3] 数据看板 KPI 聚合 ==================== -->
+
+    <!--
+      空置率口径：分母 = 已审核房源（state 1/2），在租 = 存在生效租约（status=0 且未过期）。
+      租约子查询先 DISTINCT，避免一套房多条生效租约把分母撑大。
+    -->
+    <select id="countHouseOccupancy" resultType="map">
+        SELECT COUNT(1) AS supplyCount,
+               COALESCE(SUM(CASE WHEN r.house_id IS NOT NULL THEN 1 ELSE 0 END), 0) AS occupiedCount
+        FROM hrent_house_resource h
+        LEFT JOIN (
+            SELECT DISTINCT house_id
+            FROM hrent_house_renting
+            WHERE del_flag = 0
+              AND status = 0
+              AND (end_date IS NULL OR end_date &gt;= CURDATE())
+        ) r ON r.house_id = h.id
+        WHERE h.del_flag = 0
+          AND h.state IN (1, 2)
+        <if test="createBy != null and createBy != ''">
+            AND h.create_by = #{createBy}
+        </if>
+    </select>
+
+    <select id="avgPublishedReviewScore" resultType="java.lang.Double">
+        SELECT ROUND(AVG(score), 2)
+        FROM review
+        WHERE del_flag = 0
+          AND status = 'PUBLISHED'
+    </select>
+
+    <select id="countApplyRentBetween" resultType="int">
+        SELECT COUNT(1)
+        FROM hrent_apply_rent a
+        WHERE a.create_time &gt;= #{from}
+          AND a.create_time &lt;= #{to}
+    </select>
+
 </mapper>
