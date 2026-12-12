@@ -33,6 +33,20 @@ page {
   color: var(--color-danger);
 }
 
+/* [D-03] 租约前置态：加载中提示与单租约只读展示 */
+.gate-tip {
+  padding: 120rpx 0;
+  text-align: center;
+  font-size: 26rpx;
+  color: var(--text-muted);
+}
+
+.lease-only {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;

@@ -1,0 +1,212 @@
+/**pages/contract/detail/detail.wxss · 合同详情 · 令牌驱动 */
+page {
+  background: var(--bg-page);
+}
+
+.page {
+  padding: 24rpx 32rpx 32rpx;
+}
+
+/* 有底部操作栏时留出安全距离，避免最后一个卡片被遮住 */
+.page-with-bar {
+  padding-bottom: 180rpx;
+}
+
+/* 状态头 */
+.status-head {
+  padding: 28rpx 24rpx;
+  border-radius: 16rpx;
+  background: var(--bg-card);
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+}
+
+.status-line {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.status-title {
+  font-size: 34rpx;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.status-hint {
+  font-size: 24rpx;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.status-no {
+  font-size: 22rpx;
+  color: var(--text-subtle, var(--text-muted));
+  font-family: var(--app-font-mono, monospace);
+}
+
+/* 信息卡 */
+.card {
+  margin-top: 20rpx;
+  padding: 24rpx;
+  border-radius: 16rpx;
+  background: var(--bg-card);
+}
+
+.card-title {
+  margin-bottom: 16rpx;
+  font-size: 26rpx;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.info-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 16rpx;
+  padding: 10rpx 0;
+}
+
+.info-label {
+  width: 120rpx;
+  flex-shrink: 0;
+  font-size: 24rpx;
+  color: var(--text-muted);
+}
+
+.info-value {
+  flex: 1;
+  font-size: 24rpx;
+  color: var(--text-body);
+  word-break: break-all;
+}
+
+.money {
+  color: var(--brand-warm);
+  font-weight: 500;
+}
+
+/* 时间线 */
+.timeline {
+  display: flex;
+  flex-direction: column;
+}
+
+.tl-item {
+  display: flex;
+  gap: 16rpx;
+  padding: 12rpx 0;
+  position: relative;
+}
+
+.tl-item::before {
+  content: "";
+  position: absolute;
+  left: 9rpx;
+  top: 34rpx;
+  bottom: -12rpx;
+  width: 2rpx;
+  background: var(--border-base);
+}
+
+.tl-item:last-child::before {
+  display: none;
+}
+
+.tl-dot {
+  width: 20rpx;
+  height: 20rpx;
+  margin-top: 8rpx;
+  border-radius: 50%;
+  background: var(--brand-primary);
+  flex-shrink: 0;
+}
+
+.tl-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.tl-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+
+.tl-action {
+  font-size: 26rpx;
+  color: var(--text-primary);
+}
+
+.tl-time {
+  font-size: 22rpx;
+  color: var(--text-muted);
+}
+
+.tl-desc {
+  font-size: 22rpx;
+  color: var(--text-muted);
+}
+
+.tl-empty {
+  padding: 16rpx 0;
+  font-size: 24rpx;
+  color: var(--text-muted);
+}
+
+/* 租约入口 */
+.lease-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+
+.lease-left {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.lease-icon {
+  color: var(--brand-primary);
+}
+
+.lease-text {
+  font-size: 26rpx;
+  color: var(--brand-primary);
+}
+
+/* 底部操作栏 */
+.action-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  gap: 16rpx;
+  padding: 20rpx 32rpx calc(20rpx + env(safe-area-inset-bottom));
+  background: var(--bg-card);
+  box-shadow: 0 -2rpx 12rpx rgba(15, 23, 42, 0.06);
+}
+
+.action-btn {
+  flex: 1;
+}
+
+.error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16rpx;
+  padding: 120rpx 0;
+}
+
+.error-text {
+  font-size: 26rpx;
+  color: var(--text-muted);
+}

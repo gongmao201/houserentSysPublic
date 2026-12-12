@@ -34,7 +34,8 @@
 
     <div class="userImg">
       <div>
-        <el-avatar :src="userImg"></el-avatar>
+        <!-- 头像图 404 时 el-avatar 会渲染默认插槽：给姓名首字，别再只剩一个灰圆 -->
+        <el-avatar :src="userImg"><span class="userImg__initial">{{ userInitial }}</span></el-avatar>
       </div>
     </div>
     <!--适老模式：正文 16px ↔ 18px，状态持久化-->
@@ -94,6 +95,13 @@ export default {
       largeText: false,
       timer: null
     };
+  },
+  computed: {
+    /**头像兜底文字：取姓名首字（登录信息未回填时给「用」） */
+    userInitial: function () {
+      const text = String(this.userName || "").trim();
+      return text ? text.charAt(0) : "用";
+    }
   },
   methods: {
     /**适老模式只切 token（正文 18px、热区 52px），不复制一套页面*/
@@ -271,6 +279,13 @@ export default {
 .userImg {
   float: right;
   margin: 8px 20px 8px 10px;
+}
+
+/* 头像加载失败时的姓名首字：顶栏圆头像里居中，字色跟着品牌色走 */
+.userImg__initial {
+  font-size: var(--font-caption);
+  line-height: 1;
+  color: var(--brand-primary, #0b6ef8);
 }
 
 .user-name {

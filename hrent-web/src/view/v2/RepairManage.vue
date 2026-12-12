@@ -40,7 +40,11 @@
           </el-table-column>
           <el-table-column prop="description" label="描述" show-overflow-tooltip></el-table-column>
           <el-table-column label="状态" width="120">
-            <template slot-scope="scope"><el-tag :type="tagType(scope.row.status)">{{ statusLabel(scope.row.status) }}</el-tag></template>
+            <template slot-scope="scope">
+              <!-- 未知状态原来是空 tag：只剩一个无字色块，看起来像渲染坏了 -->
+              <el-tag v-if="statusKnown(scope.row.status)" :type="tagType(scope.row.status)">{{ statusLabel(scope.row.status) }}</el-tag>
+              <span v-else class="muted" :title="String(scope.row.status)">未知状态</span>
+            </template>
           </el-table-column>
           <el-table-column prop="createTime" label="创建时间" width="170"></el-table-column>
           <el-table-column label="操作" width="216">
@@ -105,7 +109,7 @@
         ></el-alert>
 
         <el-descriptions :column="2" border size="small">
-          <el-descriptions-item label="状态">{{ statusLabel(detail.status) }}</el-descriptions-item>
+          <el-descriptions-item label="状态">{{ statusKnown(detail.status) ? statusLabel(detail.status) : '未知状态' }}</el-descriptions-item>
           <el-descriptions-item label="类型">{{ typeLabel(detail.type) }}</el-descriptions-item>
           <el-descriptions-item label="房源">{{ detail.houseId }}</el-descriptions-item>
           <el-descriptions-item label="租约">{{ detail.leaseId || '—' }}</el-descriptions-item>
@@ -263,7 +267,8 @@ import {
   REPAIR_TYPES,
   REPAIR_ACTIONS,
   REPAIR_STEPS,
-  REPAIR_OPERATOR_ROLES
+  REPAIR_OPERATOR_ROLES,
+  hasEnum
 } from '../../constants/enums';
 
 const TAB_ALL = 'ALL';
@@ -602,6 +607,8 @@ export default {
       }.bind(this)).catch(this.onError).then(function () { this.creating = false; }.bind(this));
     },
     statusLabel(s) { return enumLabel(this.statuses, s); },
+    /**未知状态不能把后端原值直接当标签显示（例如数字 9） */
+    statusKnown(s) { return hasEnum(this.statuses, s); },
     typeLabel(t) { return enumLabel(this.types, t); },
     roleLabel(r) { return enumLabel(this.operatorRoles, r) || '—'; },
     imgUrl(url) {

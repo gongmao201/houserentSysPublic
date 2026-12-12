@@ -44,6 +44,7 @@
             :empty="!loading && !loadErr && !summary"
             empty-text="请先查询评分"
             :rows="3"
+            compact
             @retry="loadSummary"
           >
             <div v-if="summary">
@@ -137,6 +138,7 @@
         :empty="!loading && !loadErr && reviews.length === 0"
         empty-text="暂无评价"
         :rows="3"
+        compact
         @retry="loadSummary"
       >
         <el-table :data="reviews" border size="small" style="width: 100%">

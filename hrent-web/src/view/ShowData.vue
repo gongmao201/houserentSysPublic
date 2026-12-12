@@ -93,14 +93,14 @@
     <el-row :gutter="20" class="chart-row">
       <el-col :span="12">
         <div class="chart-card">
-          <ListState :loading="trendLoading" :error="trendErr" :empty="!trendLoading && !trendErr && !trendLabels.length" empty-text="暂无趋势数据" :rows="4" @retry="loadTrend">
+          <ListState :loading="trendLoading" :error="trendErr" :empty="!trendLoading && !trendErr && !trendLabels.length" empty-text="暂无趋势数据" :rows="4" compact @retry="loadTrend">
             <div id="trendColumn" class="chart"></div>
           </ListState>
         </div>
       </el-col>
       <el-col :span="12">
         <div class="chart-card">
-          <ListState :loading="trendLoading" :error="trendErr" :empty="!trendLoading && !trendErr && !trendLabels.length" empty-text="暂无趋势数据" :rows="4" @retry="loadTrend">
+          <ListState :loading="trendLoading" :error="trendErr" :empty="!trendLoading && !trendErr && !trendLabels.length" empty-text="暂无趋势数据" :rows="4" compact @retry="loadTrend">
             <div id="trendLine" class="chart"></div>
           </ListState>
         </div>
@@ -111,21 +111,21 @@
     <el-row :gutter="20" class="chart-row">
       <el-col :span="8">
         <div class="chart-card">
-          <ListState :loading="loading" :error="loadErr" :empty="empty" empty-text="暂无统计数据" :rows="4" @retry="getDataCount">
+          <ListState :loading="loading" :error="loadErr" :empty="empty" empty-text="暂无统计数据" :rows="4" compact @retry="getDataCount">
             <div id="houseAddress" class="chart"></div>
           </ListState>
         </div>
       </el-col>
       <el-col :span="8">
         <div class="chart-card">
-          <ListState :loading="loading" :error="loadErr" :empty="empty" empty-text="暂无统计数据" :rows="4" @retry="getDataCount">
+          <ListState :loading="loading" :error="loadErr" :empty="empty" empty-text="暂无统计数据" :rows="4" compact @retry="getDataCount">
             <div id="housePrice" class="chart"></div>
           </ListState>
         </div>
       </el-col>
       <el-col :span="8">
         <div class="chart-card">
-          <ListState :loading="loading" :error="loadErr" :empty="empty" empty-text="暂无统计数据" :rows="4" @retry="getDataCount">
+          <ListState :loading="loading" :error="loadErr" :empty="empty" empty-text="暂无统计数据" :rows="4" compact @retry="getDataCount">
             <div id="houseSize" class="chart"></div>
           </ListState>
         </div>
@@ -136,14 +136,14 @@
     <el-row :gutter="20" class="chart-row">
       <el-col :span="12">
         <div class="chart-card">
-          <ListState :loading="areaLoading" :error="areaErr" :empty="!areaLoading && !areaErr && !areaList.length" empty-text="暂无小区维度数据" :rows="4" @retry="loadAreas">
+          <ListState :loading="areaLoading" :error="areaErr" :empty="!areaLoading && !areaErr && !areaList.length" empty-text="暂无小区维度数据" :rows="4" compact @retry="loadAreas">
             <div id="areaBar" class="chart"></div>
           </ListState>
         </div>
       </el-col>
       <el-col :span="12">
         <div class="chart-card">
-          <ListState :loading="areaLoading" :error="areaErr" :empty="!areaLoading && !areaErr && !areaList.length" empty-text="暂无小区维度数据" :rows="4" @retry="loadAreas">
+          <ListState :loading="areaLoading" :error="areaErr" :empty="!areaLoading && !areaErr && !areaList.length" empty-text="暂无小区维度数据" :rows="4" compact @retry="loadAreas">
             <table class="area-table">
               <thead><tr><th>排名</th><th>小区</th><th>区位</th><th class="num">套数</th><th class="num">均价(元/月)</th><th class="num">平均核验分</th></tr></thead>
               <tbody>

@@ -12,6 +12,15 @@
 
   <view class="body">
     <van-skeleton wx:if="{{loading && list.length === 0}}" row="4" title />
+    <!-- [D-02] 未登录给登录引导，不再冒充「暂无报修记录」 -->
+    <empty-state
+      wx:elif="{{needLogin}}"
+      image="bill"
+      title="登录后查看报修记录"
+      desc="登录同步你提交的报修工单与处理进度"
+      action-text="去登录"
+      bind:action="goLogin"
+    />
     <empty-state wx:elif="{{!loading && !error && list.length === 0}}" image="bill" title="暂无报修记录" desc="家里设施坏了？点右下角发起报修" action-text="新建报修" bind:action="toSubmit" />
     <view wx:elif="{{error}}" class="error-state">
       <text class="error-text">报修记录加载失败</text>

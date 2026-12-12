@@ -82,18 +82,13 @@
           <div class="cell-sub">{{ scope.row.email || "—" }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="头像" width="58">
+      <el-table-column label="头像" width="72">
         <template slot-scope="scope">
-          <el-image
-            :src="
-              scope.row.headUrl == null
-                ? baseUrl + defaultHeadUrl
-                : scope.row.openId == null
-                ? baseUrl + scope.row.headUrl
-                : baseUrl + scope.row.headUrl
-            "
-            class="headUrl"
-          ></el-image>
+          <!-- 原来 el-image 50px 塞在 58px 列里，图挂了会把「加载失败」四个字撑进右边「性别」列；
+               改成 36px 圆头像 + 姓首字兜底，图片 404 时也只是少一张图 -->
+          <el-avatar :size="36" :src="avatarUrl(scope.row)" class="headUrl">
+            <span class="headUrl__initial">{{ initialOf(scope.row.name) }}</span>
+          </el-avatar>
         </template>
       </el-table-column>
       <el-table-column label="性别/生日" width="110">
@@ -619,6 +614,22 @@ export default {
       let day = ("0" + date.getDate()).slice(-2);
       return date.getFullYear() + "-" + month + "-" + day;
     },
+    //列表头像地址：存量数据 headUrl 可能是空、相对路径或整条 URL，统一拼成可直接请求的地址
+    avatarUrl(row) {
+      let head = (row && row.headUrl) || this.defaultHeadUrl;
+      if (!head) {
+        return "";
+      }
+      if (/^(https?:)?\/\//.test(head) || head.indexOf("data:") === 0) {
+        return head;
+      }
+      return this.baseUrl + head;
+    },
+    //头像兜底文字：取姓名首字，避免图挂了只剩一个灰圆
+    initialOf(name) {
+      let text = String(name || "").trim();
+      return text ? text.charAt(0) : "用";
+    },
     uploadSuccess(response, file, fileList) {
       if (response.code == "200") {
         if (this.addUserFormVisible) {
@@ -882,8 +893,14 @@ export default {
   white-space: nowrap;
 }
 .headUrl {
-  width: 50px;
-  height: 50px;
+  display: block;
+  margin: 0 auto;
+  background-color: var(--brand-primary-soft);
+  color: var(--brand-primary);
+  font-size: var(--font-caption);
+}
+.headUrl__initial {
+  line-height: 1;
 }
 /* 操作列：两个图标按钮横排，窄列下也不换行（换行会把行高撑成两倍，和左侧列错位） */
 .op-cell {

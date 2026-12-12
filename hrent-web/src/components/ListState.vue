@@ -22,7 +22,7 @@
     </div>
 
     <!-- 空态：插画 + 引导操作（empty-action 具名 slot） -->
-    <div v-else-if="empty" class="list-state__empty">
+    <div v-else-if="empty" class="list-state__empty" :class="{ 'list-state__empty--compact': compact }">
       <el-empty :description="emptyText">
         <slot name="empty-action"></slot>
       </el-empty>
@@ -60,7 +60,12 @@ export default {
      * 打开后只有首次加载显示骨架，二次筛选/翻页改为顶部进度线，
      * 避免长表格与 ECharts 容器在每次查询时整块卸载重建。
      */
-    keepContent: { type: Boolean, default: false }
+    keepContent: { type: Boolean, default: false },
+    /**
+     * 紧凑空态：图表卡片里 el-empty 默认 160px 插画 + 40px 上下留白，
+     * 一屏出现 4~6 个空图表时整页几乎全是空白，这里降到 88px 插画。
+     */
+    compact: { type: Boolean, default: false }
   },
   data() {
     return {
@@ -125,6 +130,20 @@ export default {
 <style scoped>
 .list-state__skeleton {
   padding: var(--space-4) 0;
+}
+
+/* 紧凑空态：仅用于图表卡片，避免多个空图表把页面撑满 */
+.list-state__empty--compact /deep/ .el-empty {
+  padding: 12px 0;
+}
+
+.list-state__empty--compact /deep/ .el-empty__image {
+  width: 88px;
+  height: 88px;
+}
+
+.list-state__empty--compact /deep/ .el-empty__description {
+  margin-top: 8px;
 }
 
 /* 刷新进度线：2px 高度，不占位、不推动下方内容 */

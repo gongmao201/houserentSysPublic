@@ -1,0 +1,97 @@
+<!--pages/index/hotRank/hotRank.wxml · 房源热度排行榜-->
+<view class="page">
+  <!-- 规则条：权重来自接口 weights 字段，不在前端写死 -->
+  <view class="rule-bar">
+    <view class="rule-main">
+      <text class="rule-title">热度怎么算</text>
+      <text class="rule-desc">{{weights || '收藏×3 + 看房申请×2 + 租房申请×5'}}</text>
+    </view>
+    <view class="rule-side">
+      <text class="rule-time">更新 {{lastUpdated || '—'}}</text>
+      <view class="refresh-btn {{loading ? 'refresh-btn-loading' : ''}}" bindtap="onRefresh">
+        <van-icon name="replay" size="14px" />
+        <text class="refresh-text">刷新</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 用户排名：我关注的房源上榜情况；未登录不占位 -->
+  <view class="my-rank" wx:if="{{hasLogin}}">
+    <block wx:if="{{myBest > 0}}">
+      <van-icon name="star" size="16px" class="my-rank-icon" />
+      <text class="my-rank-text">你关注的房源上榜 <text class="my-rank-num">{{myHits.length}}</text> 套，最好名次 <text class="my-rank-num">#{{myBest}}</text></text>
+    </block>
+    <block wx:else>
+      <van-icon name="star-o" size="16px" class="my-rank-icon" />
+      <text class="my-rank-text">你收藏的房源暂未进榜，去收藏几套再来看</text>
+    </block>
+  </view>
+
+  <!-- 排序规则：热度为后端序，其余本地排序 -->
+  <view class="sort-bar">
+    <view
+      wx:for="{{sorts}}"
+      wx:key="key"
+      class="sort-chip {{sortKey === item.key ? 'sort-chip-on' : ''}}"
+      data-key="{{item.key}}"
+      bindtap="onSort"
+    >{{item.label}}</view>
+  </view>
+
+  <view class="body">
+    <van-skeleton wx:if="{{loading && list.length === 0}}" row="6" title />
+
+    <empty-state
+      wx:elif="{{!loading && !error && list.length === 0}}"
+      image="house"
+      title="榜单暂无房源"
+      desc="房源被收藏、预约、申请后会自动参与热度排名"
+    />
+
+    <view wx:elif="{{error}}" class="error-state">
+      <text class="error-text">{{needLogin ? '请先在「我的」页登录，登录后即可看榜' : '榜单加载失败'}}</text>
+      <van-button size="mini" type="primary" bind:click="retry">{{needLogin ? '重新加载' : '重试'}}</van-button>
+    </view>
+
+    <block wx:else>
+      <view
+        class="rank-card"
+        wx:for="{{list}}"
+        wx:key="houseId"
+        data-id="{{item.houseId}}"
+        bindtap="toHouse"
+      >
+        <view class="rank-no {{item.rank <= 3 ? 'rank-top' : ''}}">
+          <text class="rank-num">{{item.rank}}</text>
+        </view>
+
+        <image wx:if="{{item.cover}}" class="rank-cover" src="{{item.cover}}" mode="aspectFill" lazy-load />
+        <view wx:else class="rank-cover house-noimg"></view>
+
+        <view class="rank-body">
+          <view class="rank-title">{{item.address || item.county || '未命名房源'}}</view>
+          <view class="rank-sub">
+            <text wx:if="{{item.typeText}}">{{item.typeText}}</text>
+            <text wx:if="{{item.areaText}}" class="dot">·</text>
+            <text wx:if="{{item.areaText}}">{{item.areaText}}</text>
+            <text wx:if="{{item.rentType}}" class="dot">·</text>
+            <text wx:if="{{item.rentType}}">{{item.rentType === 1 ? '整租' : '合租'}}</text>
+          </view>
+          <view class="rank-price">
+            <text class="currency">¥</text>
+            <text class="price-num">{{item.moneyYuan}}</text>
+            <text class="unit">/月</text>
+            <text wx:if="{{item.unitPrice}}" class="unit-price">{{item.unitPrice}}</text>
+          </view>
+        </view>
+
+        <view class="rank-heat">
+          <text class="heat-num">{{item.heat}}</text>
+          <text class="heat-label">热度</text>
+          <text class="heat-detail">藏{{item.favCount}} · 看{{item.viewCount}} · 租{{item.rentCount}}</text>
+        </view>
+      </view>
+      <view wx:if="{{list.length > 0}}" class="list-end">榜单取前 {{list.length}} 名，按当前规则排序</view>
+    </block>
+  </view>
+</view>

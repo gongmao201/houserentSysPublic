@@ -1,0 +1,11 @@
+{
+  "navigationBarTitleText": "合同详情",
+  "enablePullDownRefresh": true,
+  "backgroundColor": "#F7F8FA",
+  "usingComponents": {
+    "van-icon": "@vant/weapp/icon/index",
+    "van-tag": "@vant/weapp/tag/index",
+    "van-skeleton": "@vant/weapp/skeleton/index",
+    "van-button": "@vant/weapp/button/index"
+  }
+}

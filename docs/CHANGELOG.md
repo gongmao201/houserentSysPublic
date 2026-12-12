@@ -525,3 +525,61 @@
 - **探针**：新增 `scripts/probe-competitor-gap.js`（6 项全过）；深链 10/10、AI 8/8 回归通过。
 - **证据**：8 张管理端截图 17:56–17:59 重拍（dist 17:54:25 / jar 17:30:31 同源），量化后 admin 629 KB / 13 张 1,239 KB，README 台账与 capture-manifest 对账全绿。
 - **复评**：docs/60 新增「12-11 整改复评版」节——美学 6.0→7.5、安全 7.6→8.0、架构 5.8→7.5、品牌 4.5→7.0、契约 5.5→7.5、竞品差距 1.5→1 代、可维护 7.8→8.0，每行附可复跑锚点与不改分理由。
+
+---
+
+## B25 小程序排行榜与合同模块端到端串联（2026-12-11 晚）
+
+- **新增 3 个页面（12 个文件）**：
+  - `pages/index/hotRank`：房源热度榜。数据源 `GET /api/v2/house/hot?limit=50`（后端权重：收藏×3 + 看房×2 + 租房×5），四档排序（热度 / 租金升 / 租金降 / 面积降）、下拉 + 按钮双刷新并显示更新时刻、空态/错误态/未登录态；**用户排名**用「我的收藏 × 榜单」求交，展示「关注房源上榜 N 套、最好名次 #k」，不新增后端接口。
+  - `pages/contract/list`：我的合同。`GET /api/v2/contract/mine` 按状态 tab（全部 / 待我确认 / 待签署 / 已签署 / 已取消，其中「待我确认」按 role 落到 `PENDING_TENANT` 或 `PENDING_LANDLORD`）、分页、合同号/房源/租期/月租/押金/角色标识。
+  - `pages/contract/detail`：合同详情。`GET /api/v2/contract/{id}` + `logs` 时间线；按「角色 + 状态」生成操作按钮：租客确认 `tenant-confirm`、房东确认 `landlord-confirm`、双方签署 `sign`、签约前任一状态可 `cancel`（带原因）；已签署给「查看租约」入口。
+- **状态机与权限**：状态 `DRAFT → PENDING_TENANT → PENDING_LANDLORD → PENDING_SIGN → SIGNED`，签约前可 `CANCELLED`；前端只按角色隐藏按钮，**后端 `assertParty` / `assertLandlord` 仍是唯一安全边界**；管理员在详情页只读（不出现签署/取消）。
+- **异常处理**：`600` 未登录 → 页面给登录指引而非空榜单/空合同；`409` 状态已变 → toast「已为你刷新」并重拉详情；`403` 无权 → 透传服务端 message；网络失败与业务失败分开提示，避免「操作成功」的错觉；写操作统一 `acting` 锁防连点。
+- **入口**：首页顶栏「热榜」胶囊（描边，不抢搜索框主视觉）；「我的」→ cell「我的合同（确认 / 签署进度）」；`app.json` 注册 3 页（23 → 26），`config/path.js` 补 `houseHot` / `contract*` 常量。
+- **校验**：`node --check` 6 个 JS 全过；4 个 JSON 解析通过；`app.json` 26 页 × 4 文件无缺失；WXML 标签配对与 `wx:if/elif/else` 链无异常；新页面无 `127.0.0.1` / `localhost` / `:8888` 硬编码。
+- **未做（如实标注）**：未在微信开发者工具真机编译（本机无工具链），逻辑与静态层已验证；排行榜「用户排名」是收藏交集口径，非全站用户积分榜（后者需后端新增聚合接口）。
+
+### B25 修正（2026-12-11 18:5x，编译器报错后）
+
+- **报错**：`Couldn't found the '../../components/empty-state/index.json' file relative to 'pages/index/hotRank/hotRank'`。
+- **根因**：`pages/index/hotRank/` 是**三级目录**，上两级只到 `pages/`，根目录要三级。hotRank.json 的 `../../components/...` 与 hotRank.js 的 `require('../../config/api')` 都少了一级。后者编译器不报，但页面一打开 require 就会炸，比 json 那条更隐蔽。
+- **修复**：`hotRank.json` → `../../../components/empty-state/index`；`hotRank.js` → `require('../../../config/api')` / `require('../../../config/path')`；wxss 的 `@import "../../../styles/noimg.wxss"` 本来就是三级，未改。
+- **补门禁**：新增 `scripts/check-wechat-imports.py`，一次校验四类相对引用——页面 json 的 `usingComponents`（四件套）、js 的 `require`/`import`（补 `.js`/`/index.js`）、wxml 的 `<wxs src>`、`app.json` 页面四件套；实测 **101 条引用全部可解析、退出码 0**。此前的"静态校验通过"只查了页面文件齐全与 WXML 配对，没查引用路径，属于验证盲区，已补。
+
+### B25 修正二（2026-12-11 19:0x，运行期报错后）
+
+- **报错**：`TypeError: Cannot read properties of undefined (reading 'indexOf') at Object.get (api.js:97) at ui.load (hotRank.js:78)`。
+- **根因**：`config/path.js` **导出的是 `{ path }`**，不是常量表本身。新写的 3 个页面用 `const path = require('.../config/path')`，拿到的是模块对象，`path.houseHot` / `path.contractMine` / `path.contractDetail` 全是 `undefined`，进到 `api.get` 里 `url.indexOf('?')` 就炸。**编译器不报错，一进页面就白屏**——比上一轮的相对层级 bug 更隐蔽（层级至少编译期会红）。
+- **修复**：hotRank / contract list / contract detail 三处改为 `const { path } = require('...')`；`config/api.js` 的 get/post/put/remove 增加**空路径守卫**，用 `Promise.reject` + 明确文案代替 `undefined.indexOf`，页面能落到自己的 catch 显示错误态而不是白屏。
+- **顺带修**：合同列表/详情的「我是租客/我是房东」原来用 `uid === c.tenantId` 直接比较，Long 与字符串 id 混用会让角色判定永远为 false（按钮不出现），统一改 `String()` 比较。
+- **新增 `scripts/check-wechat-imports.py` 第 5 条规则**：扫出「`require('.../config/path')` 赋值给裸变量后直接取业务键」这种必炸写法；兼容历史 `path.path.xxx` 与 `require(...).path` 两种正确写法。实测 101 条全过、退出码 0。
+- **新增 `scripts/smoke-wechat-pages.js`**：不依赖微信开发者工具，用桩替掉 `wx` / `getApp` / `Page` 直接跑页面 `onLoad`，验证路径可解析、数据装饰、排序、角色判定、600 分支。实测输出：热榜 list=2 / rank=1 / ¥3,200 / 36.4 元·㎡·月 / 我关注的房源最好名次 #2；排序 priceDesc 得 5,000>3,200；600 → needLogin=true；合同列表 side=我是租客、5 个 tab；详情 actions=tenant,cancel；空路径守卫文案正确。
+- **未做**：仍未在微信开发者工具真机编译（本机无工具链），烟测只覆盖 JS 逻辑层。
+
+---
+
+## B26 小程序页面一致性整改：对比度 / 标题 / 收藏 / tabBar / 房源卡组件（2026-12-11 晚）
+
+- **对比度（A11Y）**：`hrent-wechat/styles/tokens.wxss` 的 `--text-muted` 由 `#9CA3AF`（白底 **2.54:1**、页面底 **2.39:1**）改为 `#667085`（**4.97 / 4.68**），与 `design/tokens.json` 的 `text.muted` 同值；全站 **93 处**引用一次生效。`custom-tab-bar/index.wxss` 的 `:host` 兜底值同步，避免组件样式隔离后回落到旧灰。
+- **语义色文字档**：新增 `--color-success-text: #25703A`（6.07 / 5.72）、`--color-warning-text: #8A5200`（6.39 / 6.01），替换账单详情流程条「线下转账」与消息页「待处理条数 / 租房申请」两处直接拿 `--color-success`（2.28:1）/ `--color-warning`（2.15:1）当文字色的用法；徽章底色仍用原色。
+- **页面标题**：`pages/index/search/search.json` 删掉误留的 `"component": true` 并补「搜索房源」；`pages/index/houseInfo/houseInfo.json` 补「房源详情」。此前两页都落到全局标题「HouseRent 租房」。
+- **详情页收藏去重与热区**：`houseInfo.wxml` 删除首屏 hero 上的 `.fav-btn`（76rpx=38px，低于 88rpx 热区，且与底栏重复），收藏/咨询统一为底栏 **112×88rpx**、文字 20→24rpx。
+- **tabBar 字号**：未选中文字 24rpx（12px）→ **28rpx**（14px），行高 36rpx；108rpx 高度内 48 图标 + 4 间距 + 36 行高 = 88rpx，仍居中不挤。
+- **房源卡组件化（新 `components/house-card/`）**：属性 `item` / `pic-base` / `variant`（`list` | `home`），一次归一化封面、标题、区·小区、标签、双单位价、已核验、新上角标；无图复用 `styles/noimg.wxss`。接入首页（`variant="home"`，保留 264×198 封面、暖橙价格、描边标签）、搜索、收藏三页；首页/搜索/收藏三处各自的标题拼接、`price.wxs` 引用与卡片样式不再分叉。热榜保留排行榜行（名次 + 热度 + 藏看租），它不是房源卡，未强行套用。
+- **加载与失败态**：搜索页新增 `loading` / `error`，首屏先骨架、空态只在「加载完成且无错误」时出现；`renting` / `viewed` 不再把 `catch` 里的空数组当「暂无数据」，改为「加载失败 + 点此重试」。
+- **校验**：`node --check` 6 个 JS 全过；2 个页面 JSON 解析通过；6 个改动 WXML 标签配对通过；`check-wechat-imports.py` **101 条引用全解析、退出码 0**；`smoke-wechat-pages.js` 新增 `house-card` 用例（`title=整租 · 3室1厅 · 88㎡`、`unit=36.4 元/㎡/月`、`verified=true`），7 项全过、退出码 0。
+- **未做（如实标注）**：仍未在微信开发者工具真机编译（本机无工具链），组件视觉效果需真机确认；`houseInfo` 详情骨架、搜索条件 URL 化、评价区、大屏 `@media` 未在本轮范围。
+
+---
+
+## B27 小程序功能测试报告缺陷修复：D-01 定位 / D-02 未登录态 / D-03 报修租约 / D-04 异常兜底（2026-12-12 晚）
+
+- **新增 [`docs/63`](63_小程序测试报告缺陷修复_D01-D04_2026-12-12.md)**：对着 12-12 20:00 那轮测试报告逐条修，含「报告按 `.then` 计数报了 7 处缺 `.catch`，实际真缺 5 处、假缺 2 处」的对照，以及刻意不加 `requiredPrivateInfos` 的依据。
+- **D-01（P1 阻断）**：`app.json` 补 `permission.scope.userLocation`；`houseInfo` 的 `<map show-location>` 改成 `{{showMyLocation}}` 默认关，点「显示我的位置」才 `wx.authorize`，已授权用户靠 `wx.getSetting` 自动恢复蓝点。详情页收藏/预约不再被弹窗遮挡。
+- **D-02（P2）**：新增 `hrent-wechat/utils/auth.js`（`hasLogin/isAuthFail/goLogin`）。`renting`、`viewed`、`collection`、`bill/list`、`contract/list`、`repair/list` 六页统一 loading / needLogin / error / 真空态四态；未登录不再显示「暂无…」，且首屏不发请求（避免请求层逐个接口弹「登录已过期」）。
+- **D-03（P3）**：`repair/submit` 表单收进前置态分支，`noLease` 直接给「暂无生效租约 + 查看我的租约」，不再让用户填完描述传完图才被拦。
+- **D-04**：`myInfo`（统计请求、登录链内嵌 `getLoginData` 未 `return`、`wx.login` 无 `fail`）、`contract/detail`、`changeMyInfo` 补兜底并把按钮解锁写进失败分支；下拉刷新改双参 `then` 保证动画一定停。
+- **校验脚本同步补强**：`check_wechat.py` 页面口径改为主包+分包（17+9=26，原 `>=20` 在分包落地后恒假）、`empty-state`/三件套检查覆盖分包（空态页 11→17 全通过）、新增 `show-location ↔ scope.userLocation` 守卫；`smoke-wechat-pages.js` 补齐 `wx` 桩（缺 `removeStorageSync` 会让 401 重登失败分支抛 `TypeError` 中断整轮）、页面加载支持 ESM `import` 写法、新增 12 条本轮断言。
+- **结果**：`check_wechat.py` 7 项 PASS、`check-wechat-imports.py` 110 条引用全解析、`smoke-wechat-pages.js` 退出码 0、12 个改动 JS `node --check` 通过、8 个改动 WXML 标签配对通过。深色模式与 3D 预览真机效果仍待拍板/待真机。
+

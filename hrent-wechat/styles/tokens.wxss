@@ -14,11 +14,16 @@ page {
   --color-warning: #F59E0B;
   --color-danger: #EF4444;
   --color-info: #64748B;
+  /* [docs61-a11y] 语义色当文字用时对比度不足（success 2.28:1 / warning 2.15:1），
+     文字场景改用深色档，与 design/tokens.json 的 successText / warningText 同值；
+     徽章底色仍用上面原色，不要混用。 */
+  --color-success-text: #25703A;
+  --color-warning-text: #8A5200;
   --bg-page: #F7F8FA;
   --bg-card: #FFFFFF;
   --text-primary: #1F2937;
   --text-secondary: #4B5563;
-  --text-muted: #9CA3AF;
+  --text-muted: #667085;
   --border-base: #E5E7EB;
   /* [UI-12] 语义补充令牌：brand-danger 此前被 3 处引用却未定义（现修复）；
      text-inverse/subtle/body、border-hairline 用于清除业务样式中的写死色值。

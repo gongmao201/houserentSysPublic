@@ -15,19 +15,8 @@ page{
   width: 100%;
   height: 460rpx;
 }
-.fav-btn{
-  position: absolute;
-  right: 24rpx;
-  bottom: 24rpx;
-  width: 76rpx;
-  height: 76rpx;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--bg-card);
-  box-shadow: var(--app-shadow-card);
-}
+/* [docs61-a11y] 收藏只保留底栏一处：首屏浮层按钮（76rpx=38px）低于 88rpx 热区，
+   且与底栏重复；收藏/咨询统一为 112×88rpx 命中区（样式见底栏段）。 */
 
 /* 价格卡 */
 .price-card{
@@ -41,6 +30,9 @@ page{
 .price-row{
   display: flex;
   align-items: baseline;
+  /* 价格 + 单价 + 已核验 在 320pt 机型上会顶出右边界，允许折行并允许数字收缩 */
+  flex-wrap: wrap;
+  min-width: 0;
 }
 .price-symbol{
   font-size: 28rpx;
@@ -102,6 +94,33 @@ page{
   font-size: var(--app-font-h2);
   font-weight: 600;
   color: var(--text-primary);
+}
+/* [D-01] 地图卡片头：标题 + 定位开关，开关把授权动作交给用户点 */
+.card-head{
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--app-space-3);
+}
+.card-head .card-title{
+  margin-bottom: 0;
+}
+.loc-toggle{
+  display: flex;
+  align-items: center;
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  background: var(--bg-page);
+  color: var(--text-secondary);
+  font-size: 22rpx;
+  line-height: 1.6;
+}
+.loc-toggle-on{
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary);
+}
+.loc-toggle-text{
+  margin-left: 8rpx;
 }
 .kv{
   display: flex;
@@ -214,12 +233,13 @@ page{
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 96rpx;
-  margin-right: 8rpx;
+  width: 112rpx;
+  height: 88rpx;
+  margin-right: 4rpx;
 }
 .action-fav-text{
   margin-top: 4rpx;
-  font-size: 20rpx;
+  font-size: 24rpx;
   color: var(--text-muted);
 }
 .btn{
@@ -307,4 +327,53 @@ button.btn::after{
 }
 .modal-foot .btn{
   flex: 1;
+}
+
+/* 空态：房源下架 / 加载失败 / 无图 / 无经纬度 */
+.empty-state{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 200rpx var(--app-space-5);
+}
+.empty-title{
+  margin-top: var(--app-space-3);
+  font-size: var(--app-font-body);
+  color: var(--text-secondary);
+  text-align: center;
+}
+.empty-btn{
+  min-width: 240rpx;
+  padding: 0 var(--app-space-5);
+  margin-top: var(--app-space-4);
+  color: var(--brand-primary);
+  background: var(--brand-primary-soft);
+}
+.hero-empty{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-page);
+}
+.hero-empty-text{
+  margin-top: 12rpx;
+  font-size: var(--app-font-caption);
+  color: var(--text-muted);
+}
+.map-empty{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--app-space-4);
+  background: var(--bg-page);
+}
+.map-empty-text{
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: var(--text-muted);
+  text-align: center;
+  line-height: 36rpx;
 }

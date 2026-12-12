@@ -1,29 +1,53 @@
 const app = getApp()
 import api from '../../../config/api'
 import path from '../../../config/path'
+const auth = require('../../../utils/auth')
 
 Page({
   data: {
     list: [],
     loading: false,
+    // [docs61-a11y] 失败不再落成「暂无正在租的房源」空态
+    error: false,
+    // [D-02] 未登录单独成态，别用数据空态冒充
+    needLogin: false,
     picLocal: app.globalData.picLocal
   },
 
   onShow() {
+    // [D-02] 未登录直接进引导态，连请求都不发（发了也只会被请求层补一次静默重登）
+    if (!auth.hasLogin()) {
+      this.setData({ list: [], loading: false, error: false, needLogin: true })
+      return
+    }
+    this.setData({ needLogin: false })
     this.loadList()
   },
 
   loadList() {
     if (this.data.loading) return
-    this.setData({ loading: true })
+    this.setData({ loading: true, error: false, needLogin: false })
     api.post(path.path.findRentingHousePage, { pageNo: 1, pageSize: 20 }).then(res => {
+      // [D-02] 鉴权失效时请求层是 resolve 业务体，必须比空列表先判
+      if (auth.isAuthFail(res)) {
+        this.setData({ list: [], loading: false, needLogin: true })
+        return
+      }
       const body = res.data || {}
       const list = (body.list || []).map(item => this.decorate(item))
-      this.setData({ list, loading: false })
+      this.setData({ list, loading: false, error: false })
     }).catch(err => {
       console.log(err)
-      this.setData({ list: [], loading: false })
+      this.setData({ loading: false, error: true })
     })
+  },
+
+  retry() {
+    this.loadList()
+  },
+
+  goLogin() {
+    auth.goLogin()
   },
 
   decorate(h) {

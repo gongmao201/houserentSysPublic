@@ -61,7 +61,10 @@
               :preview-src-list="[voucherUrl(row.voucherPic)]"
               class="voucher-thumb"
               fit="cover"
-            ></el-image>
+            >
+              <!-- 凭证图 404 时 Element 默认渲染「加载失败」四个字，在 36px 缩略图里会竖排溢出行高 -->
+              <div slot="error" class="voucher-thumb voucher-thumb--error" title="凭证图片加载失败">!</div>
+            </el-image>
             <span v-else class="muted">无</span>
           </span>
           <span class="q-action">
@@ -108,7 +111,11 @@
             <template slot-scope="scope"><MoneyText :fen="scope.row.paidFen"></MoneyText></template>
           </el-table-column>
           <el-table-column label="状态" width="120">
-            <template slot-scope="scope"><el-tag :type="tagType(scope.row.billStatus)">{{ statusLabel(scope.row.billStatus) }}</el-tag></template>
+            <template slot-scope="scope">
+              <!-- 未知账单状态不要渲染成无字空色块 -->
+              <el-tag v-if="statusKnown(scope.row.billStatus)" :type="tagType(scope.row.billStatus)">{{ statusLabel(scope.row.billStatus) }}</el-tag>
+              <span v-else class="muted" :title="'未知账单状态：' + scope.row.billStatus">未知状态</span>
+            </template>
           </el-table-column>
           <el-table-column prop="payableDate" label="应缴日" width="120"></el-table-column>
           <el-table-column label="操作" width="320">
@@ -139,7 +146,7 @@
 
     <el-dialog title="账单明细" :visible.sync="detailVisible" width="600px">
       <div v-if="detail">
-        <p><b>账期：</b>{{ detail.period }}　<b>状态：</b>{{ statusLabel(detail.billStatus) }}</p>
+        <p><b>账期：</b>{{ detail.period }}　<b>状态：</b>{{ statusKnown(detail.billStatus) ? statusLabel(detail.billStatus) : '未知状态' }}</p>
         <p><b>应收：</b><MoneyText :fen="detail.amountFen"></MoneyText>　<b>已收：</b><MoneyText :fen="detail.paidFen"></MoneyText></p>
         <p><b>应缴日：</b>{{ detail.payableDate || '—' }}　<b>确认时间：</b>{{ detail.confirmAt || '—' }}</p>
         <p v-if="detail.channel"><b>缴费渠道：</b>{{ channelLabel(detail.channel) }}</p>
@@ -294,7 +301,7 @@ import { base } from '../../config';
 import ListState from '../../components/ListState';
 import AiSuggestionPanel from '../../components/AiSuggestionPanel';
 import MoneyText from '../../components/common/MoneyText';
-import { BILL_STATUSES, BILL_ITEM_TYPES, BILL_ITEM_TYPES_ALL, BILL_CHANNELS } from '../../constants/enums';
+import { BILL_STATUSES, BILL_ITEM_TYPES, BILL_ITEM_TYPES_ALL, BILL_CHANNELS, hasEnum } from '../../constants/enums';
 
 export default {
   name: 'BillManage',
@@ -346,7 +353,8 @@ export default {
   computed: {
     pendingCount() {
       // 用后端 count 而不是 list.length：队列一次只拉 50 条，>50 会少报
-      return this.pendingTotal;
+      // 但后端漏回 count 时不能显示「暂无待核销账单」而下面还有整行数据，回落到实际条数
+      return this.pendingTotal || this.pendingList.length;
     },
     /**明细合计（分），用于与 amountFen 做一致性校验展示 */
     itemsTotalFen() {
@@ -602,6 +610,8 @@ export default {
       if (this.isManagerUser()) { this.loadPendingQueue(); }
     },
     statusLabel(s) { return enumLabel(this.statuses, s); },
+    /**未知状态不能把后端原值直接当标签显示（例如数字 9） */
+    statusKnown(s) { return hasEnum(this.statuses, s); },
     /**明细展示用全量类型（含月租 RENT），避免月租行显示成裸枚举 */
     itemTypeLabel(t) { return enumLabel(this.itemTypesAll, t); },
     channelLabel(c) { return enumLabel(this.channels, c); },
@@ -722,6 +732,20 @@ export default {
   border-radius: var(--radius-tag);
   display: block;
   margin: 0 auto;
+}
+/* 凭证图加载失败：只留一个 36px 的感叹号占位，绝不撑高这一行 */
+.voucher-thumb--error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 1px dashed var(--border-base);
+  background: var(--bg-subtle, #f5f7fa);
+  color: var(--text-muted);
+  font-size: var(--font-caption);
+  line-height: 1;
+  overflow: hidden;
+  white-space: nowrap;
 }
 @media (max-width: 1100px) {
   /* 1024 下先把「房源」列压缩，避免按钮换行把行高撑开 */

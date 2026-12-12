@@ -1,4 +1,5 @@
 {
+  "navigationBarTitleText": "房源详情",
   "usingComponents": {
     "i-message": "../../../dist/message/index",
     "i-toast": "../../../dist/toast/index",

@@ -6,6 +6,7 @@
     "van-skeleton": "@vant/weapp/skeleton/index",
     "van-tag": "@vant/weapp/tag/index",
     "van-button": "@vant/weapp/button/index",
-    "empty-state": "../../components/empty-state/index"
+    "empty-state": "../../components/empty-state/index",
+    "house-card": "../../components/house-card/index"
   }
 }

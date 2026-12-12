@@ -49,13 +49,16 @@
       </el-table-column>
       <el-table-column label="租期" width="190">
         <template slot-scope="scope">
-          <div>{{ scope.row.startDate }} ~ {{ scope.row.endDate }}</div>
+          <!-- 起止日缺失时原来渲染成裸「~」，读起来像坏数据；统一给占位 -->
+          <div>{{ periodText(scope.row) }}</div>
           <div class="cell-sub">{{ scope.row.actualEndDate ? "退租 " + scope.row.actualEndDate : "未退租" }}</div>
         </template>
       </el-table-column>
       <el-table-column label="状态" width="100">
         <template slot-scope="scope">
-          <el-tag :type="tagType(scope.row.status)">{{ statusLabel(scope.row.status) }}</el-tag>
+          <!-- 未知状态不能渲染成无字空色块（原 el-tag 内容为空，只有一个浅蓝胶囊） -->
+          <el-tag v-if="statusKnown(scope.row.status)" :type="tagType(scope.row.status)">{{ statusLabel(scope.row.status) }}</el-tag>
+          <span v-else class="cell-sub" :title="'未知租约状态：' + scope.row.status">未知状态</span>
           <!-- [SORT-01] 生效中且 30 天内到期：续租沟通窗口，值得在列表里就被看见 -->
           <el-tag
             v-if="expiringSoon(scope.row)"
@@ -131,7 +134,8 @@
         <el-descriptions :column="2" border size="small">
           <el-descriptions-item label="租约号">{{ detail.id }}</el-descriptions-item>
           <el-descriptions-item label="状态">
-            <el-tag :type="tagType(detail.status)">{{ statusLabel(detail.status) }}</el-tag>
+            <el-tag v-if="statusKnown(detail.status)" :type="tagType(detail.status)">{{ statusLabel(detail.status) }}</el-tag>
+            <span v-else>未知状态</span>
           </el-descriptions-item>
           <el-descriptions-item label="房源">{{ detail.houseTitle || detail.houseId }}</el-descriptions-item>
           <el-descriptions-item label="月租(元)"><MoneyText :fen="detail.moneyFen"></MoneyText></el-descriptions-item>
@@ -199,7 +203,7 @@ import { onErr, enumLabel } from './common';
 import { base } from '../../config';
 import ListState from '../../components/ListState';
 import MoneyText from '../../components/common/MoneyText';
-import { LEASE_STATUSES } from '../../constants/enums';
+import { LEASE_STATUSES, hasEnum } from '../../constants/enums';
 
 /**把今天格式化成 yyyy-MM-dd（后端 terminate 要求 ≤ 今天） */
 function today() {
@@ -422,6 +426,17 @@ export default {
     },
     statusLabel(s) {
       return enumLabel(this.statuses, s);
+    },
+    /**枚举里没有该值时要显示「未知状态」，而不是把后端数字原样当标签 */
+    statusKnown(s) {
+      return hasEnum(this.statuses, s);
+    },
+    /**租期展示：任一端缺失都不拼出「~」这种半截文本 */
+    periodText(row) {
+      const start = (row && row.startDate) || '';
+      const end = (row && row.endDate) || '';
+      if (!start && !end) { return '—'; }
+      return (start || '—') + ' ~ ' + (end || '未设置');
     },
     /**
      * [SORT-01] 距到期天数。后端下发的 endDate 已格式化为 yyyy-MM-dd，

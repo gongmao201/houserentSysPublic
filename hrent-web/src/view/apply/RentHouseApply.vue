@@ -114,7 +114,8 @@
             label="押金"
             sortable
           ></el-table-column>
-          <el-table-column prop="createBy" label="申请人">
+          <!-- 上面已有「申请人」列（applyUserName），这里展示的是记录创建人，避免同名列重复且第二列全空 -->
+          <el-table-column prop="createBy" label="创建人">
             <template v-slot="scope">
               {{ scope.row.createBy == null ? "" : scope.row.createBy.name }}
             </template>

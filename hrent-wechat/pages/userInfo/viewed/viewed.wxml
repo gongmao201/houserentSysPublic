@@ -1,4 +1,19 @@
 <view class="page">
+  <!-- [docs61-a11y] 加载/失败与空态分开：网络失败不再显示「还没有看过房源」 -->
+  <view wx:if="{{loading && !list.length}}" class="list-tip">加载中…</view>
+  <view wx:elif="{{error}}" class="list-tip list-error">
+    加载失败，<text class="retry" bindtap="retry">点此重试</text>
+  </view>
+  <!-- [D-02] 未登录给登录引导，不再冒充「还没有看过房源」 -->
+  <empty-state
+    wx:elif="{{needLogin}}"
+    image="house"
+    title="登录后查看浏览记录"
+    desc="登录同步你看过、收藏的房源"
+    action-text="去登录"
+    bind:action="goLogin"
+  />
+  <block wx:else>
   <view class="house-row" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="toHouse">
     <!-- [UI-13] 无图统一插画兜底 -->
     <image wx:if="{{item._pic}}" class="house-pic" src="{{item._pic}}" mode="aspectFill"></image>
@@ -12,4 +27,5 @@
     </view>
   </view>
   <empty-state wx:if="{{!list.length}}" image="house" title="还没有看过房源" desc="逛一逛，看过的房源会留在这里" action-text="去逛逛" bind:action="toIndex" />
+  </block>
 </view>

@@ -22,6 +22,18 @@ const path={
   //标签
   findAllTags:'wechat/findAllTags',
 
+  //排行榜（v2：收藏×3 + 看房×2 + 租房×5）
+  houseHot:'api/v2/house/hot',
+
+  //合同（v2：签约前 4 态 + 续租）
+  contractMine:'api/v2/contract/mine',
+  contractDetail:'api/v2/contract/',
+  contractSubmit:'/submit',
+  contractTenantConfirm:'/tenant-confirm',
+  contractLandlordConfirm:'/landlord-confirm',
+  contractSign:'/sign',
+  contractCancel:'/cancel',
+
   //用户
   getUserById:'wechat/getUserById',
   uploadHead:'user/uploadHead',

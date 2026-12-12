@@ -1,0 +1,29 @@
+<!-- components/house-card/index.wxml · 房源卡（首页 / 搜索 / 收藏共用） -->
+<block wx:if="{{vm}}">
+  <view class="hc hc--{{variant}}" hover-class="hc-hover" hover-stay-time="80" bindtap="onTap">
+    <view class="hc-cover">
+      <image wx:if="{{vm.cover}}" class="hc-img" src="{{vm.cover}}" mode="aspectFill" lazy-load />
+      <!-- [UI-13] 无图统一插画兜底 -->
+      <view wx:else class="hc-img house-noimg"></view>
+    </view>
+
+    <view class="hc-body">
+      <view class="hc-title">{{vm.title}}</view>
+      <view class="hc-sub" wx:if="{{vm.sub}}">{{vm.sub}}</view>
+
+      <view class="hc-tags" wx:if="{{vm.tags.length}}">
+        <text class="hc-tag" wx:for="{{vm.tags}}" wx:for-item="tag" wx:key="*this">{{tag}}</text>
+      </view>
+
+      <view class="hc-foot">
+        <view class="hc-price">
+          <text class="hc-cur">¥</text>{{vm.money}}<text class="hc-suffix">/月</text>
+          <text wx:if="{{vm.unit}}" class="hc-unit">{{vm.unit}}</text>
+          <text wx:if="{{vm.verified}}" class="hc-verified">已核验</text>
+        </view>
+        <text wx:if="{{vm.isNew}}" class="hc-new">新上房源</text>
+        <text wx:elif="{{vm.buildTime}}" class="hc-meta">{{vm.buildTime}}年建</text>
+      </view>
+    </view>
+  </view>
+</block>

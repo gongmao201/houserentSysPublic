@@ -159,7 +159,15 @@ Page({
     wx.switchTab({ url: '/pages/ai/recommend' })
   },
 
+  // 房源热榜入口：排行榜是房源维度，租客与房东共用
+  toHotRank() {
+    wx.navigateTo({ url: 'hotRank/hotRank' })
+  },
+
   toHouseInfo(e) {
-    wx.navigateTo({ url: 'houseInfo/houseInfo?id=' + e.currentTarget.dataset.id })
+    // [docs61-card] house-card 通过 triggerEvent('house', { id }) 抛事件
+    const id = (e.detail && e.detail.id) || e.currentTarget.dataset.id
+    if (!id) return
+    wx.navigateTo({ url: 'houseInfo/houseInfo?id=' + id })
   }
 })

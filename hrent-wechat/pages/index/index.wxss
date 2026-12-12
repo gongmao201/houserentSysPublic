@@ -46,16 +46,45 @@ page {
 
 .ai-capsule {
   height: 88rpx;
-  padding: 0 20rpx;
+  padding: 0 24rpx;
   border-radius: 44rpx;
   background: var(--brand-primary-soft);
   color: var(--brand-primary);
-  font-size: 26rpx;
+  font-size: 28rpx;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
-  transition: height 250ms ease;
+  transition: height 250ms ease, opacity 120ms ease;
+}
+.ai-capsule:active {
+  opacity: 0.72;
 }
 .topbar-collapsed .ai-capsule {
+  height: 64rpx;
+}
+
+/* [docs61-hotrank] 热榜入口：与 AI 胶囊同高同圆角，用描边区分主次（不抢搜索框） */
+.hot-capsule {
+  height: 88rpx;
+  padding: 0 24rpx;
+  border-radius: 44rpx;
+  border: 1rpx solid var(--brand-primary);
+  color: var(--brand-primary);
+  font-size: 28rpx;
+  line-height: 1;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  transition: height 250ms ease, opacity 120ms ease;
+}
+.hot-capsule:active {
+  opacity: 0.72;
+}
+
+.topbar-collapsed .hot-capsule {
   height: 64rpx;
 }
 
@@ -78,38 +107,61 @@ page {
 }
 
 .search-placeholder {
-  font-size: 26rpx;
+  font-size: 28rpx;
+  line-height: 1;
   color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tagbar {
   white-space: nowrap;
-  padding: 12rpx 32rpx 16rpx;
+  padding: 16rpx 32rpx 20rpx;
   background: var(--bg-card);
 }
 
+/* 点击区从 ~46rpx 提到 60rpx（≥44px 触控下限），字号 26→28rpx，选中/按下均有反馈 */
 .tag {
-  display: inline-block;
-  padding: 8rpx 20rpx;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 60rpx;
+  padding: 0 28rpx;
   margin-right: 16rpx;
   border-radius: 999rpx;
+  border: 1rpx solid var(--border-base);
   background: var(--bg-page);
   color: var(--text-secondary);
-  font-size: 26rpx;
+  font-size: 28rpx;
+  line-height: 1;
+  white-space: nowrap;
+  box-sizing: border-box;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
 }
 
-.tag-active {
+.tag:active {
+  background: var(--border-base);
+}
+
+/* 选中态：实心主色 + 白字 + 加粗 + 轻阴影，与未选中一眼可分 */
+.tag-active,
+.tag-active:active {
   background: var(--brand-primary);
-  color: var(--bg-card);
+  border-color: var(--brand-primary);
+  color: var(--text-inverse);
+  font-weight: 600;
+  box-shadow: 0 4rpx 12rpx rgba(11, 110, 248, 0.28);
 }
 
 .list {
   padding: 8rpx 0;
 }
 
-/* [UI-D3] 左右结构：封面 264×198rpx + 信息列 */
+/* [UI-D3] 左右结构：封面 264×198rpx + 信息列；高度随内容自适应，避免文字被裁 */
 .house-card {
   display: flex;
+  align-items: stretch;
   margin: 24rpx 32rpx;
   border-radius: var(--app-radius-card);
   background: var(--bg-card);
@@ -120,7 +172,9 @@ page {
 .cover {
   width: 264rpx;
   height: 198rpx;
+  min-height: 198rpx;
   flex-shrink: 0;
+  align-self: flex-start;
   display: block;
   background: var(--bg-page);
 }
@@ -128,7 +182,9 @@ page {
 .cover-placeholder {
   width: 264rpx;
   height: 198rpx;
+  min-height: 198rpx;
   flex-shrink: 0;
+  align-self: flex-start;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -144,53 +200,67 @@ page {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 8rpx;
 }
 
 .title-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 16rpx;
 }
 
-/* [UI-13] 房源卡标题统一 28rpx/600 */
+/* [UI-13] 房源卡标题 28rpx/600，最多两行完整显示，行高 40rpx 保证不挤 */
 .title {
   font-size: 28rpx;
   font-weight: 600;
+  line-height: 40rpx;
   color: var(--text-primary);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   flex: 1;
+  min-width: 0;
 }
 
 .badge-new {
   flex-shrink: 0;
+  margin-top: 4rpx;
   font-size: 24rpx;
+  line-height: 32rpx;
   color: var(--brand-accent);
   background: var(--brand-accent-soft);
-  padding: 4rpx 12rpx;
+  padding: 0 12rpx;
   border-radius: 8rpx;
+  white-space: nowrap;
 }
 
 .sub {
-  margin-top: 8rpx;
   font-size: 24rpx;
+  line-height: 34rpx;
   color: var(--text-subtle);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tag-row {
-  margin-top: 16rpx;
   display: flex;
   gap: 12rpx;
   flex-wrap: wrap;
 }
 
-/* [UI-D2] 首页价格：40rpx/700 暖橙，/月 24rpx 灰 */
+/* [UI-D2] 首页价格：40rpx/700 暖橙，/月 24rpx 灰；整行不换行，徽章不被拆字 */
 .price {
-  margin-top: 16rpx;
+  margin-top: 4rpx;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  row-gap: 8rpx;
   font-size: 40rpx;
   font-weight: 700;
+  line-height: 48rpx;
   color: var(--brand-warm);
   font-variant-numeric: tabular-nums;
 }
@@ -202,27 +272,35 @@ page {
 
 .unit {
   font-size: 24rpx;
+  font-weight: 400;
   color: var(--text-subtle);
   margin-left: 8rpx;
+  white-space: nowrap;
 }
 
 /* [docs61-2.6] 双单位价副单位 + 已核验徽章 */
 .unit-price {
   font-size: 24rpx;
   font-weight: 400;
+  line-height: 32rpx;
   color: var(--text-subtle);
   margin-left: 16rpx;
+  white-space: nowrap;
 }
 
 .badge-verified {
   font-size: 22rpx;
   font-weight: 400;
+  line-height: 32rpx;
   color: #1A7F37;
   background: rgba(26, 127, 55, 0.08);
   border: 1rpx solid rgba(26, 127, 55, 0.35);
   border-radius: 999rpx;
-  padding: 2rpx 12rpx;
+  padding: 0 12rpx;
   margin-left: 16rpx;
+  white-space: nowrap;
+  flex-shrink: 0;
+  align-self: center;
 }
 
 .list-end {

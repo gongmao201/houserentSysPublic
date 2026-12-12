@@ -1,6 +1,8 @@
 {
-  "component": true,
+  "navigationBarTitleText": "搜索房源",
   "usingComponents": {
+    "van-skeleton": "@vant/weapp/skeleton/index",
+    "van-button": "@vant/weapp/button/index",
     "i-button": "../../../dist/button/index",
     "i-notice-bar": "../../../dist/notice-bar/index",
     "i-tab-bar": "../../../dist/tab-bar/index",
@@ -17,6 +19,7 @@
     "i-action-sheet": "../../../dist/action-sheet/index",
     "i-toast": "../../../dist/toast/index",
     "van-icon": "@vant/weapp/icon/index",
-    "empty-state": "../../../components/empty-state/index"
+    "empty-state": "../../../components/empty-state/index",
+    "house-card": "../../../components/house-card/index"
   }
 }

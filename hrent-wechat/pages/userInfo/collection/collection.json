@@ -2,7 +2,8 @@
   "usingComponents": {
     "van-icon": "@vant/weapp/icon/index",
     "i-toast": "../../../dist/toast/index",
-    "empty-state": "../../../components/empty-state/index"
+    "empty-state": "../../../components/empty-state/index",
+    "house-card": "../../../components/house-card/index"
   },
   "navigationBarTitleText": "我收藏的",
   "enablePullDownRefresh": true,

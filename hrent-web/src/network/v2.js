@@ -1,5 +1,9 @@
 import axios from 'axios';
 import { base } from '../config';
+import { handleAuthCode } from './auth-code';
+import { fen2yuan, yuan2fen } from '../utils/money';
+
+export { fen2yuan, yuan2fen };
 
 /**
  * v2 专用请求层（与存量 network/core.js 完全隔离）。
@@ -63,10 +67,9 @@ service.interceptors.response.use(function (res) {
     }
     return body.data;
   }
-  if (body.code === 600 || body.code === '600') {
-    localStorage.removeItem('token');
-    localStorage.removeItem('loginData');
-    window.location.hash = '#/login';
+  if (handleAuthCode(body)) {
+    // 600/401 已清 token 并跳登录；403/601 已给出提示，统一转成 Error 交给页面 catch
+    return Promise.reject(toError(body));
   }
   return Promise.reject(toError(body));
 }, function (err) {
@@ -363,21 +366,6 @@ export const v2 = {
   }
 };
 
-/**金额展示：分 → 元，保留两位；禁止在业务代码里到处 *100 */
-export function fen2yuan(fen) {
-  if (fen === null || fen === undefined || fen === '') {
-    return '0.00';
-  }
-  return (Number(fen) / 100).toFixed(2);
-}
-
-/**金额入参：元 → 分（整数） */
-export function yuan2fen(yuan) {
-  const n = Number(yuan);
-  if (isNaN(n) || n < 0) {
-    throw new Error('金额必须是非负数');
-  }
-  return Math.round(n * 100);
-}
+/**金额展示/入参已收敛到 utils/money.js，这里只做兼容导出 */
 
 export default v2;

@@ -134,7 +134,13 @@ export default {
       this.loadErr = null;
       return v2.hotHouses(20).then(res => {
         const data = res || {};
-        this.list = data.list || [];
+        // 后端按热度排好序，但不一定回 rank 字段：缺了就按顺序补，
+        // 否则前三名奖牌是灰的空圆、表格「排名」列整列空白
+        const rows = data.list || [];
+        this.list = rows.map(function (row, i) {
+          const rank = Number(row.rank) > 0 ? Number(row.rank) : i + 1;
+          return Object.assign({}, row, { rank: rank });
+        });
         this.weights = data.weights || this.weights;
         this.loading = false;
       }).catch(err => {

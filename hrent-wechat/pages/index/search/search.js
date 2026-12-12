@@ -15,6 +15,10 @@ Page({
     rentType:null,
     rentTypeStr:'请选择',
     bottomLoading:false,
+    // [docs61-a11y] 首屏/筛选请求的加载与失败态：没有这两个标志时，
+    // houseList 为空会先闪一个「还没有房源」的假空态，失败也被当成没数据。
+    loading:true,
+    error:false,
     rentTypeVisible:false,
     allRentType:[
       {
@@ -64,7 +68,9 @@ Page({
    */
   onLoad: function (options) {
     this.setData({
-      condition:options.condition
+      condition:options.condition,
+      loading:true,
+      error:false
     })
     //通过condition查询相应的房源
     api.post(path.path.findHouseByCondition,{
@@ -76,9 +82,15 @@ Page({
       this.setData({
         houseList:res.data.list,
         pageData:this.data.pageData,
+        loading:false,
+        error:false
       })
     }).catch(err => {
       console.log(err)
+      this.setData({
+        loading:false,
+        error:true
+      })
     });
     //向后端发送请求，查询所有的标签
     api.post(path.path.findAllTags,{
@@ -352,7 +364,9 @@ Page({
     this.data.pageData.pageNo = 1;
     this.data.pageData.pageSize = 5;
     this.setData({
-      pageData:this.data.pageData
+      pageData:this.data.pageData,
+      loading:true,
+      error:false
     })
     let params = {
       pageNo:this.data.pageData.pageNo,
@@ -376,11 +390,18 @@ Page({
         houseList:res.data.list,
         pageData:this.data.pageData,
         showRight:false,
+        loading:false,
+        error:false
       })
       this.buildChips()
 
     }).catch(err => {
       console.log(err)
+      this.setData({
+        loading:false,
+        error:true,
+        showRight:false
+      })
     });
   },
   minAreaChange(e){
@@ -425,9 +446,11 @@ Page({
     })
   },
   toHouseInfo(e){
-    // console.log(e)
+    // [docs61-card] house-card 通过 triggerEvent('house', { id }) 抛事件
+    const id = (e.detail && e.detail.id) || e.currentTarget.dataset.id
+    if (!id) return
     wx.navigateTo({
-      url: '../houseInfo/houseInfo?id='+e.currentTarget.dataset.id,
+      url: '../houseInfo/houseInfo?id='+id,
     })
   }
 })

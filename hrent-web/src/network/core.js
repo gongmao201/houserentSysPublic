@@ -2,7 +2,8 @@ import axios from "axios";
 import {GET,POST} from './config';
 import {Loading,Message} from "element-ui";
 import router from '../router/index';
-import {base} from "../config";
+import { base} from "../config";
+import * as sharedAuth from './auth-code';
 
 // 存量接口统一超时：原来 timeout 被注释掉，后端挂住时请求永远不返回，
 // 页面只有一个关不掉的 Loading 遮罩，用户只能刷新（线上看到的「504」多半是它）。
@@ -67,27 +68,16 @@ function closeLoading(which) {
 }
 
 /**
- * 登录态失效统一处理：存量接口约定的未登录码是 "600"（ResponseCodeCanstants.LOGOUT）。
- * 原实现判断的是 response.data == '50000'，该值后端从不返回，等于没有处理跳登录。
+ * 登录态失效/越权统一处理：实现收敛到 network/auth-code.js，
+ * 与 v2 请求层共用同一套码表（600/401/50000 → 登录；403 越权；601 初始口令）。
  */
 function handleAuthCode(body) {
-  if (body && (body.code === '600' || body.code === 600)) {
-    localStorage.removeItem('token');
-    localStorage.removeItem('loginData');
-    router.push({ path: 'login' });
-    return true;
-  }
-  // [P1-07] 403 不再静默：后端角色守卫拦截时给出明确提示
-  if (body && (body.code === '403' || body.code === 403)) {
-    Message.warning(body.message || '当前账号无权执行该操作');
-    return true;
-  }
-  // [P0-01] 601：初始口令未改，后端拦截写操作/管理端点
-  if (body && (body.code === '601' || body.code === 601)) {
-    Message.warning(body.message || '当前为初始口令，请先修改密码后再操作');
-    return true;
-  }
-  return false;
+  return sharedAuth.handleAuthCode(body, {
+    goLogin: function () {
+      // hash 路由下等价于 window.location.hash = '#/login'，但不会丢失 router 内部状态
+      router.push({ path: 'login' });
+    }
+  });
 }
 
 /**

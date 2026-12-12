@@ -71,8 +71,8 @@
           :row-class-name="tableRowClassName"
           style="width: 100%"
         >
-          <el-table-column type="index" label="#" width="50" :index="i => (housePage.pageNo - 1) * housePage.pageSize + i + 1"></el-table-column>
-          <el-table-column label="封面" width="76">
+          <el-table-column type="index" label="#" width="46" :index="i => (housePage.pageNo - 1) * housePage.pageSize + i + 1"></el-table-column>
+          <el-table-column label="封面" width="70">
             <template v-slot="scope">
               <el-image
                 v-if="scope.row.picList && scope.row.picList.length"
@@ -91,7 +91,7 @@
           </el-table-column>
           <!-- 编号/地区/房东/创建时间并入「房源」列三行：
                10 列并排必然横向滚动，信息一条不删，只重排 -->
-          <el-table-column prop="createDate" label="房源" min-width="220" sortable>
+          <el-table-column prop="createDate" label="房源" min-width="180" sortable>
             <template v-slot="scope">
               <!-- [docs61-2.1 N1] 「新上」角标从评分列迁到这里，评分列只放星级 -->
               <div class="cell-main" :title="scope.row.address">
@@ -101,7 +101,7 @@
             </template>
           </el-table-column>
           <!-- 户型/面积/楼层/出租类型并入「规格」列两行 -->
-          <el-table-column prop="area" label="规格" width="104" sortable>
+          <el-table-column prop="area" label="规格" width="136" sortable>
             <template v-slot="scope">
               <div>{{ scope.row.houseTypeStr }}</div>
               <div class="cell-sub">
@@ -111,24 +111,30 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="money" label="租金" width="140" sortable align="right">
+          <el-table-column prop="money" label="租金" width="156" sortable align="right">
             <template v-slot="scope"><div class="rent-main"><MoneyText :yuan="scope.row.money"></MoneyText><el-tag v-if="scope.row.officialScore != null" size="mini" type="success" effect="plain" class="verified-tag" :title="'核验分 ' + scope.row.officialScore">已核验</el-tag></div><div class="cell-sub rent-unit">{{ unitPriceText(scope.row) }}</div></template>
           </el-table-column>
-          <el-table-column label="评分" width="110">
+          <el-table-column label="评分" width="112" align="center">
             <template v-slot="scope">
               <RatingBadge :house-id="scope.row.id" :preloaded="ratingMap[scope.row.id] || null"></RatingBadge>
             </template>
           </el-table-column>
-          <el-table-column label="标签" width="110">
+          <el-table-column label="标签" width="170">
             <template v-slot="scope">
-              <el-tag
-                v-for="tag in (scope.row.tagList || [])"
-                :key="tag.id"
-                size="mini"
-                :color="tag.rgb"
-                class="tag-colored"
-              >{{ tag.name }}</el-tag>
-              <span v-if="!scope.row.tagList || !scope.row.tagList.length" class="tag-empty">无</span>
+              <!-- 标签窄列里会一字一行竖排叠在一起：改为「最多 2 个 + 溢出计数」，单行不换行 -->
+              <!-- 不用 el-tag：Element 的 tag 在 flex 里会被压扁且省略号不生效，改成自带省略号的小胶囊 -->
+              <div class="tag-cell">
+                <span
+                  v-for="tag in (scope.row.tagList || []).slice(0, 2)"
+                  :key="tag.id"
+                  class="tag-chip"
+                  :class="{ 'tag-chip--plain': !tag.rgb }"
+                  :style="tag.rgb ? { backgroundColor: tag.rgb } : null"
+                  :title="tag.name"
+                >{{ tag.name }}</span>
+                <span v-if="(scope.row.tagList || []).length > 2" class="tag-more">+{{ scope.row.tagList.length - 2 }}</span>
+                <span v-if="!scope.row.tagList || !scope.row.tagList.length" class="tag-empty">无</span>
+              </div>
             </template>
           </el-table-column>
           <el-table-column prop="state" label="状态" width="84" sortable>
@@ -1739,26 +1745,42 @@ export default {
 }
 
 .filter-chip {
-  padding: 4px 12px;
+  min-height: 32px;
+  padding: 6px 14px;
   font-size: var(--font-table);
   line-height: 20px;
+  white-space: nowrap;
   color: var(--text-secondary);
   background: var(--bg-card);
   border: 1px solid var(--border-base);
   border-radius: 999px;
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .filter-chip:hover {
   color: var(--brand-primary);
   border-color: var(--brand-primary);
+  background: var(--brand-primary-soft);
 }
 
-.filter-chip.is-active {
-  color: var(--brand-primary);
-  background: var(--brand-primary-soft);
+.filter-chip:active {
+  transform: translateY(1px);
+}
+
+.filter-chip:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+/* 选中态：实心主色 + 白字 + 阴影，一眼可辨（原来浅底蓝字与未选中区分度不足） */
+.filter-chip.is-active,
+.filter-chip.is-active:hover {
+  color: var(--text-inverse);
+  background: var(--brand-primary);
   border-color: var(--brand-primary);
   font-weight: 600;
+  box-shadow: 0 1px 4px rgba(11, 110, 248, 0.28);
 }
 
 .keyword-input {
@@ -1784,22 +1806,28 @@ export default {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 4px;
+  gap: 6px;
   white-space: nowrap;
 }
-.rent-main .money-text {
+/* MoneyText 是子组件，scoped 选择器必须 /deep/ 才能命中它的 span，否则 nowrap 不生效、金额被拆行 */
+/deep/ .rent-main .money-text {
   flex-shrink: 0;
+  white-space: nowrap;
+  font-weight: 600;
 }
 .verified-tag {
   flex-shrink: 0;
   transform: scale(0.9);
+  transform-origin: right center;
 }
 .rent-unit {
   text-align: right;
+  white-space: nowrap;
 }
 .cell-sub {
-  margin-top: 1px;
+  margin-top: 2px;
   font-size: var(--font-caption);
+  line-height: 18px;
   color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1850,11 +1878,44 @@ export default {
   font-size: var(--font-h2);
 }
 
-/* 标签底色来自后端 tag.rgb，文字统一反白 */
-.tag-colored {
-  margin: 2px 2px 0 0;
-  color: var(--text-inverse);
-  border: none;
+/* 标签底色来自后端 tag.rgb，文字统一反白；窄列里必须单行 + 省略号，不能竖排 */
+.tag-cell {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* 170px 列宽扣掉单元格左右 padding 后约 150px：62+62+4+20 刚好放下「2 个标签 + 计数」 */
+.tag-chip {
+  display: inline-block;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  max-width: 62px;
+  height: 20px;
+  padding: 0 6px;
+  overflow: hidden;
+  border-radius: 4px;
+  color: var(--text-inverse, #fff);
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+/* 后端没给 rgb 时不能留「白字透明底」——那样标签在页面上等于消失 */
+.tag-chip--plain {
+  background-color: var(--brand-primary-soft, #e8f1fe);
+  color: var(--brand-primary, #0b6ef8);
+}
+
+.tag-more {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+  font-size: var(--font-caption, 12px);
 }
 
 .tag-empty {

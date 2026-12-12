@@ -1,5 +1,4 @@
 <!--index.wxml · 首页样板页-->
-<wxs src="../../utils/price.wxs" module="priceWx" />
 <view class="page">
   <view class="topbar {{collapsed ? 'topbar-collapsed' : ''}}">
     <!-- [docs61-2.4] 品牌 mark 进首屏：与管理端同源的房子图形标（SVG，禁 emoji） -->
@@ -9,6 +8,7 @@
       <text class="search-placeholder">搜索小区、地铁、商圈</text>
     </view>
     <view class="ai-capsule" wx:if="{{isTenant}}" bindtap="toAI">AI 选房</view>
+    <view class="hot-capsule" bindtap="toHotRank">热榜</view>
   </view>
 
   <!-- [UI-D3] 运营 Banner：690×240rpx，无数据隐藏 -->
@@ -36,35 +36,13 @@
       <van-button size="mini" type="primary" bind:click="retry">重试</van-button>
     </view>
     <block wx:else>
-      <view
-        class="house-card"
+      <house-card
         wx:for="{{houseList}}"
         wx:key="id"
-        data-id="{{item.id}}"
-        bindtap="toHouseInfo"
-      >
-        <image class="cover" src="{{item._cover}}" mode="aspectFill" wx:if="{{item._cover}}" />
-        <!-- [UI-13] 无图统一插画兜底 -->
-        <view class="cover-placeholder house-noimg" wx:else></view>
-        <view class="card-body">
-          <view class="title-row">
-            <text class="title">{{item._address}}</text>
-            <text wx:if="{{item._isNew}}" class="badge-new">新上房源</text>
-          </view>
-          <view class="sub">{{item._sub}}</view>
-          <view class="tag-row">
-            <van-tag
-              wx:for="{{item._tags}}"
-              wx:for-item="tag"
-              wx:key="*this"
-              type="primary"
-              plain
-              size="small"
-            >{{tag}}</van-tag>
-          </view>
-          <view class="price"><text class="currency">¥</text>{{item.money}}<text class="unit">/月</text><text wx:if="{{priceWx.unit(item)}}" class="unit-price">{{priceWx.unit(item)}}</text><text wx:if="{{priceWx.verified(item)}}" class="badge-verified">已核验</text></view>
-        </view>
-      </view>
+        item="{{item}}"
+        variant="home"
+        bind:house="toHouseInfo"
+      />
       <view wx:if="{{noMore}}" class="list-end">已加载全部房源</view>
     </block>
   </view>

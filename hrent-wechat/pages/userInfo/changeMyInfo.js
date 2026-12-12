@@ -59,12 +59,14 @@ Page({
         sex: this.data.sex
       })
       wx.setStorageSync('loginData', user)
+      // [D-04] 解锁写在两个分支里，不再拖一条没有兜底的 .then
+      this.setData({ saving: false })
       wx.showToast({ title: '保存成功', icon: 'success' })
       setTimeout(() => wx.navigateBack(), 600)
     }).catch(err => {
       console.log(err)
       wx.showToast({ title: (err && err.message) || '保存失败', icon: 'none' })
-    }).then(() => {
+      // [D-04] 解锁写在 catch 里，不再拖一条没有兜底的 .then
       this.setData({ saving: false })
     })
   }

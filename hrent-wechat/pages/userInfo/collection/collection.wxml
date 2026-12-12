@@ -1,5 +1,4 @@
 <!--pages/userInfo/collection/collection.wxml · 我的收藏（房源卡列表）-->
-<wxs src="../../../utils/price.wxs" module="priceWx" />
 <view class="collection-page">
   <view class="list-head" wx:if="{{total > 0}}">
     <text class="list-count">共收藏 {{total}} 套房源</text>
@@ -19,45 +18,26 @@
 
   <!-- 列表 -->
   <block wx:elif="{{houseList.length > 0}}">
-    <view
-      class="card"
+    <house-card
       wx:for="{{houseList}}"
       wx:key="id"
-      hover-class="card-hover"
-      bindtap="toHouseInfo"
-      data-id="{{item.id}}"
-    >
-      <view class="card-cover">
-        <image
-          wx:if="{{item.picList && item.picList.length > 0}}"
-          class="cover-img"
-          src="{{picLocal + item.picList[0].url}}"
-          mode="aspectFill"
-        />
-        <!-- [UI-13] 无图统一插画兜底 -->
-        <view wx:else class="cover-empty house-noimg"></view>
-      </view>
-
-      <view class="card-body">
-        <view class="card-title">
-          {{item.rentType == 0 ? '整租' : '合租'}} · {{item.houseType || '户型未知'}} · {{item.area}}㎡
-        </view>
-        <view class="card-sub">{{item.province}}{{item.city}}{{item.county}}{{item.address}}</view>
-        <view class="card-tags" wx:if="{{item.tagList && item.tagList.length > 0}}">
-          <text class="tag-mini" wx:for="{{item.tagList}}" wx:for-item="tag" wx:key="name">{{tag.name}}</text>
-        </view>
-        <view class="card-foot">
-          <text class="price"><text class="price-symbol">¥</text>{{item.money}}</text>
-          <text class="price-unit">/月</text>
-          <text wx:if="{{priceWx.unit(item)}}" class="unit-price">{{priceWx.unit(item)}}</text>
-          <text wx:if="{{priceWx.verified(item)}}" class="badge-verified">已核验</text>
-          <text class="build" wx:if="{{item.buildTime}}">{{item.buildTime}}年建</text>
-        </view>
-      </view>
-    </view>
+      item="{{item}}"
+      pic-base="{{picLocal}}"
+      bind:house="toHouseInfo"
+    />
 
     <view class="list-tip" wx:if="{{noMore}}">到底啦，共 {{total}} 套</view>
   </block>
+
+  <!-- [D-02] 未登录给登录引导，不再冒充「还没有收藏的房源」 -->
+  <empty-state
+    wx:elif="{{needLogin}}"
+    image="collection"
+    title="登录后查看我的收藏"
+    desc="登录后同步你在各端收藏的房源"
+    action-text="去登录"
+    bind:action="goLogin"
+  />
 
   <!-- [UI-D8] 空态统一组件 -->
   <empty-state wx:else image="collection" title="还没有收藏的房源" desc="在房源详情页点一下收藏，就会出现在这里" action-text="去逛逛" bind:action="toIndex" />

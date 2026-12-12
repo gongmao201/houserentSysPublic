@@ -1,5 +1,6 @@
 {
   "usingComponents": {},
+  "lazyCodeLoading": "requiredComponents",
   "pages": [
     "pages/index/index",
     "pages/ai/recommend",
@@ -15,16 +16,65 @@
     "pages/userInfo/collection/collection",
     "pages/userInfo/renting/renting",
     "pages/userInfo/viewed/viewed",
-    "pages/bill/list",
-    "pages/bill/detail",
-    "pages/repair/list",
-    "pages/repair/submit",
+    "pages/index/hotRank/hotRank",
     "pages/userInfo/agreement",
-    "pages/chat/list",
-    "pages/chat/room",
-    "pages/layout/editor/editor",
     "pages/preview3d/webview"
   ],
+  "subPackages": [
+    {
+      "root": "pages/contract",
+      "name": "contract",
+      "pages": [
+        "list/list",
+        "detail/detail"
+      ]
+    },
+    {
+      "root": "pages/bill",
+      "name": "bill",
+      "pages": [
+        "list",
+        "detail"
+      ]
+    },
+    {
+      "root": "pages/repair",
+      "name": "repair",
+      "pages": [
+        "list",
+        "submit"
+      ]
+    },
+    {
+      "root": "pages/chat",
+      "name": "chat",
+      "pages": [
+        "list",
+        "room"
+      ]
+    },
+    {
+      "root": "pages/layout",
+      "name": "layout",
+      "pages": [
+        "editor/editor"
+      ]
+    }
+  ],
+  "preloadRule": {
+    "pages/userInfo/message/message": {
+      "network": "wifi",
+      "packages": ["chat", "bill"]
+    },
+    "pages/userInfo/renting/renting": {
+      "network": "wifi",
+      "packages": ["contract", "bill"]
+    },
+    "pages/index/houseInfo/houseInfo": {
+      "network": "all",
+      "packages": ["layout"]
+    }
+  },
   "window": {
     "backgroundColor": "#F7F8FA",
     "backgroundTextStyle": "dark",
@@ -52,6 +102,11 @@
         "text": "我的"
       }
     ]
+  },
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于展示房源位置并标注你的位置"
+    }
   },
   "networkTimeout": {
     "request": 10000,

@@ -3,6 +3,7 @@
 const app = getApp()
 import api from '../../config/api'
 import path from '../../config/path'
+const auth = require('../../utils/auth')
 const { $Message } = require('../../dist/base/index');
 const { $Toast } = require('../../dist/base/index');
 
@@ -64,9 +65,20 @@ Page({
 
     //每次进入这个页面，就刷新用户的数据
     //获取登录用户信息
-    api.post(path.path.getLoginData,{
+    this.loadLoginData()
+    //获取我的基本信息的数量
+    this.loadCount()
+  },
+
+  loadLoginData() {
+    return api.post(path.path.getLoginData,{
 
     }).then(res=>{
+      // [D-04] 鉴权失效时请求层返回的是 600/401 业务体，不能把 undefined 写进 loginData，
+      // 否则「我的」页顶部会渲染成一个没有名字的已登录用户
+      if (auth.isAuthFail(res) || !res || !(res.code === '200' || res.code === 200) || !res.data) {
+        return
+      }
       wx.setStorageSync('loginData', res.data);
       this.setData({
         user:res.data,
@@ -80,14 +92,20 @@ Page({
     }).catch(err=>{
       console.log(err)
     })
+  },
 
+  loadCount() {
     //获取我看过的，我收藏的，我的房源的数量
-
-    //获取我的基本信息的数量
-    api.post(path.path.getBaseInfoCount).then(res=>{
-      this.setData({
-        count:res.data
-      })
+    // [D-04] 原来没有 .catch：接口异常时抛 onUnhandledRejection；且不看返回码，
+    // 失败时 res.data 为 undefined 会把已有统计数字清空
+    return api.post(path.path.getBaseInfoCount).then(res=>{
+      if (res && (res.code === '200' || res.code === 200) && res.data) {
+        this.setData({
+          count:res.data
+        })
+      }
+    }).catch(err=>{
+      console.log('[myInfo] 统计数量加载失败', err)
     })
   },
   /**
@@ -164,29 +182,56 @@ Page({
               // [P3-05] 未选头像时不下传 headUrl，避免写入无效临时路径
               headUrl:userInfo.avatarUrl || ''
           }).then(res => {
-            wx.setStorageSync('token',res.data);
-            //获取登录用户信息
-            api.post(path.path.getLoginData,{
+            const token = res && res.data
+            if (!(res && (res.code === '200' || res.code === 200)) || !token) {
+              throw new Error((res && res.message) || '登录失败')
+            }
+            wx.setStorageSync('token', token);
+            // [D-04] 必须 return：不 return 时内层请求的 reject 冒泡不到外层 .catch，
+            // 现象是「按钮一直转圈、既没成功提示也没失败提示」
+            return api.post(path.path.getLoginData,{
 
-            }).then(res=>{
-              wx.setStorageSync('loginData', res.data);
-              that.setData({
-                user:res.data
-              })
-              //提示
-              $Message({
-                content:'登录成功',
-                type:'success'
-              });
-              wx.setStorageSync("isLogin",true)
-              that.setData({ loggingIn: false })
             })
+          }).then(res=>{
+            if (auth.isAuthFail(res) || !res || !(res.code === '200' || res.code === 200) || !res.data) {
+              throw new Error((res && res.message) || '获取用户信息失败')
+            }
+            wx.setStorageSync('loginData', res.data);
+            that.setData({
+              user:res.data,
+              isLandlord: Number(res.data.role) === 1
+            })
+            //提示
+            $Message({
+              content:'登录成功',
+              type:'success'
+            });
+            wx.setStorageSync("isLogin",true)
+            that.setData({ loggingIn: false })
+            // [D-04] 登录成功后统计要立刻重算，否则「我看过的/收藏的」仍停在 0
+            that.loadCount()
+            if (typeof that.getTabBar === 'function' && that.getTabBar()) {
+              that.getTabBar().sync('/pages/userInfo/myInfo')
+            }
           }).catch(err => {
             console.log(err)
+            // 登录没成功就不能留下半截 token
+            wx.removeStorageSync('token')
+            wx.setStorageSync("isLogin", false)
             that.setData({ loggingIn: false })
-            wx.showToast({ title: '登录失败，请重试', icon: 'none' })
+            wx.showToast({ title: (err && err.message) || '登录失败，请重试', icon: 'none' })
           })
+        } else {
+          // [D-04] wx.login 没拿到 code：原来静默返回，按钮永远停在「登录中」
+          that.setData({ loggingIn: false })
+          wx.showToast({ title: '微信登录失败，请重试', icon: 'none' })
         }
+      },
+      fail: (err) => {
+        // [D-04] wx.login 本身失败（断网/未就绪）同样要解锁按钮
+        console.log('[myInfo] wx.login fail', err)
+        that.setData({ loggingIn: false })
+        wx.showToast({ title: '微信登录失败，请重试', icon: 'none' })
       }
     })
   },
@@ -220,6 +265,10 @@ Page({
   },
   toBill(){
     this.nav('/pages/bill/list')
+  },
+  // 合同：签约前 4 态 + 已签署，列表按角色分「待我确认」
+  toContract(){
+    this.nav('/pages/contract/list/list')
   },
   toRepair(){
     this.nav('/pages/repair/list')

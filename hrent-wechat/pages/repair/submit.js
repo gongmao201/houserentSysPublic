@@ -1,6 +1,7 @@
 // repair/submit.js · 报修提交（设计文档 §4.5）
 const api = require('../../config/api')
 const path = require('../../config/path')
+const auth = require('../../utils/auth')
 const app = getApp()
 
 const TYPES = [
@@ -30,18 +31,37 @@ Page({
     expectDate: '',
     expectClock: '',
     loadingLease: true,
+    // [D-03] 无生效租约、未登录、租约加载失败各自单独成态，表单不进这些分支就不渲染
+    noLease: false,
+    needLogin: false,
+    leaseError: false,
     submitting: false,
     idemKey: ''
   },
 
   onLoad(opts) {
     this.setData({ idemKey: newKey() })
-    this.loadLeases(opts && opts.houseId)
+    this._preferHouseId = (opts && opts.houseId) || ''
+    this.loadLeases(this._preferHouseId)
   },
 
   loadLeases(preferHouseId) {
-    this.setData({ loadingLease: true })
+    // [D-02] 未登录先给登录引导，不展示可填的报修表单
+    if (!auth.hasLogin()) {
+      this.setData({
+        loadingLease: false, needLogin: true, noLease: false, leaseError: false,
+        leases: [], leaseTitles: [], houseTitle: ''
+      })
+      return
+    }
+    this.setData({ loadingLease: true, needLogin: false, noLease: false, leaseError: false })
     api.get(path.path.v2LeaseMine, { status: 'ACTIVE', pageNo: 1, pageSize: 20 }).then((res) => {
+      if (auth.isAuthFail(res)) {
+        this.setData({
+          loadingLease: false, needLogin: true, leases: [], leaseTitles: [], houseTitle: ''
+        })
+        return
+      }
       const body = (res && res.data) || {}
       const list = (body.list || []).filter((l) => l.status === 'ACTIVE')
       let index = 0
@@ -54,11 +74,32 @@ Page({
         leaseTitles: list.map((l) => l.houseTitle || l.houseId),
         leaseIndex: index,
         houseTitle: list[index] ? (list[index].houseTitle || '') : '',
-        loadingLease: false
+        loadingLease: false,
+        // [D-03] 没有生效租约直接进空态：原来表单照常可填，点提交才提示「暂无生效租约」
+        noLease: list.length === 0
       })
     }).catch(() => {
-      this.setData({ loadingLease: false })
+      // [D-04] 拉取失败不能等同于「没有租约」，给可重试的错误态
+      this.setData({ loadingLease: false, leaseError: true, noLease: false })
     })
+  },
+
+  onShow() {
+    // [D-03] 去「我的」登录后返回本页：页面还在栈里不会重新 onLoad，需要自己补一次租约拉取
+    if (this.data.needLogin && auth.hasLogin()) this.loadLeases(this._preferHouseId)
+  },
+
+  goLogin() {
+    auth.goLogin()
+  },
+
+  // 空态引导：先看租约状态（申请通过并签约后才会出现生效租约）
+  toLease() {
+    wx.navigateTo({ url: '/pages/userInfo/renting/renting' })
+  },
+
+  retryLease() {
+    this.loadLeases(this._preferHouseId)
   },
 
   onLeaseChange(e) {

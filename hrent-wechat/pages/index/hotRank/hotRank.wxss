@@ -1,0 +1,251 @@
+/**pages/index/hotRank/hotRank.wxss · 房源热度排行榜 · 令牌驱动 */
+@import "../../../styles/noimg.wxss";
+
+page {
+  background: var(--bg-page);
+}
+
+.page {
+  padding-bottom: 32rpx;
+}
+
+/* 规则条 */
+.rule-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16rpx;
+  padding: 20rpx 32rpx 16rpx;
+  background: var(--bg-card);
+}
+
+.rule-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.rule-title {
+  font-size: 26rpx;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.rule-desc {
+  font-size: 22rpx;
+  color: var(--text-muted);
+}
+
+.rule-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8rpx;
+}
+
+.rule-time {
+  font-size: 22rpx;
+  color: var(--text-muted);
+}
+
+.refresh-btn {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary);
+  font-size: 22rpx;
+}
+
+.refresh-btn-loading {
+  opacity: 0.6;
+}
+
+/* 我的上榜情况 */
+.my-rank {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  margin: 16rpx 32rpx 0;
+  padding: 16rpx 20rpx;
+  border-radius: 12rpx;
+  background: var(--brand-accent-soft);
+}
+
+.my-rank-icon {
+  color: var(--brand-accent);
+}
+
+.my-rank-text {
+  font-size: 24rpx;
+  color: var(--text-secondary);
+}
+
+.my-rank-num {
+  font-weight: 500;
+  color: var(--brand-primary);
+}
+
+/* 排序 chips：4 个等分，避免小屏横向溢出 */
+.sort-bar {
+  display: flex;
+  gap: 8rpx;
+  padding: 20rpx 24rpx 8rpx;
+}
+
+.sort-chip {
+  flex: 1;
+  text-align: center;
+  padding: 8rpx 0;
+  border-radius: 999rpx;
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 22rpx;
+  white-space: nowrap;
+}
+
+.sort-chip-on {
+  background: var(--brand-primary);
+  color: var(--text-inverse);
+}
+
+.body {
+  padding: 8rpx 32rpx 0;
+}
+
+/* 榜单卡 */
+.rank-card {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 20rpx;
+  margin-bottom: 16rpx;
+  border-radius: 16rpx;
+  background: var(--bg-card);
+}
+
+.rank-no {
+  width: 44rpx;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.rank-num {
+  font-size: 30rpx;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.rank-top .rank-num {
+  color: var(--brand-accent);
+}
+
+.rank-cover {
+  width: 148rpx;
+  height: 112rpx;
+  border-radius: 10rpx;
+  flex-shrink: 0;
+  background: var(--bg-page);
+}
+
+.rank-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.rank-title {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rank-sub {
+  font-size: 22rpx;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dot {
+  margin: 0 2rpx;
+}
+
+.rank-price {
+  display: flex;
+  align-items: baseline;
+  gap: 2rpx;
+  color: var(--brand-warm);
+}
+
+.currency {
+  font-size: 22rpx;
+}
+
+.price-num {
+  font-size: 30rpx;
+  font-weight: 500;
+}
+
+.unit {
+  font-size: 22rpx;
+  color: var(--text-muted);
+}
+
+.unit-price {
+  margin-left: 8rpx;
+  font-size: 20rpx;
+  color: var(--text-muted);
+}
+
+.rank-heat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2rpx;
+  flex-shrink: 0;
+}
+
+.heat-num {
+  font-size: 30rpx;
+  font-weight: 500;
+  color: var(--brand-primary);
+}
+
+.heat-label {
+  font-size: 20rpx;
+  color: var(--text-muted);
+}
+
+.heat-detail {
+  font-size: 18rpx;
+  color: var(--text-muted);
+}
+
+.error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16rpx;
+  padding: 96rpx 0;
+}
+
+.error-text {
+  font-size: 26rpx;
+  color: var(--text-muted);
+}
+
+.list-end {
+  padding: 16rpx 0 24rpx;
+  text-align: center;
+  font-size: 22rpx;
+  color: var(--text-muted);
+}

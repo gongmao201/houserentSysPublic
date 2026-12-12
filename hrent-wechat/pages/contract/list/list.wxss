@@ -1,0 +1,147 @@
+/**pages/contract/list/list.wxss · 我的合同列表 · 令牌驱动 */
+page {
+  background: var(--bg-page);
+}
+
+.page {
+  padding-bottom: 32rpx;
+}
+
+/* 状态 tabs：5 个等分，小屏也不横向溢出 */
+.tabs {
+  display: flex;
+  gap: 8rpx;
+  padding: 20rpx 24rpx;
+  background: var(--bg-card);
+}
+
+.tab {
+  flex: 1;
+  text-align: center;
+  padding: 10rpx 0;
+  border-radius: 999rpx;
+  background: var(--bg-page);
+  color: var(--text-secondary);
+  font-size: 24rpx;
+  white-space: nowrap;
+}
+
+.tab-active {
+  background: var(--brand-primary);
+  color: var(--text-inverse);
+}
+
+.body {
+  padding: 24rpx 32rpx 0;
+}
+
+.count-line {
+  padding: 0 4rpx 16rpx;
+  font-size: 22rpx;
+  color: var(--text-muted);
+}
+
+/* 合同卡 */
+.contract-card {
+  padding: 24rpx;
+  margin-bottom: 16rpx;
+  border-radius: 16rpx;
+  background: var(--bg-card);
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+
+.contract-no {
+  font-size: 26rpx;
+  font-weight: 500;
+  color: var(--text-primary);
+  font-family: var(--app-font-mono, monospace);
+}
+
+.card-address {
+  margin-top: 12rpx;
+  font-size: 28rpx;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8rpx;
+  margin-top: 10rpx;
+}
+
+.row-label {
+  font-size: 22rpx;
+  color: var(--text-muted);
+}
+
+.row-value {
+  font-size: 24rpx;
+  color: var(--text-secondary);
+}
+
+.row-money {
+  color: var(--brand-warm);
+  font-weight: 500;
+}
+
+.row-gap {
+  margin-left: auto;
+}
+
+.card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 18rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid var(--border-hairline);
+}
+
+.side-tag {
+  padding: 4rpx 12rpx;
+  border-radius: 999rpx;
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary);
+  font-size: 20rpx;
+}
+
+.go-detail {
+  display: flex;
+  align-items: center;
+  gap: 4rpx;
+  color: var(--brand-primary);
+}
+
+.go-text {
+  font-size: 24rpx;
+}
+
+.error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16rpx;
+  padding: 96rpx 0;
+}
+
+.error-text {
+  font-size: 26rpx;
+  color: var(--text-muted);
+}
+
+.list-end {
+  padding: 16rpx 0 24rpx;
+  text-align: center;
+  font-size: 22rpx;
+  color: var(--text-muted);
+}

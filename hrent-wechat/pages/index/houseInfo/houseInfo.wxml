@@ -1,8 +1,14 @@
 <!--pages/index/houseInfo/houseInfo.wxml-->
 <i-message id="message" />
-<view class="houseInfo">
+<view wx:if="{{loadFailed}}" class="empty-state">
+  <van-icon name="warning-o" size="40px" color="var(--text-muted)" />
+  <view class="empty-title">{{loadError}}</view>
+  <view class="btn btn-ghost empty-btn" bindtap="onBackHome">返回首页</view>
+</view>
+<view class="houseInfo" wx:else>
   <view class="hero">
     <swiper
+      wx:if="{{houseReource.picList.length}}"
       indicator-dots="{{imageSetting.indicatorDots}}"
       indicator-active-color="var(--bg-card)"
       class="picSwiper"
@@ -16,15 +22,17 @@
         </swiper-item>
       </block>
     </swiper>
-    <view class="fav-btn" bindtap="collectionChange">
-      <van-icon name="{{collection ? 'star' : 'star-o'}}" size="20px" color="{{collection ? 'var(--brand-accent)' : 'var(--text-secondary)'}}" />
+    <!-- 无图时不留 460rpx 白块：给一个可识别的占位 -->
+    <view wx:else class="hero-img hero-empty">
+      <van-icon name="photo-fail" size="32px" color="var(--text-muted)" />
+      <text class="hero-empty-text">房东暂未上传房源照片</text>
     </view>
   </view>
 
   <view class="price-card">
     <view class="price-row">
       <text class="price-symbol">¥</text>
-      <text class="price-num">{{houseReource.money}}</text>
+      <text class="price-num">{{priceText}}</text>
       <text class="price-unit">/月</text>
       <text wx:if="{{unitPriceText}}" class="price-unit2">{{unitPriceText}}</text>
       <text wx:if="{{houseReource.officialScore != null}}" class="badge-verified">已核验</text>
@@ -74,17 +82,30 @@
   </view>
 
   <view class="card">
-    <view class="card-title">周边环境</view>
+    <view class="card-head">
+      <view class="card-title">周边环境</view>
+      <!-- [D-01] 定位授权由用户主动触发，不再一进页面就被权限弹窗打断 -->
+      <view wx:if="{{hasLocation}}" class="loc-toggle {{showMyLocation ? 'loc-toggle-on' : ''}}" bindtap="toggleMyLocation">
+        <van-icon name="location-o" size="13px" />
+        <text class="loc-toggle-text">{{showMyLocation ? '已显示我的位置' : '显示我的位置'}}</text>
+      </view>
+    </view>
+    <!-- 没有经纬度时 map 会默认定位到城市中心并留下一个点位在错的地方，改用地址兜底 -->
     <map
+      wx:if="{{hasLocation}}"
       id="mapId"
       class="map"
       latitude="{{houseReource.latitude}}"
       longitude="{{houseReource.longitude}}"
-      bindmarkertap="onMarkerTap"
-      bindcallouttap="onCalloutTap"
-      bindlabeltap="onLabelTap"
       markers="{{markers}}"
+      scale="15"
+      show-location="{{showMyLocation}}"
+      bindmarkertap="onMarkerTap"
     ></map>
+    <view wx:else class="map map-empty">
+      <van-icon name="location-o" size="28px" color="var(--text-muted)" />
+      <text class="map-empty-text">{{houseReource.province}}{{houseReource.city}}{{houseReource.county}}{{houseReource.address || '暂无经纬度信息'}}</text>
+    </view>
   </view>
 
   <view class="card owner-card">
@@ -94,8 +115,8 @@
       <view class="owner-info">
         <view class="owner-name-row">
           <text class="owner-name">{{owner.name}}</text>
-          <image wx:if="{{owner.sex=='0'}}" src="../../../images/icon/gender/man.png" class="gender"></image>
-          <image wx:if="{{owner.sex=='1'}}" src="../../../images/icon/gender/woman.png" class="gender"></image>
+          <image wx:if="{{owner.sex=='0'}}" src="../../../images/icon/gender/man.png" class="gender" mode="aspectFit"></image>
+          <image wx:if="{{owner.sex=='1'}}" src="../../../images/icon/gender/woman.png" class="gender" mode="aspectFit"></image>
         </view>
         <view class="owner-meta">拥有房源 {{owner.houseNum}} 套</view>
         <view class="owner-line">

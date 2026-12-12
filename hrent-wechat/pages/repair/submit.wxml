@@ -1,66 +1,104 @@
 <!--repair/submit.wxml · 报修提交（设计文档 §4.5）-->
 <view class="page">
-  <view class="card" wx:if="{{leaseTitles.length > 1}}">
-    <view class="label">报修房源</view>
-    <picker mode="selector" range="{{leaseTitles}}" value="{{leaseIndex}}" bindchange="onLeaseChange">
-      <view class="picker-value">{{houseTitle || '请选择房源'}}<van-icon name="arrow" class="picker-arrow" /></view>
-    </picker>
-  </view>
+  <!-- [D-03] 前置态：加载中 / 未登录 / 租约拉取失败 / 无生效租约，四种情况都不渲染表单，
+       避免用户填完描述、传完照片才被「暂无生效租约，无法报修」拦下 -->
+  <view wx:if="{{loadingLease}}" class="gate-tip">正在确认你的租约…</view>
 
-  <view class="card">
-    <view class="label">报修类型 <text class="required">*</text></view>
-    <view class="chips">
-      <view
-        wx:for="{{types}}"
-        wx:key="value"
-        class="chip {{typeValue === item.value ? 'chip-active' : ''}}"
-        data-v="{{item.value}}"
-        bindtap="onTypeTap"
-      >{{item.label}}</view>
-    </view>
-  </view>
+  <empty-state
+    wx:elif="{{needLogin}}"
+    image="bill"
+    title="登录后才能报修"
+    desc="报修需要绑定你正在租住的房源，请先登录"
+    action-text="去登录"
+    bind:action="goLogin"
+  />
 
-  <view class="card">
-    <view class="label">问题描述 <text class="required">*</text></view>
-    <textarea
-      class="desc"
-      value="{{description}}"
-      maxlength="300"
-      placeholder="请描述具体故障位置与现象"
-      bindinput="onDescInput"
-    />
-    <view class="desc-count">{{descLen}}/300</view>
-  </view>
+  <empty-state
+    wx:elif="{{leaseError}}"
+    image="bill"
+    title="租约加载失败"
+    desc="网络异常，暂时无法确认你的生效租约"
+    action-text="重新加载"
+    bind:action="retryLease"
+  />
 
-  <view class="card">
-    <view class="label">现场照片<text class="label-sub">（最多 3 张，自动压缩）</text></view>
-    <view class="uploader">
-      <view class="up-item" wx:for="{{images}}" wx:key="key">
-        <image class="up-img" src="{{item.url}}" mode="aspectFill" data-i="{{index}}" bindtap="preview" />
-        <van-icon name="cross" class="up-del" data-i="{{index}}" bind:click="delImage" />
-      </view>
-      <view class="up-add" wx:if="{{images.length < 3}}" bindtap="chooseImages">
-        <van-icon name="plus" size="22px" />
-        <text class="up-tip">上传照片</text>
-      </view>
-    </view>
-  </view>
+  <empty-state
+    wx:elif="{{noLease}}"
+    image="house"
+    title="暂无生效租约"
+    desc="租房申请通过并签约后，才可以对租住的房源发起报修"
+    action-text="查看我的租约"
+    bind:action="toLease"
+  />
 
-  <view class="card">
-    <view class="label">期望上门时间</view>
-    <view class="time-row">
-      <picker mode="date" value="{{expectDate}}" bindchange="onDateChange">
-        <view class="picker-value {{expectDate ? '' : 'placeholder'}}">{{expectDate || '选择日期'}}</view>
-      </picker>
-      <picker mode="time" value="{{expectClock}}" bindchange="onClockChange">
-        <view class="picker-value {{expectClock ? '' : 'placeholder'}}">{{expectClock || '选择时间'}}</view>
+  <block wx:else>
+    <!-- 单条租约时不给选择器，直接在顶部说明报修对象 -->
+    <view class="card" wx:if="{{leaseTitles.length > 1}}">
+      <view class="label">报修房源 <text class="required">*</text></view>
+      <picker mode="selector" range="{{leaseTitles}}" value="{{leaseIndex}}" bindchange="onLeaseChange">
+        <view class="picker-value">{{houseTitle || '请选择房源'}}<van-icon name="arrow" class="picker-arrow" /></view>
       </picker>
     </view>
-  </view>
+    <view class="card" wx:elif="{{houseTitle}}">
+      <view class="label">报修房源</view>
+      <view class="lease-only">{{houseTitle}}</view>
+    </view>
 
-  <view class="footer">
-    <van-button type="primary" block loading="{{submitting}}" disabled="{{loadingLease}}" bind:click="submit">
-      提交报修
-    </van-button>
-  </view>
+    <view class="card">
+      <view class="label">报修类型 <text class="required">*</text></view>
+      <view class="chips">
+        <view
+          wx:for="{{types}}"
+          wx:key="value"
+          class="chip {{typeValue === item.value ? 'chip-active' : ''}}"
+          data-v="{{item.value}}"
+          bindtap="onTypeTap"
+        >{{item.label}}</view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="label">问题描述 <text class="required">*</text></view>
+      <textarea
+        class="desc"
+        value="{{description}}"
+        maxlength="300"
+        placeholder="请描述具体故障位置与现象"
+        bindinput="onDescInput"
+      />
+      <view class="desc-count">{{descLen}}/300</view>
+    </view>
+
+    <view class="card">
+      <view class="label">现场照片<text class="label-sub">（最多 3 张，自动压缩）</text></view>
+      <view class="uploader">
+        <view class="up-item" wx:for="{{images}}" wx:key="key">
+          <image class="up-img" src="{{item.url}}" mode="aspectFill" data-i="{{index}}" bindtap="preview" />
+          <van-icon name="cross" class="up-del" data-i="{{index}}" bind:click="delImage" />
+        </view>
+        <view class="up-add" wx:if="{{images.length < 3}}" bindtap="chooseImages">
+          <van-icon name="plus" size="22px" />
+          <text class="up-tip">上传照片</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="label">期望上门时间</view>
+      <view class="time-row">
+        <picker mode="date" value="{{expectDate}}" bindchange="onDateChange">
+          <view class="picker-value {{expectDate ? '' : 'placeholder'}}">{{expectDate || '选择日期'}}</view>
+        </picker>
+        <picker mode="time" value="{{expectClock}}" bindchange="onClockChange">
+          <view class="picker-value {{expectClock ? '' : 'placeholder'}}">{{expectClock || '选择时间'}}</view>
+        </picker>
+      </view>
+    </view>
+
+    <view class="footer">
+      <van-button type="primary" block loading="{{submitting}}" disabled="{{submitting}}" bind:click="submit">
+        提交报修
+      </van-button>
+    </view>
+  </block>
 </view>

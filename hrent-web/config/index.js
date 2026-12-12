@@ -90,7 +90,11 @@ module.exports = {
     // Paths
     assetsRoot: path.resolve(__dirname, '../dist'),
     assetsSubDirectory: 'static',
-    assetsPublicPath: './',
+    // 站点根为 /（deploy/nginx.conf 的 root /opt/hrent/web，API 走 /hrent 前缀）。
+    // 原来 './' 是相对路径：hash 路由下深链接或 CDN 回源会把 static/js 解析到错误目录，
+    // 且无法做「/static/** 长缓存 + 发版换 hash」这套缓存策略。
+    // 若将来部署到子路径（如 /web/），只需改这一处为 '/web/'。
+    assetsPublicPath: '/',
 
     /**
      * Source Maps

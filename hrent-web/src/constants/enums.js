@@ -199,3 +199,12 @@ export function labelOf(list, value) {
   const hit = (list || []).filter(function (x) { return x.value === value; });
   return hit.length ? hit[0].label : value;
 }
+
+/**
+ * 值是否命中枚举定义。
+ * labelOf 对未知值会「原样返回」，所以不能用「标签非空」判断状态是否认识：
+ * 后端下发数字 9 时会渲染出一个只有“9”的标签，比空标签更让人困惑。
+ */
+export function hasEnum(list, value) {
+  return (list || []).filter(function (x) { return x.value === value; }).length > 0;
+}

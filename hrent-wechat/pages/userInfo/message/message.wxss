@@ -27,7 +27,7 @@ page {
 .apply-count {
   margin-right: 16rpx;
   font-size: 24rpx;
-  color: var(--color-warning);
+  color: var(--color-warning-text);
 }
 
 .apply-all {
@@ -68,7 +68,7 @@ page {
 }
 
 .apply-type.rent {
-  color: var(--color-warning);
+  color: var(--color-warning-text);
   background: var(--bg-page);
 }
 

@@ -325,3 +325,14 @@ page{
   font-size: 22rpx;
   color: var(--text-muted);
 }
+/* [docs61-a11y] 失败态：与空态区分，给可点的重试，不让用户以为「没有房源」 */
+.error-state{
+  padding: 120rpx 0;
+  text-align: center;
+}
+.error-text{
+  display: block;
+  margin-bottom: 20rpx;
+  font-size: 26rpx;
+  color: var(--text-secondary);
+}

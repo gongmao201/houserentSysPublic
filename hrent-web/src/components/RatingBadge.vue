@@ -3,15 +3,17 @@
     <!-- [docs61-2.1 N1] 「新上」不再占用评分列（改挂房源列角标），本组件只表达评分 -->
     <span v-if="loading || failed" class="rating-badge__none">—</span>
     <span v-else class="rating-badge__score">
-      <el-rate
-        :value="displayScore"
-        :max="5"
-        disabled
-        :allow-half="true"
-        class="rating-badge__stars"
-      ></el-rate>
-      <span class="rating-badge__num tabular-nums">{{ displayScore.toFixed(1) }}</span>
-      <span class="rating-badge__count">（{{ reviewCount }} 评）</span>
+      <span class="rating-badge__line">
+        <el-rate
+          :value="displayScore"
+          :max="5"
+          disabled
+          :allow-half="true"
+          class="rating-badge__stars"
+        ></el-rate>
+        <span class="rating-badge__num tabular-nums">{{ displayScore.toFixed(1) }}</span>
+      </span>
+      <span class="rating-badge__count tabular-nums">{{ reviewCount }} 评</span>
     </span>
   </span>
 </template>
@@ -84,26 +86,43 @@ export default {
 .rating-badge {
   display: inline-flex;
   align-items: center;
+  white-space: nowrap;
 }
 .rating-badge__none {
   color: var(--text-muted);
 }
+/* 两行结构：星级+分数一行，评数单独一行；避免窄列里被拆成「3.（1 / 0 9评）」 */
 .rating-badge__score {
   display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  white-space: nowrap;
+  line-height: 18px;
+}
+.rating-badge__line {
+  display: inline-flex;
   align-items: center;
+  white-space: nowrap;
 }
 .rating-badge__stars {
   display: inline-block;
   line-height: 1;
+  flex-shrink: 0;
+}
+.rating-badge__stars /deep/ .el-rate__icon {
+  font-size: 12px;
+  margin-right: 1px;
 }
 .rating-badge__num {
-  margin-left: var(--space-1);
+  margin-left: 4px;
+  font-size: var(--font-caption);
   font-weight: 600;
   color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
 }
 .rating-badge__count {
-  margin-left: var(--space-1);
   font-size: var(--font-caption);
   color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 </style>

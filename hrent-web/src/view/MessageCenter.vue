@@ -53,6 +53,7 @@
         empty-text="暂无消息数据"
         :rows="3"
         keep-content
+        compact
         @retry="loadTrend"
       >
         <div id="messageTrend" class="chart"></div>

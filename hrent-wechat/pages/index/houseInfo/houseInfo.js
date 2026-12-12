@@ -35,6 +35,10 @@ Page({
     houseReource: {
 
     },
+    // 主价格文案：优先 moneyFen（分）换算，避免后端只回 moneyFen 时价格区整块空白
+    priceText: '--',
+    // 是否有可用经纬度：没有就不渲染地图，避免 marker 落在兜底坐标（广州）上误导用户
+    hasLocation: false,
     // [docs61-2.6] 双单位价副单位文案（元/㎡/月）
     unitPriceText: '',
     owner: {
@@ -46,7 +50,9 @@ Page({
     isOwner: false,
     preview3dEnabled: !!(host.features && host.features.preview3dEnabled),
     showModal: false,
-    viewTime: '',
+    // 默认值必须给：默认空串会提交出 "2026-12-12 " 这类没有时间的申请，后端直接判非法
+    showModal2: false,
+    viewTime: '10:00',
     viewDate: '',
     startDate: '',
     endDate: '',
@@ -55,9 +61,14 @@ Page({
     viewDateEnd: '',
     rentDateStart: '',
     rentDateEnd: '',
+    // 加载失败/房源下架时的空态
+    loadFailed: false,
+    loadError: '',
     // [UI-14] 提交守卫，防连点重复提交
     viewSubmitting: false,
-    rentSubmitting: false
+    rentSubmitting: false,
+    // [D-01] 是否在地图上显示用户当前位置：默认关，授权后（或历史上已授权）再开
+    showMyLocation: false
   },
 
   /**
@@ -68,82 +79,105 @@ Page({
     this.setData({
       id: options.id
     })
+    // [D-01] 已授权过的用户无需再点一次，直接恢复地图定位点
+    this.initLocationAuth()
     // console.log(this.data.id)
     //通过id查询出房源的全部信息
     let params = {
       id: this.data.id
     }
     api.post(path.path.getHouseById, params).then(res => {
+      const h = res && res.data ? res.data : null
+      if (!h || !h.id) {
+        // 房源不存在/已下架：给空态，别让用户对着一片空白猜
+        this.setData({ loadFailed: true, loadError: (res && res.message) || '房源不存在或已下架' })
+        return
+      }
       // [ROUND3-ENTRY] 判断当前登录用户是否房源房东（决定是否显示“编辑户型”）
       var login = wx.getStorageSync('loginData') || {}
-      var ownerId = res.data && res.data.createBy ? res.data.createBy.id : ''
+      var ownerId = h.createBy ? h.createBy.id : ''
       // [docs61-2.6] 双单位价：副单位 元/㎡/月，分→元精度走 moneyFen
-      var h = res.data || {}
       var fen = h.moneyFen != null ? h.moneyFen : (h.money != null ? Math.round(h.money * 100) : null)
+      // 主价格：整数元不显示 .00，有角分才留两位，避免「3200.00/月」这种报价观感
+      var priceText = '--'
+      if (fen != null && !isNaN(Number(fen))) {
+        var yuanNum = Number(fen) / 100
+        priceText = Number.isInteger(yuanNum) ? String(yuanNum) : yuanNum.toFixed(2)
+      } else if (h.money != null && h.money !== '') {
+        priceText = String(h.money)
+      }
       var unitPriceText = ''
       if (fen != null && h.area) {
         var yuan = fen / 100 / h.area
         unitPriceText = (yuan >= 100 ? Math.round(yuan) : Math.round(yuan * 10) / 10) + ' 元/㎡/月'
       }
+      // 地图：没有有效经纬度就不放 marker（原实现固定写广州坐标，房源在别的城市时点位是错的）
+      var lat = Number(h.latitude)
+      var lng = Number(h.longitude)
+      var hasLocation = isFinite(lat) && isFinite(lng) && lat !== 0 && lng !== 0
       this.setData({
-        houseReource: res.data,
+        houseReource: h,
+        priceText: priceText,
         unitPriceText: unitPriceText,
+        hasLocation: hasLocation,
+        markers: hasLocation ? [{
+          id: 1,
+          latitude: lat,
+          longitude: lng,
+          iconPath: '../../../images/icon/location.png',
+          width: 34,
+          height: 34,
+          callout: {
+            content: h.bizArea || h.address || '房源位置',
+            display: 'ALWAYS',
+            padding: 8,
+            borderRadius: 6,
+            fontSize: 12
+          }
+        }] : [],
         isOwner: !!(login && login.id && ownerId && login.id === ownerId)
       })
-      //console.log(this.data.houseReource)
       //根据房源信息查找房东信息
-      // console.log(this.data.houseReource.createBy.id)
-      let params = {
-        id: this.data.houseReource.createBy.id
+      if (ownerId) {
+        api.post(path.path.getUserById, { id: ownerId }).then(r2 => {
+          this.setData({
+            owner: (r2 && r2.data) || {}
+          })
+        }).catch(err => {
+          console.log(err)
+        })
       }
-      api.post(path.path.getUserById, params).then(res => {
-        // console.log(res)
+      // 未登录时不要读 loginData.id：storage 为空串会抛 TypeError，后面整段（含收藏态）都被 catch 吃掉
+      let userId = login && login.id
+      if (!userId) return
+      //查询这个房源有没有被用户收藏
+      api.post(path.path.findCollectionList, { userId: userId, houseId: h.id }).then(res2 => {
+        var list = (res2 && res2.data) || []
         this.setData({
-          owner: res.data
+          collection: list.length > 0,
+          collectionInfo: list.length > 0 ? list[0] : {}
         })
       }).catch(err => {
         console.log(err)
       })
-      //设置地图上的指示标
-      this.data.markers[0].latitude = this.data.houseReource.latitude;
-      this.data.markers[0].longitude = this.data.houseReource.longitude;
-      this.setData({
-        markers: this.data.markers
-      })
-
-      let userId = wx.getStorageSync('loginData').id;
-      //查询这个房源有没有被用户收藏
-      params = {
-        userId:userId,
-        houseId:this.data.houseReource.id
-      }
-      api.post(path.path.findCollectionList,params).then(res=>{
-        // console.log(res.data)
-        var collection = false;
-        var collectionInfo = {};
-        if(res.data.length>0){
-          collection = true
-          collectionInfo = res.data[0]
-        }
-        this.setData({
-          collection:collection,
-          collectionInfo:collectionInfo
-        })
-      }).catch(err=>{
-        console.log(err)
-      })
     }).catch(err => {
       console.log(err)
+      this.setData({ loadFailed: true, loadError: '房源加载失败，请下拉重试' })
     });
     // [UI-04] getMonth() 是 0 基，必须 +1；月/日补零，避免拼出 2026-12-6 这类非法日期
     var today = this.formatDate(new Date())
     // [UI-03] 看房日期：今天 ~ +90 天；租房结束日期：今天 ~ +5 年
     var plus90 = new Date()
     plus90.setDate(plus90.getDate() + 90)
+    // 租房默认一年起：原来 endDate 是空串，弹窗里是空选择框，提交后变成 " 23:59:59"
+    var plus1y = new Date()
+    plus1y.setFullYear(plus1y.getFullYear() + 1)
     var plus5y = new Date()
     plus5y.setFullYear(plus5y.getFullYear() + 5)
     this.setData({
       startDate: today,
+      viewDate: today,
+      endDate: this.formatDate(plus1y),
       viewDateStart: today,
       viewDateEnd: this.formatDate(plus90),
       rentDateStart: today,
@@ -206,13 +240,67 @@ Page({
   onShareAppMessage: function () {
 
   },
-  toApplyLook(e) {
-    console.log(this.data.houseReource)
-    let userId = wx.getStorageSync('loginData').id;
+  // 空态回首页：首页是 tabBar 页，必须 switchTab，navigateTo 会静默失败
+  onBackHome() {
+    wx.switchTab({ url: '/pages/index/index' })
+  },
+
+  // [D-01] 历史上已授权的用户直接恢复定位点，不打断浏览；未授权保持关闭
+  initLocationAuth() {
+    wx.getSetting({
+      success: (res) => {
+        const auth = (res && res.authSetting) || {}
+        if (auth['scope.userLocation'] === true) {
+          this.setData({ showMyLocation: true })
+        }
+      },
+      fail: () => {}
+    })
+  },
+
+  // [D-01] 授权动作放到用户点击时：map 的 show-location 会在渲染瞬间申请 scope.userLocation，
+  // app.json 未声明 permission 时开发版会反复弹「需要声明 scope.userLocation」并挡住整页交互。
+  toggleMyLocation() {
+    if (this.data.showMyLocation) {
+      this.setData({ showMyLocation: false })
+      return
+    }
+    wx.authorize({
+      scope: 'scope.userLocation',
+      success: () => {
+        this.setData({ showMyLocation: true })
+        wx.showToast({ title: '已显示你的位置', icon: 'none' })
+      },
+      fail: () => {
+        // 拒绝过一次后 authorize 不再弹窗，只能引导去设置页开启
+        wx.showModal({
+          title: '需要位置权限',
+          content: '开启后可在地图上标注你的位置，便于判断与房源的距离。',
+          confirmText: '去设置',
+          cancelText: '暂不需要',
+          success: (r) => {
+            if (r.confirm) wx.openSetting()
+          }
+        })
+      }
+    })
+  },
+  toApplyLook() {
+    const login = wx.getStorageSync('loginData') || {}
+    const houseId = this.data.houseReource && this.data.houseReource.id
+    if (!houseId) {
+      wx.showToast({ title: '房源信息未加载', icon: 'none' })
+      return
+    }
+    if (!login.id) {
+      wx.showToast({ title: '请先登录', icon: 'none' })
+      wx.switchTab({ url: '/pages/userInfo/myInfo' })
+      return
+    }
     //查询当前登录用户是否已经有这个房源的申请，并且状态为0或者1的
     let params = {
-      applyUserId:userId,
-      houseId:this.data.houseReource.id
+      applyUserId: login.id,
+      houseId: houseId
     }
     api.post(path.path.getViewApplyByEntity,params).then(res=>{
       //如果查询出来的数据还有状态没有处理的，提示用户先取消旧申请
@@ -236,80 +324,69 @@ Page({
       })
     }).catch(err=>{
       console.log(err)
+      wx.showToast({ title: '网络异常，请稍后重试', icon: 'none' })
     })
-    
   },
-  toApplyRent(e) {
-    console.log(this.data.houseReource)
-    let userId = wx.getStorageSync('loginData').id;
-    //查询当前登录用户是否已经有这个房源的申请，并且状态为0或者1的
-    let params = {
-      applyUserId:userId,
-      houseId:this.data.houseReource.id
-    }
-    api.post(path.path.getRentApplyByEntity,params).then(res=>{
-      //如果查询出来的数据还有状态没有处理的，提示用户先处理旧申请
-      if(res.data!=null){
-        if(res.data.state==0||res.data.state==1){
-          // [UI-05] 病句改写 + 「去查看」直达申请页
-          wx.showModal({
-            title: '已有进行中的申请',
-            content: '你已有一个进行中的租房申请（待审批/已通过待付押金）。可先在【我的-租房申请】处理，再来申请',
-            confirmText: '去查看',
-            cancelText: '知道了',
-            success: r => {
-              if (r.confirm) wx.navigateTo({ url: '/pages/apply/apply' })
-            }
-          })
-          return;
-        }
-      }
-      //继续流程
-      //判断用户是否已经登录
-    if (wx.getStorageSync('isLogin') == true) {
-      //判断当前登录用户有没有手机号，如果没有手机号，那么就获取用户的手机号
-      if (wx.getStorageSync('loginData').mobile == null) {
-        //获取code，向后台发送获取手机号
-        // console.log(e.detail.code)
-        let params = {
-          code: e.detail.code
-        }
-        api.post(path.path.getUserNumber, params).then(res => {
-          // console.log(res.data)
-          //储存用户信息，将用户的手机号储存起来
-          let userId = wx.getStorageSync('loginData').id;
-          let params = {
-            id: userId,
-            mobile: res.data
-          }
-          api.post(path.path.userSave, params).then(res => {
 
-          }).catch(err => {
-            console.log(err)
+  // 我 要 租 房：按钮是 open-type="getPhoneNumber"，e.detail.code 只在用户同意后才有
+  toApplyRent(e) {
+    const login = wx.getStorageSync('loginData') || {}
+    const houseId = this.data.houseReource && this.data.houseReource.id
+    if (!houseId) {
+      wx.showToast({ title: '房源信息未加载', icon: 'none' })
+      return
+    }
+    if (!login.id) {
+      wx.setStorageSync('isLogin', false)
+      wx.showToast({ title: '请先登录', icon: 'none' })
+      wx.switchTab({ url: '/pages/userInfo/myInfo' })
+      return
+    }
+    const detail = (e && e.detail) || {}
+    const phoneCode = detail.code
+    const denied = /deny|cancel/i.test(detail.errMsg || '')
+    let params = {
+      applyUserId: login.id,
+      houseId: houseId
+    }
+    api.post(path.path.getRentApplyByEntity, params).then(res => {
+      //如果查询出来的数据还有状态没有处理的，提示用户先处理旧申请
+      if (res.data != null && (res.data.state == 0 || res.data.state == 1)) {
+        // [UI-05] 病句改写 + 「去查看」直达申请页
+        wx.showModal({
+          title: '已有进行中的申请',
+          content: '你已有一个进行中的租房申请（待审批/已通过待付押金）。可先在【我的-租房申请】处理，再来申请',
+          confirmText: '去查看',
+          cancelText: '知道了',
+          success: r => {
+            if (r.confirm) wx.navigateTo({ url: '/pages/apply/apply' })
+          }
+        })
+        return
+      }
+      // 没有手机号且用户拒绝授权：不弹空的申请框，直接说明为什么需要
+      if (!login.mobile) {
+        if (denied || !phoneCode) {
+          wx.showToast({ title: '需授权手机号才能提交租房申请', icon: 'none' })
+          return
+        }
+        api.post(path.path.getUserNumber, { code: phoneCode }).then(r2 => {
+          const mobile = r2 && r2.data
+          if (!mobile) return
+          return api.post(path.path.userSave, { id: login.id, mobile: mobile }).then(() => {
+            // 手机号落库后再刷新本地登录信息，避免下次进来又走一遍授权
+            return api.post(path.path.getLoginData).then(r3 => {
+              if (r3 && r3.data) wx.setStorageSync('loginData', r3.data)
+            })
           })
         }).catch(err => {
-          console.log(err)
-        });
-        //更新完成用户信息之后重新查询登录用户的信息
-        api.post(path.path.getLoginData).then(res => {
-          // console.log(res);
-          wx.setStorageSync('loginData', res.data);
-        }).catch(err => {
-          console.log(err)
+          console.log('手机号换取失败', err)
         })
       }
-      this.setData({
-        showModal2: true
-      })
-    } else {
-      //跳转到个人信息页面进行登录操作
-      wx.setStorageSync('isLogin', false)
-      wx.switchTab({
-        url: '/pages/userInfo/myInfo',
-      })
-    }
-    }).catch(err=>{
+      this.setData({ showModal2: true })
+    }).catch(err => {
       console.log(err)
+      wx.showToast({ title: '网络异常，请稍后重试', icon: 'none' })
     })
   },
   // [ROUND3-ENTRY] 咨询房东：POST /chat/conversations get-or-create，再进聊天室
@@ -412,6 +489,10 @@ Page({
       return
     }
     let houseId = this.data.houseReource.id
+    if (!this.data.endDate) {
+      $Toast({ content: '请选择租房结束日期' })
+      return
+    }
     let endDate = this.data.endDate + " 23:59:59"
     let userId = wx.getStorageSync('loginData').id;
     this.setData({ rentSubmitting: true })
@@ -441,6 +522,9 @@ Page({
           text: baseMessage.addRentApply(),
           state: 0
         })
+      } else {
+        // 后端拒绝时原来完全静默（弹窗不关、无提示），用户会以为按钮坏了
+        $Toast({ content: (res && res.message) || '提交失败，请稍后重试' })
       }
     }).catch(err => {
       this.setData({ rentSubmitting: false })
@@ -455,6 +539,11 @@ Page({
       return
     }
     let userId = wx.getStorageSync('loginData').id;
+    // 日期/时间没选全时拼出来的是 "2026-12-12 " 这种非法时间，先拦住
+    if (!this.data.viewDate || !this.data.viewTime) {
+      $Toast({ content: '请选择看房日期和时间' })
+      return
+    }
     //处理看房时间
     let params = {
       applyUserId: userId,
@@ -466,6 +555,11 @@ Page({
     //向后端发送请求
     api.post(path.path.addViewApply, params).then(res => {
       this.setData({ viewSubmitting: false })
+      // 原来不看返回码就弹「已提交」，后端拒绝时提示与真实状态相反
+      if (!res || (res.code != 200 && res.code != '200')) {
+        $Toast({ content: (res && res.message) || '提交失败，请稍后重试' })
+        return
+      }
       $Message({
         content: '看房申请已提交，请前往申请页面查看详情',
         type: 'success'
@@ -489,6 +583,20 @@ Page({
       $Toast({ content: '提交失败，请稍后重试' })
     })
   },
+  // 点地图气泡直接调起系统地图导航（原来绑了三个不存在的方法，点了没反应）
+  onMarkerTap() {
+    const h = this.data.houseReource || {}
+    const lat = Number(h.latitude)
+    const lng = Number(h.longitude)
+    if (!isFinite(lat) || !isFinite(lng)) return
+    wx.openLocation({
+      latitude: lat,
+      longitude: lng,
+      name: h.bizArea || h.address || '房源位置',
+      address: [h.province, h.city, h.county, h.address].filter(Boolean).join(''),
+      scale: 16
+    })
+  },
   // [UI-02] 统一站内信发送：走 message/save，失败打日志不吞错
   sendOwnerMessage(params) {
     api.post(path.path.changeMessage, params).then(res => {
@@ -506,7 +614,15 @@ Page({
     if (this.data.collecting) {
       return;
     }
-    let userId = wx.getStorageSync('loginData').id;
+    // [D-02] 未登录先给明确引导：原来拿 userId=undefined 直接发收藏请求，
+    // 后端拒绝后只提示「操作失败」，用户不知道是没登录还是收藏功能坏了
+    const login = wx.getStorageSync('loginData') || {}
+    if (!login.id) {
+      wx.showToast({ title: '请先登录后再收藏', icon: 'none' })
+      wx.switchTab({ url: '/pages/userInfo/myInfo' })
+      return;
+    }
+    let userId = login.id;
     const wasCollected = !!this.data.collection;
     this.setData({ collecting: true });
     const done = (ok, tip) => {

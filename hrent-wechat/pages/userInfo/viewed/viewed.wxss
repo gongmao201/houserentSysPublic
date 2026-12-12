@@ -1,1 +1,16 @@
 @import "../../../styles/list.wxss";
+
+/* [docs61-a11y] 加载与失败态：与真实空态区分，失败给可点的重试 */
+.list-tip {
+  padding: 120rpx 0;
+  text-align: center;
+  font-size: 26rpx;
+  color: var(--text-muted);
+}
+.list-error {
+  color: var(--text-secondary);
+}
+.retry {
+  color: var(--brand-primary);
+  font-weight: 600;
+}

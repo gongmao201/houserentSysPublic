@@ -1,10 +1,12 @@
 <!-- custom-tab-bar/index.wxml · 自定义 tabBar -->
 <view class="tabbar">
   <view
-    class="tab"
+    class="tab {{item.pagePath === current ? 'tab-on' : ''}}"
     wx:for="{{list}}"
     wx:key="pagePath"
     data-path="{{item.pagePath}}"
+    hover-class="tab-hover"
+    hover-stay-time="80"
     bindtap="switchTab"
   >
     <image class="tab-icon" src="/images/icon/{{item.src}}" mode="aspectFit" />

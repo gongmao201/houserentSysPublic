@@ -8,7 +8,7 @@
 :host {
   --bg-card: #FFFFFF;
   --border-base: #E5E7EB;
-  --text-muted: #9CA3AF;
+  --text-muted: #667085;
   --brand-primary: #0B6EF8;
 }
 
@@ -19,20 +19,25 @@
   bottom: 0;
   z-index: 999;
   display: flex;
-  align-items: center;
-  height: 100rpx;
+  align-items: stretch;
+  height: 108rpx;
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--bg-card, #FFFFFF);
   border-top: 1rpx solid var(--border-base, #E5E7EB);
 }
 
+/* 命中区 108rpx 高，整格可点；按下有底色反馈 */
 .tab {
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 100rpx;
+  height: 108rpx;
+}
+
+.tab-hover {
+  background: rgba(11, 110, 248, 0.06);
 }
 
 .tab-icon {
@@ -40,13 +45,32 @@
   height: 48rpx;
 }
 
+/* 文字 24→28rpx（14px）：4 个 tab 仍单行放下，同时给适老/大屏留余量 */
 .tab-text {
   margin-top: 4rpx;
-  font-size: 20rpx;
-  line-height: 28rpx;
-  color: var(--text-muted, #9CA3AF);
+  font-size: 28rpx;
+  line-height: 36rpx;
+  color: var(--text-muted, #667085);
+}
+
+/* 选中态：主色 + 加粗 + 顶部指示条，切换结果一眼可见 */
+.tab-on {
+  position: relative;
+}
+
+.tab-on::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 48rpx;
+  height: 4rpx;
+  margin-left: -24rpx;
+  border-radius: 0 0 4rpx 4rpx;
+  background: var(--brand-primary, #0B6EF8);
 }
 
 .tab-text.on {
   color: var(--brand-primary, #0B6EF8);
+  font-weight: 600;
 }

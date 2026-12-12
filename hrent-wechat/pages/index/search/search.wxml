@@ -1,5 +1,4 @@
 <!--pages/index/search/search.wxml-->
-<wxs src="../../../utils/price.wxs" module="priceWx" />
 <view class="container">
   <view class="topbar">
     <view class="search-pill">
@@ -102,34 +101,22 @@
   </view>
 
   <view class="houseList">
-    <empty-state wx:if="{{!houseList.length}}" image="house" title="还没有房源" desc="换个条件试试" action-text="清空筛选，看看全部房源" bind:action="clearAndSearch" />
-    <view
-      class="card"
-      wx:for="{{houseList}}"
-      wx:key="id"
-      data-id="{{item.id}}"
-      bindtap="toHouseInfo"
-    >
-      <image
-        wx:if="{{item.picList && item.picList.length}}"
-        class="card-cover"
-        src="{{picLocal + item.picList[0].url}}"
-        mode="aspectFill"
-      />
-      <view wx:else class="card-cover house-noimg"></view>
-
-      <view class="card-body">
-        <view class="card-title">{{item.rentType == 0 ? '整租' : '合租'}} · {{item.houseType}} · {{item.area}}㎡</view>
-        <view class="card-sub">{{item.province}}{{item.city}}{{item.county}}{{item.address}}</view>
-        <view class="card-tags">
-          <text class="tag" wx:for="{{item.tagList}}" wx:for-item="t" wx:key="name">{{t.name}}</text>
-        </view>
-        <view class="card-foot">
-          <view class="price"><text class="price-symbol">¥</text>{{item.money}}<text class="price-suffix">/月</text><text wx:if="{{priceWx.unit(item)}}" class="unit-price">{{priceWx.unit(item)}}</text><text wx:if="{{priceWx.verified(item)}}" class="badge-verified">已核验</text></view>
-          <text class="card-meta">{{item.buildTime}}年建</text>
-        </view>
-      </view>
+    <!-- [docs61-a11y] 先判加载/失败再判空，避免首屏闪「还没有房源」、失败当没数据 -->
+    <van-skeleton wx:if="{{loading && !houseList.length}}" row="5" title />
+    <empty-state wx:elif="{{!loading && !error && !houseList.length}}" image="house" title="还没有房源" desc="换个条件试试" action-text="清空筛选，看看全部房源" bind:action="clearAndSearch" />
+    <view wx:elif="{{error && !houseList.length}}" class="error-state">
+      <text class="error-text">房源加载失败</text>
+      <van-button size="mini" type="primary" bind:click="searchHouse">重试</van-button>
     </view>
+    <block wx:else>
+      <house-card
+        wx:for="{{houseList}}"
+        wx:key="id"
+        item="{{item}}"
+        pic-base="{{picLocal}}"
+        bind:house="toHouseInfo"
+      />
+    </block>
   </view>
   <i-load-more loading="{{ bottomLoading }}" />
 </view>

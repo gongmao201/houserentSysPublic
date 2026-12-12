@@ -12,6 +12,15 @@
 
   <view class="body">
     <van-skeleton wx:if="{{loading && bills.length === 0}}" row="4" title />
+    <!-- [D-02] 未登录给登录引导，不再冒充「暂无账单」 -->
+    <empty-state
+      wx:elif="{{needLogin}}"
+      image="bill"
+      title="登录后查看账单"
+      desc="登录同步你的租约账单与缴费记录"
+      action-text="去登录"
+      bind:action="goLogin"
+    />
     <empty-state wx:elif="{{!loading && !error && bills.length === 0}}" image="bill" title="暂无账单" desc="入住后房东生成的账单会出现在这里" />
     <view wx:elif="{{error}}" class="error-state">
       <text class="error-text">账单加载失败</text>

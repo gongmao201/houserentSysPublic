@@ -1,0 +1,82 @@
+<!--pages/contract/list/list.wxml · 我的合同列表-->
+<view class="page">
+  <view class="tabs">
+    <view
+      wx:for="{{tabs}}"
+      wx:key="value"
+      class="tab {{active === item.value ? 'tab-active' : ''}}"
+      data-v="{{item.value}}"
+      bindtap="onTab"
+    >{{item.label}}</view>
+  </view>
+
+  <view class="body">
+    <van-skeleton wx:if="{{loading && list.length === 0}}" row="5" title />
+
+    <!-- [D-02] 未登录给登录引导，不再冒充「暂无合同」 -->
+    <empty-state
+      wx:elif="{{needLogin}}"
+      image="bill"
+      title="登录后查看合同"
+      desc="登录同步你作为租客或房东的全部合同"
+      action-text="去登录"
+      bind:action="goLogin"
+    />
+
+    <empty-state
+      wx:elif="{{!loading && !error && list.length === 0}}"
+      image="bill"
+      title="暂无合同"
+      desc="房东发起合同后会出现在这里，待确认与待签署都会提醒你"
+      action-text="去看房"
+      bind:action="toHouse"
+    />
+
+    <view wx:elif="{{error}}" class="error-state">
+      <text class="error-text">合同加载失败</text>
+      <van-button size="mini" type="primary" bind:click="retry">重试</van-button>
+    </view>
+
+    <block wx:else>
+      <view class="count-line">共 {{total}} 份合同</view>
+
+      <view
+        class="contract-card"
+        wx:for="{{list}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="toDetail"
+      >
+        <view class="card-head">
+          <text class="contract-no">{{item.contractNo}}</text>
+          <van-tag type="{{item.tagType}}">{{item.statusText}}</van-tag>
+        </view>
+
+        <view class="card-address">{{item.addressText}}</view>
+
+        <view class="card-row">
+          <text class="row-label">租期</text>
+          <text class="row-value">{{item.startText}} 至 {{item.endText}}</text>
+        </view>
+
+        <view class="card-row">
+          <text class="row-label">月租</text>
+          <text class="row-value row-money">¥{{item.rentYuan}}/月</text>
+          <text class="row-label row-gap">押金</text>
+          <text class="row-value">¥{{item.depositYuan}}</text>
+        </view>
+
+        <view class="card-foot">
+          <text class="side-tag">{{item.sideText}}</text>
+          <view class="go-detail">
+            <text class="go-text">查看详情</text>
+            <van-icon name="arrow" size="12px" />
+          </view>
+        </view>
+      </view>
+
+      <view wx:if="{{bottomLoading}}" class="list-end">加载中…</view>
+      <view wx:elif="{{noMore && list.length > 0}}" class="list-end">没有更多了</view>
+    </block>
+  </view>
+</view>

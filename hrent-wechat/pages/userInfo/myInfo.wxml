@@ -56,7 +56,7 @@
         <text class="grid-text">我的账单</text>
       </view>
       <view class="grid-item" bindtap="toRepair">
-        <van-icon name="tools" size="48rpx" class="grid-icon" />
+        <van-icon name="setting-o" size="48rpx" class="grid-icon" />
         <text class="grid-text">我的报修</text>
       </view>
       <view class="grid-item" bindtap="toCollection">
@@ -88,6 +88,14 @@
       <text class="cell-label">我的聊天</text>
       <view class="cell-right">
         <van-icon name="chat-o" size="14px" />
+        <van-icon name="arrow" size="12px" class="chevron" />
+      </view>
+    </view>
+    <!-- [docs61-contract] 合同入口：待确认/待签署都从这里进 -->
+    <view class="cell" bindtap="toContract">
+      <text class="cell-label">我的合同</text>
+      <view class="cell-right">
+        <text class="cell-value">确认 / 签署进度</text>
         <van-icon name="arrow" size="12px" class="chevron" />
       </view>
     </view>

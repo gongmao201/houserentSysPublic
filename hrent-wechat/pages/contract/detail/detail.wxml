@@ -1,0 +1,106 @@
+<!--pages/contract/detail/detail.wxml · 合同详情-->
+<view class="page {{actions.length ? 'page-with-bar' : ''}}">
+  <van-skeleton wx:if="{{loading}}" row="6" title />
+
+  <view wx:elif="{{error}}" class="error-state">
+    <text class="error-text">合同加载失败</text>
+    <van-button size="mini" type="primary" bind:click="retry">重试</van-button>
+  </view>
+
+  <block wx:else>
+    <!-- 状态头：状态 + 一句人话解释 -->
+    <view class="status-head">
+      <view class="status-line">
+        <text class="status-title">{{statusText}}</text>
+        <van-tag type="{{statusType}}">{{detail.status === 'SIGNED' ? '已生效' : '签约前'}}</van-tag>
+      </view>
+      <text class="status-hint">{{statusHint}}</text>
+      <text class="status-no">合同编号 {{detail.contractNo}}</text>
+    </view>
+
+    <!-- 合同信息 -->
+    <view class="card">
+      <view class="card-title">合同信息</view>
+
+      <view class="info-row">
+        <text class="info-label">房源</text>
+        <text class="info-value">{{detail.addressText}}</text>
+      </view>
+      <view class="info-row">
+        <text class="info-label">租客</text>
+        <text class="info-value">{{detail.tenantName || '—'}}</text>
+      </view>
+      <view class="info-row">
+        <text class="info-label">房东</text>
+        <text class="info-value">{{detail.landlordName || '—'}}</text>
+      </view>
+      <view class="info-row">
+        <text class="info-label">租期</text>
+        <text class="info-value">{{detail.startText}} 至 {{detail.endText}}</text>
+      </view>
+      <view class="info-row">
+        <text class="info-label">月租</text>
+        <text class="info-value money">¥{{detail.rentYuan}}/月</text>
+      </view>
+      <view class="info-row">
+        <text class="info-label">押金</text>
+        <text class="info-value">¥{{detail.depositYuan}}</text>
+      </view>
+      <view class="info-row">
+        <text class="info-label">付款日</text>
+        <text class="info-value">每月 {{detail.payDay}} 日</text>
+      </view>
+      <view class="info-row" wx:if="{{detail.remark}}">
+        <text class="info-label">备注</text>
+        <text class="info-value">{{detail.remark}}</text>
+      </view>
+      <view class="info-row">
+        <text class="info-label">创建时间</text>
+        <text class="info-value">{{detail.createText}}</text>
+      </view>
+    </view>
+
+    <!-- 状态流转记录：只增不改，来自 lease_contract_log -->
+    <view class="card">
+      <view class="card-title">状态记录</view>
+      <view class="timeline">
+        <view class="tl-item" wx:for="{{logs}}" wx:key="id">
+          <view class="tl-dot"></view>
+          <view class="tl-body">
+            <view class="tl-head">
+              <text class="tl-action">{{item.actionText}}</text>
+              <text class="tl-time">{{item.timeText}}</text>
+            </view>
+            <text class="tl-desc" wx:if="{{item.remark}}">{{item.remark}}</text>
+            <text class="tl-desc" wx:elif="{{item.toText}}">状态变为「{{item.toText}}」</text>
+          </view>
+        </view>
+        <view wx:if="{{logs.length === 0}}" class="tl-empty">暂无流转记录</view>
+      </view>
+    </view>
+
+    <!-- 已签署：给履约入口，避免用户签完没下一步 -->
+    <view wx:if="{{detail.status === 'SIGNED'}}" class="card lease-entry" bindtap="toLease">
+      <view class="lease-left">
+        <van-icon name="idcard" size="18px" class="lease-icon" />
+        <text class="lease-text">合同已生成租约，查看履约与账单</text>
+      </view>
+      <van-icon name="arrow" size="12px" />
+    </view>
+  </block>
+
+  <!-- 底部操作栏：只出现当前角色能执行的动作 -->
+  <view class="action-bar" wx:if="{{actions.length}}">
+    <van-button
+      wx:for="{{actions}}"
+      wx:key="key"
+      size="large"
+      type="{{item.type}}"
+      plain="{{item.plain}}"
+      loading="{{acting}}"
+      data-key="{{item.key}}"
+      bind:click="onAction"
+      class="action-btn"
+    >{{item.text}}</van-button>
+  </view>
+</view>
