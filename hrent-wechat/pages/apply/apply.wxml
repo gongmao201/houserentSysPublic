@@ -9,7 +9,20 @@
     <button size="mini" type="warn" bindtap="toHandleRent">处理租房申请</button>
   </view>
 
-  <view class="list">
+  <!-- [A-C2] 四态收口：加载中 / 未登录引导 / 加载失败重试 / 真空态 -->
+  <view wx:if="{{loading && !list.length}}" class="list-tip">加载中…</view>
+  <empty-state
+    wx:elif="{{needLogin}}"
+    image="message"
+    title="登录后查看你的申请"
+    desc="登录同步看房与租房申请进度"
+    action-text="去登录"
+    bind:action="goLogin"
+  />
+  <view wx:elif="{{error}}" class="list-tip list-error">
+    加载失败，<text class="retry" bindtap="retry">点此重试</text>
+  </view>
+  <view wx:else class="list">
     <view class="card" wx:for="{{list}}" wx:key="id">
       <view class="card-title">{{item._title}}</view>
       <view class="addr">{{item._addr}}</view>
@@ -29,6 +42,13 @@
         <button size="mini" type="warn" data-id="{{item.id}}" bindtap="cancel">取消申请</button>
       </view>
     </view>
-    <empty-state wx:if="{{!list.length}}" image="message" title="暂无{{tab === 'view' ? '看房' : '租房'}}申请" desc="在房源详情页提交申请，会出现在这里" />
+    <empty-state
+      wx:if="{{!list.length}}"
+      image="message"
+      title="暂无{{tab === 'view' ? '看房' : '租房'}}申请"
+      desc="在房源详情页提交申请，会出现在这里"
+      action-text="去找房源"
+      bind:action="toIndex"
+    />
   </view>
 </view>

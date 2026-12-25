@@ -26,7 +26,10 @@ import java.util.Date;
  * 双验期（docs/13 §2.3）：换签发库当天老 token 不能全量失效。
  *   - 新 token 带 claim `vt=2`，按 token.expire-days 严格校验，过期即失效；
  *   - 老 token（无 `vt` claim）先用当前密钥验签，验不过再回退 token.legacy-secret 验签；
- *   - 老 token 过期后仍可在 token.legacy-grace-days（默认 7 天）内使用，给前端留出换 token 窗口。
+ *   - 老 token 过期后仍可在 token.legacy-grace-days 内使用，给前端留出换 token 窗口。
+ *     [A-S5] 该宽限默认由 7 天降为 1 天（24h）：token 有效期 7 天 + 宽限 7 天，
+ *     意味着一个早已过期的老 token 实际最长可用 14 天，密钥轮换/泄露后的暴露窗口直接翻倍。
+ *     需要更长的换 token 窗口时显式调大 TOKEN_LEGACY_GRACE_DAYS，并在发布说明里写清代价。
  */
 public class TokenUtils {
 
@@ -34,7 +37,8 @@ public class TokenUtils {
     public static final String FALLBACK_SECRET = "<SET_VIA_ENV_JWT_SECRET>";
 
     private static final long DEFAULT_EXPIRE_DAYS = 7L;
-    private static final long DEFAULT_LEGACY_GRACE_DAYS = 7L;
+    /** [A-S5] 老 token 过期宽限：7 天 → 1 天，压缩密钥轮换/泄露后的实际可用窗口 */
+    private static final long DEFAULT_LEGACY_GRACE_DAYS = 1L;
 
     private static volatile String secret;
     private static volatile String legacySecret;
@@ -66,7 +70,7 @@ public class TokenUtils {
      * @param resolvedSecret     新 token 签发/验签密钥
      * @param resolvedExpireDays 新 token 有效期（天）
      * @param resolvedLegacy     老 token 的兜底密钥，未配置时回退为新密钥
-     * @param graceDays          老 token 过期后的宽限天数（默认 7）
+     * @param graceDays          老 token 过期后的宽限天数（默认 1，见 A-S5）
      */
     public static void configure(String resolvedSecret, long resolvedExpireDays,
                                  String resolvedLegacy, long graceDays) {

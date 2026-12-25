@@ -13,11 +13,15 @@ import com.wt.hrentSystem.common.util.TokenUtils;
 import com.wt.hrentSystem.common.util.UserUtils;
 import com.wt.hrentSystem.wechat.entity.WechatUser;
 import org.apache.commons.lang.StringUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -30,6 +34,9 @@ import java.util.Map;
  */
 @Service
 public class WechatService {
+
+    /** [A-S7] 统一走 slf4j：日志级别、appender、traceId 由 logback 管，不再 System.err 直写 */
+    private static final Logger log = LoggerFactory.getLogger(WechatService.class);
 
     @Resource
     private UserDao userDao;
@@ -138,17 +145,51 @@ public class WechatService {
     }
 
     private String code2session(String code) {
-        String url = "https://api.weixin.qq.com/sns/jscode2session?appid=" + appId
-                + "&secret=" + appSecret
-                + "&js_code=" + code
-                + "&grant_type=authorization_code";
+        // [A-S7] 参数一律 URL 编码：code/appSecret 里出现 + / = & 时，手工拼接会改变查询串结构，
+        // 表现为「偶发 40029 invalid code」这类极难定位的登录失败。
+        // 日志改 slf4j（原来 System.err 直写，绕过日志框架：没有级别、没有 traceId、不落 appender），
+        // 且绝不打印 appSecret；code 只打前 6 位用于关联排查。
         try {
+            String url = "https://api.weixin.qq.com/sns/jscode2session?appid=" + enc(appId)
+                    + "&secret=" + enc(appSecret)
+                    + "&js_code=" + enc(code)
+                    + "&grant_type=authorization_code";
             String body = HttpUtil.get(url, 5000);
             JSONObject json = JSON.parseObject(body);
-            return json.getString("openid");
+            if (json == null) {
+                log.warn("[wechat] jscode2session 返回空体，code={}", mask(code));
+                return null;
+            }
+            String openid = json.getString("openid");
+            if (StringUtils.isBlank(openid)) {
+                // 微信侧错误码（40029/45011/40226 等）是排障唯一线索，errcode/errmsg 不含敏感信息
+                log.warn("[wechat] jscode2session 未返回 openid：errcode={}, errmsg={}, code={}",
+                        json.getString("errcode"), json.getString("errmsg"), mask(code));
+            }
+            return openid;
         } catch (Exception e) {
-            System.err.println("[WechatService] jscode2session 调用失败: " + e.getMessage());
+            log.error("[wechat] jscode2session 调用失败：{}，code={}", e.getMessage(), mask(code), e);
             return null;
         }
+    }
+
+    private static String enc(String value) {
+        if (value == null) {
+            return "";
+        }
+        try {
+            return URLEncoder.encode(value, "UTF-8");
+        } catch (UnsupportedEncodingException e) {
+            // UTF-8 一定存在，不会走到这里
+            throw new IllegalStateException("JVM 不支持 UTF-8", e);
+        }
+    }
+
+    /** 日志用的 code 脱敏：只保留前 6 位，够关联同一次登录，不足以重放（有效期本就只有 5 分钟） */
+    private static String mask(String code) {
+        if (code == null || code.isEmpty()) {
+            return "";
+        }
+        return code.length() <= 6 ? code : code.substring(0, 6) + "***";
     }
 }

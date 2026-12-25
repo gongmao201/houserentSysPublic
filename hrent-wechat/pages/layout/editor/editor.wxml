@@ -16,6 +16,12 @@
       <button class="load-btn" size="mini" loading="{{loading}}" bindtap="loadLayout">加载</button>
     </view>
     <view class="status">{{status}}</view>
+    <!-- [A-S2] 登录态失效时显式引导：以前请求层把 code 600 当成功返回，
+         编辑器照常渲染成「空户型」，用户画半天点保存可能直接覆盖房东已有数据 -->
+    <view class="need-login" wx:if="{{needLogin}}">
+      <text class="need-login-text">登录已过期，户型数据没有读到。请先重新登录，再编辑保存，避免误覆盖已有户型。</text>
+      <button class="need-login-btn" size="mini" bindtap="goLogin">去登录</button>
+    </view>
   </view>
 
   <scroll-view class="toolbar" scroll-x="true" show-scrollbar="false">

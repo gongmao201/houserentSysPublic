@@ -573,6 +573,15 @@ function Invoke-Build {
 function Invoke-BuildWeb {
     $npm = Get-Command npm.cmd -ErrorAction SilentlyContinue
     if (-not $npm) { Die "未找到 npm。请安装 Node.js 16+（推荐 18/20 LTS）。" }
+    # [A-C1] 与 start.sh 同一口径：后端把 dist 映射在 /hrent/web/** 下，
+    # 构建期必须让 webpack 的 output.publicPath 等于这个前缀，否则产物里的
+    # /static/** 落在 context-path /hrent 之外 → 按文档地址打开就是白屏。
+    # 需要站点根形态（IIS/nginx root）时显式覆盖：
+    #   $env:HRENT_WEB_PUBLIC_PATH='/'; start.cmd build-web
+    if (-not $env:HRENT_WEB_PUBLIC_PATH) {
+        $env:HRENT_WEB_PUBLIC_PATH = "/hrent/web/"
+    }
+    Write-Info ("前端 publicPath：" + $env:HRENT_WEB_PUBLIC_PATH)
     Push-Location $WebDir
     try {
         if (-not (Test-Path -LiteralPath (Join-Path $WebDir "node_modules"))) {
@@ -593,10 +602,34 @@ function Invoke-BuildWeb {
             & npm run build
             if ($LASTEXITCODE -ne 0) { Die "前端构建失败。" }
         }
-        Write-Ok "前端构建完成：hrent-web\dist（已由后端映射到 /hrent/web/，也可交给 IIS/nginx）"
+        # 产物形态自检：index.html 必须引用刚注入的前缀（HtmlWebpackPlugin 会去掉属性引号，
+        # 所以引号按可选匹配）。不通过就当场失败，别让「本地能跑、打开即白屏」进下一环节。
+        if (-not (Test-WebDistShape $env:HRENT_WEB_PUBLIC_PATH)) {
+            Die ("产物自检失败：" + $WebIndex + " 未引用 " + $env:HRENT_WEB_PUBLIC_PATH + " 前缀，publicPath 可能未生效。")
+        }
+        Write-Ok "前端构建完成：hrent-web\dist（publicPath=$($env:HRENT_WEB_PUBLIC_PATH)，已由后端映射到 /hrent/web/，也可交给 IIS/nginx）"
     } finally {
         Pop-Location
     }
+}
+
+# [A-C1] dist 形态判定：index.html 里的 js/css 引用是否以指定 publicPath 开头。
+# HtmlWebpackPlugin 开了 removeAttributeQuotes，属性值可能没有引号，因此引号按可选匹配。
+function Test-WebDistShape([string]$publicPath) {
+    if (-not (Test-Path -LiteralPath $WebIndex)) { return $false }
+    $html = Get-Content -LiteralPath $WebIndex -Raw -ErrorAction SilentlyContinue
+    if (-not $html) { return $false }
+    $pattern = '(src|href)=["' + "'" + ']?' + [regex]::Escape($publicPath)
+    return [bool]([regex]::IsMatch($html, $pattern))
+}
+
+# [A-C1] 已存在但形态不对的 dist：启动时讲清楚，别等浏览器白屏再回头查
+function Write-WebDistHint {
+    if (-not (Test-WebBuilt)) { return }
+    if (Test-WebDistShape "/hrent/web/") { return }
+    Write-Warn "hrent-web\dist 的 index.html 未引用 /hrent/web/ 前缀（多半是按站点根 '/' 构建的）。"
+    Write-Warn "按后端托管方式访问 http://localhost:8888/hrent/web/index.html 会因静态资源 404 而白屏。"
+    Write-Warn "修复：重跑 start.cmd build-web（默认按 /hrent/web/ 构建），或改用 IIS/nginx 站点根部署。"
 }
 
 # ---------------------------------------------------------------------------
@@ -1056,7 +1089,10 @@ function Set-SpringEnv {
     if ($env:WECHAT_APP_SECRET) { $env:WECHAT_APP_SECRET = $env:WECHAT_APP_SECRET }
     # 把前端产物目录告诉后端，由 WebMvcConfig 映射到 /hrent/web/**，
     # 这样同一个 JVM 既提供接口也提供页面，不必再单独部署静态服务器。
-    if (Test-WebBuilt) { $env:HRENT_WEB_DIR = $WebDistDir }
+    if (Test-WebBuilt) {
+        $env:HRENT_WEB_DIR = $WebDistDir
+        Write-WebDistHint   # [A-C1] 产物形态不对时，启动前就提示，不要等浏览器白屏
+    }
 }
 
 # ---------------------------------------------------------------------------
@@ -1103,8 +1139,15 @@ function Assert-EnvReady {
     if ($env:DB_PASSWORD -and ($env:DB_PASSWORD -match '^change[-_]?me')) {
         Die ("`.env` 的 DB_PASSWORD 仍是模板占位符（" + $env:DB_PASSWORD + "），数据库会拒绝登录。请改成真实密码后重试。")
     }
-    if ($env:TOKEN_SECRET -and ($env:TOKEN_SECRET -match '^change[-_]?me')) {
-        Write-Warn "TOKEN_SECRET 仍是模板占位符，建议换成 32 字节以上随机值（只影响安全性，不阻塞启动）。"
+    if ($env:TOKEN_SECRET -and ($env:TOKEN_SECRET -match '^(change[-_]?me|your[-_]?secret|replace[-_]?me)')) {
+        # [A-S1] 原来只 Warn：后端会带着公开仓库里的示例密钥正常启动，
+        # 任何人都能离线伪造任意用户的 token。现在与 TokenSettings 同口径直接拦下。
+        Die ("`.env` 的 TOKEN_SECRET 仍是模板占位符（" + $env:TOKEN_SECRET + "），任何人都能照该值伪造登录态。" +
+            "请执行 openssl rand -base64 32 生成随机值填入，或临时设 TOKEN_REQUIRE_SECRET=false 跳过（勿带上生产）。")
+    }
+    if ($env:TOKEN_SECRET -and $env:TOKEN_SECRET.Trim().Length -lt 32) {
+        Die ("TOKEN_SECRET 长度 " + $env:TOKEN_SECRET.Trim().Length + " 字符，短于 32 字节下限，HS256 可被暴力枚举。" +
+            "请换成 openssl rand -base64 32 的输出（本地调试可设 TOKEN_REQUIRE_SECRET=false 跳过）。")
     }
 }
 

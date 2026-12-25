@@ -13,6 +13,57 @@ const isUnauthorized = (data, statusCode) => {
 // 幂等方法才允许自动重放：POST/PUT/DELETE 重放会造成重复下单、重复申请、重复支付
 const IDEMPOTENT_METHODS = { GET: 1, HEAD: 1, OPTIONS: 1 }
 
+/**
+ * [A-C3] 鉴权失败统一错误对象。
+ *
+ * 历史实现把 code 600/401 的响应体直接 resolve 给页面，正确性完全依赖每个页面
+ * 自觉判断 `auth.isAuthFail(res)`——漏判一次就是「暂无数据」假空态（A-C2 即实例），
+ * 且每新增一个页面都是新的风险点。现在请求层一律 reject：
+ *   - 页面只要写了 catch，就一定会进入错误/未登录分支，不可能冒充空数据；
+ *   - 未登录与网络异常靠 err.isAuthFail 区分，页面据此渲染登录引导而非「加载失败」。
+ * 配套的全局订阅见 utils/auth.onUnauthorized（app.js 里做去重提示与登录态清理）。
+ */
+class AuthError extends Error {
+  constructor(message, code) {
+    super(message || '登录已过期，请重新登录')
+    this.name = 'AuthError'
+    this.isAuthFail = true
+    this.code = code === undefined || code === null ? '600' : String(code)
+  }
+}
+
+const newAuthError = (data, fallbackMessage) => new AuthError(
+  (data && data.message) || fallbackMessage,
+  data && data.code
+)
+
+// 鉴权失效事件总线（同一次请求风暴内只广播一次）
+const unauthorizedListeners = []
+let lastBroadcastAt = 0
+const BROADCAST_THROTTLE_MS = 3000
+
+const broadcastUnauthorized = (err) => {
+  const now = Date.now()
+  if (now - lastBroadcastAt < BROADCAST_THROTTLE_MS) return
+  lastBroadcastAt = now
+  unauthorizedListeners.slice().forEach((fn) => {
+    try {
+      fn(err)
+    } catch (e) {
+      console.error('[api] unauthorized listener 异常', e)
+    }
+  })
+}
+
+const onUnauthorized = (fn) => {
+  if (typeof fn !== 'function') return () => {}
+  unauthorizedListeners.push(fn)
+  return () => {
+    const i = unauthorizedListeners.indexOf(fn)
+    if (i >= 0) unauthorizedListeners.splice(i, 1)
+  }
+}
+
 // 单飞锁：并发 401 只触发一次 wx.login，其余请求复用同一个 Promise
 let loginTask = null
 
@@ -88,25 +139,28 @@ const request = (url, options) => {
               loginWithWxCode().catch(() => {
                 clearLogin()
               })
-              wx.showToast({ title: '登录已过期，请重试', icon: 'none' })
-              resolve(data)
+              const err = newAuthError(data, '登录已过期，请重试')
+              broadcastUnauthorized(err)
+              reject(err)
               return
             }
             if (isRetry) {
               // 换了新 token 仍失效：不再循环，落回未登录态
               clearLogin()
-              wx.showToast({ title: '请先登录', icon: 'none' })
-              resolve(data)
+              const err = newAuthError(data, '请先登录')
+              broadcastUnauthorized(err)
+              reject(err)
               return
             }
             loginWithWxCode().then((newToken) => {
               doRequest(newToken, true)
             }).catch(() => {
               clearLogin()
-              // 未登录/登录失效时不再强制跳「我的」（会把当前页面直接卸载掉），
-              // 由页面自己展示空态或错误态，用户点按钮再去登录
-              wx.showToast({ title: '请先登录', icon: 'none' })
-              resolve(data)
+              // 不再强制跳「我的」（会把当前页面直接卸载掉），也不再 resolve 假数据：
+              // reject 给页面登录态错误，由页面渲染 needLogin 引导卡（utils/auth.isAuthError）
+              const err = newAuthError(data, '请先登录')
+              broadcastUnauthorized(err)
+              reject(err)
             })
             return
           }
@@ -196,8 +250,18 @@ const upload = (filePath) => {
             .then(resolve)
             .catch((err) => {
               clearLogin()
-              reject(err && err.message ? err : new Error('登录已过期，请重新登录后上传'))
+              const authErr = err && err.isAuthFail ? err : newAuthError(body, '登录已过期，请重新登录后上传')
+              broadcastUnauthorized(authErr)
+              reject(authErr)
             })
+          return
+        }
+        if (isUnauthorized(body, res.statusCode)) {
+          // [A-C3] 重传一次仍失效：同样按登录态错误抛出，不再落进「上传失败」
+          clearLogin()
+          const authErr = newAuthError(body, '登录已过期，请重新登录后上传')
+          broadcastUnauthorized(authErr)
+          reject(authErr)
           return
         }
         if (body && (body.code === '200' || body.code === 200) && body.data) {
@@ -219,5 +283,8 @@ module.exports = {
   post,
   put,
   remove,
-  upload
+  upload,
+  // [A-C3] 供 app.js 订阅全局失效事件、供 utils/auth.js 判定错误类型
+  AuthError,
+  onUnauthorized
 }

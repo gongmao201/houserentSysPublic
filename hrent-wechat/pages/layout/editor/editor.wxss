@@ -1,7 +1,7 @@
 /* 户型编辑器 · 原生小程序 canvas 2D，无第三方 UI 库 */
 page {
   height: 100%;
-  background: var(--bg-page, #f5f7fb);
+  background: var(--bg-page);
 }
 
 .page {
@@ -10,15 +10,15 @@ page {
   height: 100vh;
   box-sizing: border-box;
   padding: 16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
-  background: var(--bg-page, #f5f7fb);
-  color: var(--text-primary, #111827);
+  background: var(--bg-page);
+  color: var(--text-primary);
 }
 
 .top-card {
   flex: none;
   padding: 20rpx 24rpx;
   margin-bottom: 14rpx;
-  background: #ffffff;
+  background: var(--bg-card);
   border-radius: 18rpx;
   box-shadow: 0 4rpx 18rpx rgba(15, 23, 42, 0.06);
 }
@@ -38,8 +38,8 @@ page {
 .version {
   padding: 4rpx 14rpx;
   border-radius: 999rpx;
-  background: #eef4ff;
-  color: #0b6ef8;
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary);
   font-size: 22rpx;
 }
 
@@ -52,24 +52,55 @@ page {
   flex: 1;
   height: 64rpx;
   padding: 0 18rpx;
-  border: 1rpx solid #e2e8f0;
+  border: 1rpx solid var(--border-base);
   border-radius: 12rpx;
-  background: #f8fafc;
+  background: var(--bg-sunken);
   font-size: 26rpx;
 }
 
 .load-btn {
   margin-left: 12rpx;
-  color: #0b6ef8 !important;
-  background: #eef4ff !important;
+  color: var(--brand-primary) !important;
+  background: var(--brand-primary-soft) !important;
   border-radius: 12rpx;
 }
 
 .status {
   margin-top: 10rpx;
-  color: #64748b;
+  color: var(--color-info);
   font-size: 23rpx;
   line-height: 1.4;
+}
+
+/* [A-S2] 未登录引导条：全部走 styles/tokens.wxss 已有令牌，不新增硬编码色值，
+   字号取 --app-font-body（32rpx），符合「正文 ≥30rpx / 禁 <26rpx」的适老化底线 */
+.need-login {
+  margin-top: var(--app-space-2, 16rpx);
+  padding: var(--app-space-2, 16rpx) var(--app-space-3, 24rpx);
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-2, 16rpx);
+  border-radius: var(--app-radius-card, 16rpx);
+  background: var(--brand-accent-soft, rgba(255, 149, 0, 0.10));
+  border: 1rpx solid var(--color-warning);
+}
+
+.need-login-text {
+  flex: 1;
+  color: var(--color-warning-text);
+  font-size: var(--app-font-body, 32rpx);
+  line-height: 1.5;
+}
+
+.need-login-btn {
+  min-width: 152rpx;
+  height: 64rpx;
+  line-height: 64rpx;
+  padding: 0 var(--app-space-3, 24rpx);
+  border-radius: var(--app-radius-pill, 1998rpx);
+  background: var(--brand-primary);
+  color: var(--text-inverse);
+  font-size: var(--app-font-caption, 26rpx);
 }
 
 .toolbar {
@@ -84,15 +115,15 @@ page {
   padding: 14rpx 26rpx;
   margin-right: 10rpx;
   border-radius: 999rpx;
-  background: #ffffff;
-  color: #475569;
+  background: var(--bg-card);
+  color: var(--text-secondary);
   font-size: 25rpx;
   box-shadow: 0 2rpx 10rpx rgba(15, 23, 42, 0.04);
 }
 
 .tool.on {
-  background: #0b6ef8;
-  color: #ffffff;
+  background: var(--brand-primary);
+  color: var(--text-inverse);
   font-weight: 600;
 }
 
@@ -106,26 +137,26 @@ page {
 
 .width-label {
   margin-right: 10rpx;
-  color: #64748b;
+  color: var(--color-info);
 }
 
 .width-chip {
   padding: 6rpx 18rpx;
   margin-right: 8rpx;
   border-radius: 999rpx;
-  background: #ffffff;
-  color: #475569;
+  background: var(--bg-card);
+  color: var(--text-secondary);
 }
 
 .width-chip.on {
-  background: #fff4e6;
-  color: #d97706;
+  background: var(--color-warning-soft-bg);
+  color: var(--color-warning-ink);
   font-weight: 600;
 }
 
 .width-tip {
   margin-left: auto;
-  color: #94a3b8;
+  color: var(--text-faint);
   font-size: 21rpx;
 }
 
@@ -133,9 +164,9 @@ page {
   flex: 1;
   min-height: 420rpx;
   overflow: hidden;
-  border: 1rpx solid #e2e8f0;
+  border: 1rpx solid var(--border-base);
   border-radius: 18rpx;
-  background: #f7f8fa;
+  background: var(--bg-page);
 }
 
 .canvas {
@@ -151,7 +182,7 @@ page {
   justify-content: space-between;
   padding: 10rpx 4rpx;
   font-size: 22rpx;
-  color: #64748b;
+  color: var(--color-info);
 }
 
 .selected {
@@ -162,7 +193,7 @@ page {
 }
 
 .counts {
-  color: #94a3b8;
+  color: var(--text-faint);
 }
 
 .actions {
@@ -178,13 +209,13 @@ page {
   margin: 0 6rpx;
   border-radius: 12rpx;
   font-size: 24rpx;
-  color: #334155 !important;
-  background: #ffffff !important;
+  color: var(--text-body) !important;
+  background: var(--bg-card) !important;
 }
 
 .act.primary {
-  color: #ffffff !important;
-  background: #0b6ef8 !important;
+  color: var(--text-inverse) !important;
+  background: var(--brand-primary) !important;
   font-weight: 600;
 }
 
@@ -205,7 +236,7 @@ page {
   width: 620rpx;
   padding: 30rpx;
   border-radius: 20rpx;
-  background: #ffffff;
+  background: var(--bg-card);
   box-shadow: 0 20rpx 60rpx rgba(15, 23, 42, 0.18);
 }
 
@@ -220,9 +251,9 @@ page {
   min-height: 140rpx;
   padding: 16rpx;
   box-sizing: border-box;
-  border: 1rpx solid #e2e8f0;
+  border: 1rpx solid var(--border-base);
   border-radius: 12rpx;
-  background: #f8fafc;
+  background: var(--bg-sunken);
   font-size: 26rpx;
 }
 

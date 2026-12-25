@@ -82,6 +82,21 @@ page {
   color: var(--text-muted);
   padding: 120rpx 0;
 }
+/* [A-C2] 四态公共样式（加载中 / 失败重试）：原先只有 renting/viewed 各自写过一份，
+   新页面补四态时若缺这三条样式会显示成无样式文本，故收进公共列表样式统一供给。 */
+.list-tip {
+  padding: 120rpx 0;
+  text-align: center;
+  font-size: var(--app-font-caption);
+  color: var(--text-muted);
+}
+.list-error {
+  color: var(--text-secondary);
+}
+.retry {
+  color: var(--brand-primary);
+  font-weight: 600;
+}
 .manage {
   display: flex;
   gap: 16rpx;

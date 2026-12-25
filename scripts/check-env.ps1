@@ -95,6 +95,25 @@ foreach ($k in @('DB_URL', 'DB_USERNAME', 'DB_PASSWORD', 'TOKEN_SECRET')) {
 if ($missing.Count -eq 0) { Add-Result '必填配置' 'OK' 'DB_URL/DB_USERNAME/DB_PASSWORD/TOKEN_SECRET 均已填' '' }
 else { Add-Result '必填配置' 'FAIL' ('缺 ' + ($missing -join '、')) '在 .env 补齐；TOKEN_SECRET 至少 32 字符随机串' }
 
+# [A-S1] TOKEN_SECRET 只判「有没有」不够：照抄 .env.example 的 change-me-32 也是已填，
+# 但那是公开仓库里的值，任何人都能离线伪造 token。这里与后端 TokenSettings 同一口径：
+# 空值 / 占位符 / 弱口令黑名单 / 长度不足 32 字节 一律 FAIL。
+$tokenSecret = [string]$envMap['TOKEN_SECRET']
+if (-not [string]::IsNullOrWhiteSpace($tokenSecret)) {
+    $weakPatterns = @('change-me', 'change_me', 'changeme', 'replace-me', 'your-secret',
+                      'your_secret', 'placeholder', 'example', 'secret123', 'password', '<set_via_env')
+    $hit = @($weakPatterns | Where-Object { $tokenSecret.ToLowerInvariant().Contains($_) })
+    if ($hit.Count -gt 0) {
+        Add-Result 'JWT 密钥' 'FAIL' ('TOKEN_SECRET 命中占位/弱口令：' + ($hit -join '、')) `
+            '换成 openssl rand -base64 32 的输出；后端已改为直接拒启（A-S1）'
+    } elseif ($tokenSecret.Trim().Length -lt 32) {
+        Add-Result 'JWT 密钥' 'FAIL' ('TOKEN_SECRET 仅 ' + $tokenSecret.Trim().Length + ' 字符，短于 32 字节下限') `
+            '换成 openssl rand -base64 32 的输出；后端非 dev profile 会拒启（A-S1）'
+    } else {
+        Add-Result 'JWT 密钥' 'OK' 'TOKEN_SECRET 长度 ' + $tokenSecret.Trim().Length + ' 且非占位值' ''
+    }
+}
+
 $optEmpty = @()
 foreach ($k in @('HRENT_PUBLIC_HOST', 'VUE_APP_QQMAP_KEY', 'WECHAT_APP_ID')) {
     if (-not $envMap.ContainsKey($k) -or [string]::IsNullOrWhiteSpace($envMap[$k])) { $optEmpty += $k }

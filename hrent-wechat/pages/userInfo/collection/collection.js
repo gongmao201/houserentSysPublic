@@ -80,9 +80,11 @@ Page({
           noMore: merged.length >= total || list.length === 0
         });
       })
-      .catch(() => {
-        this.setData({ loading: false, bottomLoading: false });
-        $Toast({ content: '加载失败，下拉重试' });
+      .catch((err) => {
+        // [A-C3] 登录态失效进 needLogin，不再只弹「加载失败」
+        const needLogin = auth.isAuthError(err);
+        this.setData({ loading: false, bottomLoading: false, needLogin });
+        $Toast({ content: needLogin ? '请先登录' : '加载失败，下拉重试' });
       });
   },
 

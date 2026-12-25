@@ -121,12 +121,15 @@ file:
 
 #JWT令牌配置（TOKEN_SECRET 优先，向后兼容旧变量 JWT_SECRET）
 #双验期：老 token 用 LEGACY 密钥兜底验签，过期后仍可宽限 legacy-grace-days 天
-#require-secret：[SEC-07] 默认 true——密钥为空/占位符直接启动失败；本地开发显式 TOKEN_REQUIRE_SECRET=false 才放行
+#[A-S5] 宽限期默认 1 天（原 7 天）：expire 7 天 + 宽限 7 天会让老 token 实际最长可用 14 天，
+#      密钥轮换/泄露后的暴露窗口翻倍；需要更长换 token 窗口时显式调大 TOKEN_LEGACY_GRACE_DAYS
+#require-secret：[SEC-07] 默认 true——密钥为空/占位符/弱口令/短于 32 字节直接启动失败；
+#      本地开发显式 TOKEN_REQUIRE_SECRET=false 才放行（[A-S1] 新增弱口令黑名单与长度下限）
 token:
   secret: ${TOKEN_SECRET:${JWT_SECRET:}}
   expire-days: 7
   legacy-secret: ${TOKEN_LEGACY_SECRET:}
-  legacy-grace-days: ${TOKEN_LEGACY_GRACE_DAYS:7}
+  legacy-grace-days: ${TOKEN_LEGACY_GRACE_DAYS:1}
   require-secret: ${TOKEN_REQUIRE_SECRET:true}
 
 #CORS：逗号分隔的完整来源（协议+域名+端口），禁止用 * 同时开 credentials

@@ -13,14 +13,19 @@ import "./styles/element-overrides.css"
 import "./styles/motion.css"
 import network from "./network";
 import store from "./store";
-import axios from 'axios';
-import {base} from "./config";
 // import echarts from 'echarts'
 
 import { VueJsonp } from 'vue-jsonp'
 Vue.use(VueJsonp);
 Vue.prototype.$network=network;
-Vue.prototype.$http= axios
+// [A-M2] 原来这里还有 `Vue.prototype.$http = axios` 与一段全局 axios 请求拦截器
+// （往默认实例上注 token）。两处都是死代码：全站 .vue 组件零处使用 $http；而
+// axios.interceptors 只作用于默认实例，network/core.js、network/v2.js 用的是
+// axios.create() 出来的独立实例，注不进去。真正的 token 注入只有两处：
+//   - network/core.js（存量接口，自定义 header `token`）
+//   - network/v2.js（/api/v2 接口）
+// 少数页面（PicManage/HouseManage 的上传）自行带 header，也不依赖它。
+// 留着只会让人误以为「改这里就能全站加头」，是漏改的源头，删除。
 Vue.config.productionTip = false
 // 全局默认 size=small：表格/表单紧凑化一次到位，页面无需逐个加 size
 Vue.use(ElementUI, { size: 'small' })
@@ -36,15 +41,3 @@ new Vue({
   render: h => h(App),
   store: store,
 })
-
-// 添加请求拦截器，在请求头中加token
-axios.interceptors.request.use(
-  config => {
-    if (localStorage.getItem('token')) {
-      config.headers.token = localStorage.getItem('token');
-    }
-    return config;
-  },
-  error => {
-    return Promise.reject(error);
-  });

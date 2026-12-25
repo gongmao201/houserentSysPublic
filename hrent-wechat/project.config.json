@@ -51,7 +51,7 @@
     "condition": false
   },
   "compileType": "miniprogram",
-  "libVersion": "2.22.0",
+  "libVersion": "3.18.2",
   "appid": "wxacdf64ee225c0cda",
   "projectname": "hrent-wechat",
   "condition": {},

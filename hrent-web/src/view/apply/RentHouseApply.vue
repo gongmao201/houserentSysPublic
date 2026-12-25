@@ -187,7 +187,7 @@
 <script>
 import { base } from "../../config";
 import { baseMessage } from "../../network/message";
-import { applyLocalPage } from "../../utils/page";
+import { applyLocalPage, FULL_FETCH_SIZE } from "../../utils/page";
 import { submitOnce } from "../../utils/submit";
 import ListState from "../../components/ListState";
 import ApplyDetailPanel from "./ApplyDetailPanel";
@@ -211,7 +211,7 @@ export default {
         pageSize: 10,
         count: 0
       },
-      //后端 findPage 不分页且 count 恒 0（见 utils/page.js），这里保留全量做本地分页
+      //状态/时间在前端过滤，故按 FULL_FETCH_SIZE 整批取回后本地切页（见 utils/page.js）
       allRows: [],
       //服务端返回的原始全量：状态 / 时间两个本地筛选都从它重算，避免互相覆盖
       rawRows: [],
@@ -255,7 +255,7 @@ export default {
     sizeChange(val) {
       this.rentApplyPage.pageSize = val;
       this.rentApplyPage.pageNo = 1;
-      //本组件没有 findLookApplyByCondition，只有本地切页
+      //整批数据已在前端（见 findRentApplyByCondition 的 [A-P1] 注释），这里只本地切页
       applyLocalPage(this, {
         all: this.allRows,
         page: this.rentApplyPage,
@@ -304,14 +304,17 @@ export default {
     },
     findRentApplyByCondition() {
       //后端没有 condition 模糊查询分支，这里不再提交该字段
+      // [A-P1] 状态与申请时间两个筛选都在前端算（后端区间条件用的是不存在的 a.createDate，
+      // 传了会 500），而服务端 LIMIT 与前端过滤全量互斥，因此这里按 FULL_FETCH_SIZE 整批取回，
+      // 再在前端过滤 + 本地切页；只取 pageSize 行会让筛选只在当前页生效。
       let params = {
-        pageNo: this.rentApplyPage.pageNo,
-        pageSize: this.rentApplyPage.pageSize
+        pageNo: 1,
+        pageSize: FULL_FETCH_SIZE
       };
       // 申请时间区间改为前端过滤：
       // ApplyRentDao.xml 的区间条件是 `and a.createDate between ...`，而表里只有 create_time 列，
       // 一旦把 startTimeApply/endTimeApply 传给后端就会 SQL 报错（Unknown column 'a.createDate'）。
-      // 后端 findPage 本来就返回全量 list，前端按 createDate 过滤即可，逻辑等价且不会 500。
+      // 前端按 createDate 过滤即可，逻辑等价且不会 500。
       //向后端发送请求，查询数据
       this.loading = true;
       this.loadErr = null;
@@ -322,7 +325,7 @@ export default {
             this.loadErr = new Error((res.data && res.data.message) || "租房申请列表获取失败");
             return;
           }
-          //后端返回的是全量 list 且 count 恒 0，这里落地全量后按时间 + 状态过滤 + 本地切页
+          //落地整批行，再按时间 + 状态过滤 + 本地切页（[A-P1]）
           this.rawRows = (res.data.data && res.data.data.list) || [];
           this.rebuildRows();
         })

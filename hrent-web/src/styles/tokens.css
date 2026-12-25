@@ -1,6 +1,6 @@
 /**
  * 由 scripts/build-tokens.js 自动生成，请勿手改。
- * 来源：design/tokens.json（version 1.4.0）
+ * 来源：design/tokens.json（version 1.5.0）
  */
 :root {
   --brand-primary: #0B6EF8;
@@ -31,6 +31,7 @@
   --overlay-dark: rgba(0, 0, 0, 0.5);
   --overlay-dark-strong: rgba(0, 0, 0, 0.7);
   --overlay-brand-veil: rgba(47, 124, 246, 0.92);
+  --overlay-veil: rgba(15, 34, 58, 0.72);
   --state-success-bg: #F0F9EB;
   --state-success-text: #25703A;
   --state-success-border: #D9F0D3;
@@ -55,6 +56,11 @@
   --state-divider: #E2E6EB;
   --state-muted-ink: #C9CED6;
   --state-surface-muted: #F2F5F9;
+  --rank-gold: #D4A017;
+  --rank-gold-soft: #E8C46B;
+  --rank-gold-shadow: rgba(212, 160, 23, 0.16);
+  --rank-silver: #8C9BAA;
+  --rank-bronze: #B87333;
   --font-kpi: 30px;
   --font-display: 24px;
   --font-h1: 22px;
@@ -82,6 +88,10 @@
   --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06);
   --shadow-floating: 0 8px 24px rgba(15, 23, 42, 0.12);
   --shadow-soft: 0 4px 16px rgba(31, 45, 61, 0.04);
+  --shadow-lift: 0 10px 26px rgba(15, 34, 58, 0.12);
+  --shadow-hover: 0 8px 24px rgba(15, 34, 58, 0.10);
+  --shadow-medal: 0 2px 6px rgba(0, 0, 0, 0.18);
+  --shadow-glow: 0 1px 4px rgba(11, 110, 248, 0.28);
   --shadow-focusRing: 0 0 0 3px rgba(11, 110, 248, 0.24);
   --sidebar-width: 220px;
   --sidebar-collapsed-width: 64px;

@@ -3,6 +3,8 @@
 // 用户排名：拉「我的收藏」与榜单求交，得到「我关注的房源上榜名次」——榜单是房源维度，
 // 这是租客/房东能对号入座的最小口径，接口无需改动。
 const api = require('../../../config/api')
+// [A-C3] 需要 auth.isAuthError 区分「未登录」与「加载失败」
+const auth = require('../../../utils/auth')
 // path.js 导出的是 { path }，必须解构，否则 path.houseHot 为 undefined（api.get 里 indexOf 会炸）
 const { path } = require('../../../config/path')
 const app = getApp()
@@ -122,7 +124,9 @@ Page({
       })
       .catch((err) => {
         console.error('[hotRank] load fail', err)
-        this.setData({ loading: false, error: true })
+        // [A-C3] 请求层已改 reject：登录态失效给登录指引，其余才是错误态
+        const needLogin = auth.isAuthError(err)
+        this.setData({ loading: false, error: !needLogin, needLogin })
       })
   },
 

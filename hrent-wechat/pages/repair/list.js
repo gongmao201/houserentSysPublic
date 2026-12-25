@@ -123,8 +123,10 @@ Page({
         loadedOnce: true
       })
       if (done) done()
-    }).catch(() => {
-      this.setData({ loading: false, error: true })
+    }).catch((err) => {
+      // [A-C3] 登录态失效进 needLogin，与「加载失败」分开
+      const needLogin = auth.isAuthError(err)
+      this.setData({ loading: false, error: !needLogin, needLogin })
       if (done) done()
     })
   },

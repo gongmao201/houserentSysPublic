@@ -16,8 +16,10 @@ import java.util.Date;
  *
  * [SEC-12] 分层口径：sys_user.token_revoked_at（DB）是用户级吊销的事实源，
  * Redis 只做缓存——Redis 故障或键被清空时，判定回落到 DB，吊销不会静默失效。
- * 单 token 黑名单（登出）仍只存 Redis，键为 token 的 SHA-256 摘要，不落库原始令牌；
+ * 单 token 黑名单（登出）键为 token 的 SHA-256 摘要，不落库原始令牌；
  * TTL 取令牌剩余有效期，过期后键自动消失，不需要额外清理任务。
+ * [A-S4] 单 token 名单另有一层进程内兜底（{@link #localRevoked}）：
+ * Redis 写不进去时本进程的登出仍然生效，代价是重启/多实例不共享，故只作兜底不作事实源。
  */
 @Service
 public class TokenBlacklistService {
@@ -42,16 +44,80 @@ public class TokenBlacklistService {
     }
 
     /**
+     * [A-S4] 单 token 名单的进程内兜底：key=token 摘要，value=到期 epoch 秒。
+     *
+     * 原实现里登出只写 Redis——Redis 挂掉时 isRevoked() 读不到任何记录，
+     * 已登出的 token 会一直可用到自然过期（UserUtils 那句「降级放行」说的就是这里，
+     * 用户级吊销在 [SEC-12] 已回落 DB，唯独单 token 名单没有第二事实源）。
+     * 这里在写 Redis 之前先记一笔本地名单，保证「同进程内的登出」在 Redis 故障期仍然生效。
+     * 已知边界：进程重启、或多实例部署时本地名单不共享——所以只作兜底，不作事实源，
+     * Redis 恢复后仍以 Redis + DB 为准。
+     */
+    private final java.util.concurrent.ConcurrentHashMap<String, Long> localRevoked =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 本地兜底名单上限：超过先清过期项，仍超限则整体丢弃（宁可漏兜底，也不能无界涨内存） */
+    private static final int LOCAL_REVOKED_MAX = 20000;
+
+    /** Redis 故障告警节流，避免每次鉴权都打一行日志 */
+    private final java.util.concurrent.atomic.AtomicLong lastOutageLog =
+            new java.util.concurrent.atomic.AtomicLong(0L);
+
+    private static final long OUTAGE_LOG_INTERVAL_MS = 60_000L;
+
+    /**
      * 吊销 token。
      *
-     * @return true 表示已写入 Redis；false 表示 Redis 不可用或 token 无效（调用方需如实反馈）
+     * @return true 表示已写入 Redis；false 表示 Redis 不可用（此时仅进程内兜底生效，调用方需如实反馈）
      */
     public boolean revoke(String token) {
         if (token == null || token.trim().isEmpty()) {
             return false;
         }
         long ttl = TokenUtils.remainingSeconds(token);
-        return redisService.set(key(token), "1", ttl > 0 ? ttl : 60L);
+        if (ttl <= 0) {
+            ttl = 60L;
+        }
+        //先记本地，再写 Redis：Redis 不可用时至少本进程的登出不会静默失效
+        rememberLocal(key(token), ttl);
+        boolean ok = redisService.set(key(token), "1", ttl);
+        if (!ok) {
+            log.warn("[A-S4] Redis 不可用，登出仅进程内兜底生效（重启/多实例不共享），请尽快恢复 Redis");
+        }
+        return ok;
+    }
+
+    private void rememberLocal(String key, long ttlSeconds) {
+        long now = System.currentTimeMillis() / 1000L;
+        if (localRevoked.size() >= LOCAL_REVOKED_MAX) {
+            localRevoked.values().removeIf(expire -> expire <= now);
+            if (localRevoked.size() >= LOCAL_REVOKED_MAX) {
+                localRevoked.clear();
+                log.warn("[A-S4] 登出兜底名单超出上限 {}，已整体清空", LOCAL_REVOKED_MAX);
+            }
+        }
+        localRevoked.put(key, now + ttlSeconds);
+    }
+
+    private boolean revokedLocally(String key) {
+        Long expire = localRevoked.get(key);
+        if (expire == null) {
+            return false;
+        }
+        if (expire <= System.currentTimeMillis() / 1000L) {
+            localRevoked.remove(key, expire);
+            return false;
+        }
+        return true;
+    }
+
+    /** Redis 不可用时打一条节流告警，避免鉴权链路上刷日志 */
+    private void warnRedisOutageOnce() {
+        long now = System.currentTimeMillis();
+        long last = lastOutageLog.get();
+        if (now - last >= OUTAGE_LOG_INTERVAL_MS && lastOutageLog.compareAndSet(last, now)) {
+            log.warn("[A-S4] Redis 不可用，单 token 登出名单只能走进程内兜底（用户级吊销仍按 [SEC-12] 回落 DB）");
+        }
     }
 
     /**
@@ -153,7 +219,15 @@ public class TokenBlacklistService {
         if (token == null || token.trim().isEmpty()) {
             return false;
         }
-        return redisService.exists(key(token)) || isRevokedOfUser(token);
+        String key = key(token);
+        //[A-S4] 先查进程内兜底名单：Redis 故障期间本进程的登出仍然生效
+        if (revokedLocally(key)) {
+            return true;
+        }
+        if (!redisService.inService()) {
+            warnRedisOutageOnce();
+        }
+        return redisService.exists(key) || isRevokedOfUser(token);
     }
 
     public static String key(String token) {

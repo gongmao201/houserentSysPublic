@@ -105,7 +105,7 @@
 
 <script>
 import {base} from "../config";
-import { applyLocalPage } from "../utils/page";
+import { applyPage } from "../utils/page";
 import ListState from "../components/ListState";
 import axios from "axios";
 
@@ -134,8 +134,9 @@ export default {
         pageSize:10,
         count:0,
       },
-      //后端 findPage 不分页且 count 恒 0（见 utils/page.js），这里保留全量做本地分页
+      //后端 findPage 返回的行（服务端分页时即当前页），保留下来供本地模式兜底
       allRows:[],
+      serverCount:0,
       //图片类型(1:小程序轮播图,2:按钮,3:公用,4:系统，5:房源，6:用户,7:微信小程序头像
       typeList:[
         {
@@ -215,27 +216,33 @@ export default {
         return 'warning-col'
       }
     },
-    //本地分页：后端 findPage 不 LIMIT 且 count 恒 0（见 utils/page.js），这里自己切页
+    // [A-P1] 双模式：后端已 SQL 分页时翻页要重新请求；仍是全量返回时本地切页（见 utils/page.js）
     applyPicPage(){
-      applyLocalPage(this, { all: this.allRows, page: this.picPage, listKey: "picList" });
+      applyPage(this, { all: this.allRows, count: this.serverCount, page: this.picPage, listKey: "picList" });
     },
     sizeChange(val){
       this.picPage.pageSize = val;
       this.picPage.pageNo = 1;
+      if (this.picPage.serverPaged) { this.findPage({ keepPage: true }); return; }
       this.applyPicPage();
     },
     currentChange(val){
       this.picPage.pageNo = val;
+      if (this.picPage.serverPaged) { this.findPage({ keepPage: true }); return; }
       this.applyPicPage();
     },
     //翻页按钮本身会触发 currentChange，这里只按当前页码重绘，不再发请求
     prevClick(){
-      this.applyPicPage();
+      if (!this.picPage.serverPaged) this.applyPicPage();
     },
     nextClick(){
-      this.applyPicPage();
+      if (!this.picPage.serverPaged) this.applyPicPage();
     },
-    findPage(){
+    findPage(opts){
+      //默认回第 1 页（筛选/增删改后），只有翻页保留当前页码
+      if (!(opts && opts.keepPage)) {
+        this.picPage.pageNo = 1;
+      }
       let params = {
         pageNo: this.picPage.pageNo,
         pageSize: this.picPage.pageSize,
@@ -246,9 +253,9 @@ export default {
       this.loadErr = null;
       this.$network.findPicPage(params).then(res=>{
         if(res.data.code=="200"){
-          //后端返回全量 list 且 count 恒 0，先落地全量再本地切页
+          //后端已按 SQL 分页（findList 带 limit + findCount 回填总数），这里直接落地当前页
           this.allRows = (res.data.data && res.data.data.list) || [];
-          this.picPage.pageNo = 1;
+          this.serverCount = Number((res.data.data && res.data.data.count) || 0);
           this.applyPicPage();
         }else{
           this.loadErr = new Error(res.data.message || "图片列表获取失败");

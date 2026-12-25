@@ -60,7 +60,7 @@ page{
   margin-left: 12rpx;
   padding: 2rpx 12rpx;
   font-size: var(--app-font-caption);
-  color: #1A7F37;
+  color: var(--color-success-text);
   background: rgba(26, 127, 55, 0.08);
   border: 1rpx solid rgba(26, 127, 55, 0.35);
   border-radius: 999rpx;

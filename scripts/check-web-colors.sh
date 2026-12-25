@@ -18,11 +18,18 @@ set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="$ROOT/hrent-web/src"
 
+# [A-D1] var(--token, <兜底色>) 里的兜底位不是「硬编码」：token 存在时它永远不生效，
+# 只是 tokens.css 未加载/变量名写错时的保险。全站 1100+ 处 var() 引用里有 6 处保留了这种兜底，
+# 一律报错会让人开始往门禁里塞豁免，反而失去守门作用。
+# 判定方式：先把行内的 var(...) 整体抹掉（含一层嵌套，如 var(--x, rgba(0,0,0,.5))），
+# 再在剩下的文本里找色值字面量——既放行兜底位，也不会漏掉「var() 之外又写死一个色值」的行。
 HITS="$(grep -rnE '#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(' "$SRC" \
   --include='*.vue' --include='*.css' --include='*.js' \
   | grep -v 'styles/tokens.css' \
   | grep -v 'styles/element-overrides.css' \
-  | grep -v 'color-ok' || true)"
+  | grep -v 'color-ok' \
+  | awk -F: '{ line=$0; sub(/^[^:]*:[^:]*:/, "", line); gsub(/var\(([^()]|\([^()]*\))*\)/, "", line); if (line ~ /#[0-9a-fA-F]{3,8}|rgba?\(|hsla?\(/) print $0 }' \
+  || true)"
 
 if [ -n "$HITS" ]; then
   echo "$HITS"
@@ -31,4 +38,4 @@ if [ -n "$HITS" ]; then
   exit 1
 fi
 
-echo "OK: 业务代码零硬编码色值（仅 tokens 生成文件与带 color-ok 标记的行被豁免）"
+echo "OK: 业务代码零硬编码色值（var() 兜底位、tokens 生成文件与带 color-ok 标记的行不计入）"

@@ -1,7 +1,26 @@
 {
   "desc": "关于本文件的更多信息，请参考文档 https://developers.weixin.qq.com/miniprogram/dev/framework/sitemap.html",
-  "rules": [{
-  "action": "allow",
-  "page": "*"
-  }]
+  "_note": "[A-S8] 原配置只有一条 allow:*，等于把「我的信息 / 合同 / 账单 / 维修 / 聊天 / 布局编辑器」全部开放给微信搜一搜索引——这些页面带用户身份与业务数据，即便索引侧看不到具体内容，URL 本身进入检索也是不必要的暴露面。规则自上而下第一条命中即生效，所以先禁后放。",
+  "rules": [
+    { "action": "disallow", "page": "pages/userInfo/myInfo" },
+    { "action": "disallow", "page": "pages/userInfo/changeMyInfo" },
+    { "action": "disallow", "page": "pages/userInfo/manageLogin/login" },
+    { "action": "disallow", "page": "pages/userInfo/message/message" },
+    { "action": "disallow", "page": "pages/userInfo/collection/collection" },
+    { "action": "disallow", "page": "pages/userInfo/renting/renting" },
+    { "action": "disallow", "page": "pages/userInfo/viewed/viewed" },
+    { "action": "disallow", "page": "pages/apply/apply" },
+    { "action": "disallow", "page": "pages/apply/handle/handleViewApply" },
+    { "action": "disallow", "page": "pages/apply/handle/handleRentApply" },
+    { "action": "disallow", "page": "pages/contract/list/list" },
+    { "action": "disallow", "page": "pages/contract/detail/detail" },
+    { "action": "disallow", "page": "pages/bill/list" },
+    { "action": "disallow", "page": "pages/bill/detail" },
+    { "action": "disallow", "page": "pages/repair/list" },
+    { "action": "disallow", "page": "pages/repair/submit" },
+    { "action": "disallow", "page": "pages/chat/list" },
+    { "action": "disallow", "page": "pages/chat/room" },
+    { "action": "disallow", "page": "pages/layout/editor/editor" },
+    { "action": "allow", "page": "*" }
+  ]
 }

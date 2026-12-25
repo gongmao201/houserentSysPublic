@@ -1,46 +1,29 @@
 /**
- * 户型编辑器 API 封装：不依赖业务 utils，避免改动共享 app.js / config。
- * baseUrl 可由页面 query 传入，便于隔离环境 18091 验收；默认走 app.globalData.baseUrl。
+ * 户型编辑器 API 封装。
+ *
+ * [A-S2] 两处收口：
+ *   1. 删掉 baseUrl 参数：以前它可由页面 query 传入（`...editor?baseUrl=https://evil`），
+ *      等于把「请求发到哪台服务器」交给外部链接决定——既有 SSRF 面，也会把用户的
+ *      token 送到第三方域名。后端地址只允许来自 config/host.js（app.globalData.baseUrl）。
+ *   2. 改走主请求层 config/api.js：分包自写请求绕过了 401/600 处理，token 过期时
+ *      页面拿到的是 code 600 的错误体，编辑器会「以空布局正常渲染」，用户一点保存
+ *      就可能覆盖真实数据。主请求层已统一 reject（见 A-C3），页面据此进未登录态。
  */
-const app = getApp()
 const path = require('../../../config/path').path
+const http = require('../../../config/api')
 
-function normalizeBase(baseUrl) {
-  const base = (baseUrl || (app && app.globalData && app.globalData.baseUrl) || '').trim()
-  if (!base) throw new Error('后端地址未配置')
-  return base.charAt(base.length - 1) === '/' ? base : base + '/'
+function layoutUrl(houseId) {
+  return path.v2HouseLayoutPrefix + encodeURIComponent(houseId) + '/layout'
 }
 
-function request(method, path, data, baseUrl) {
-  return new Promise((resolve, reject) => {
-    const token = wx.getStorageSync('token') || ''
-    wx.request({
-      url: normalizeBase(baseUrl) + path,
-      method,
-      data: method === 'GET' ? undefined : JSON.stringify(data),
-      header: {
-        'Content-Type': 'application/json; charset=UTF-8',
-        'token': token
-      },
-      success(res) {
-        resolve(res.data || {})
-      },
-      fail(err) {
-        reject(err)
-      }
-    })
-  })
+function getLayout(houseId) {
+  if (!houseId) return Promise.reject(new Error('缺少房源 ID'))
+  return http.get(layoutUrl(houseId))
 }
 
-function getLayout(houseId, baseUrl) {
-  return request('GET', path.v2HouseLayoutPrefix + encodeURIComponent(houseId) + '/layout', null, baseUrl)
-}
-
-function putLayout(houseId, version, layout, baseUrl) {
-  return request('PUT', path.v2HouseLayoutPrefix + encodeURIComponent(houseId) + '/layout', {
-    version,
-    layout
-  }, baseUrl)
+function putLayout(houseId, version, layout) {
+  if (!houseId) return Promise.reject(new Error('缺少房源 ID'))
+  return http.put(layoutUrl(houseId), { version, layout })
 }
 
 module.exports = {

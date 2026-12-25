@@ -43,7 +43,10 @@ public class UserUtils {
         if (userId == null || userId.isEmpty()) {
             return anonymous();
         }
-        // 已退出的 token 即使签名有效也不能继续使用（Redis 不可用时降级放行，与 v2 一致）
+        // 已退出的 token 即使签名有效也不能继续使用。
+        // [A-S4] 口径修正：用户级吊销以 sys_user.token_revoked_at（DB）为事实源，Redis 挂了也会回落查库（SEC-12）；
+        // 只有「单次登出的 token 名单」依赖 Redis，Redis 不可用时由 TokenBlacklistService 的进程内兜底名单接住，
+        // 不再是从前的「读不到就放行」。
         if (tokenBlacklistService.isRevoked(token)) {
             return anonymous();
         }

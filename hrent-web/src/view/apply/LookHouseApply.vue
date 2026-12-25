@@ -383,7 +383,7 @@
 <script>
 import { base } from "../../config";
 import { baseMessage } from "../../network/message";
-import { applyLocalPage } from "../../utils/page";
+import { applyPage } from "../../utils/page";
 import ListState from "../../components/ListState";
 
 export default {
@@ -407,8 +407,9 @@ export default {
         pageSize: 10,
         count: 0
       },
-      //后端 findPage 不分页且 count 恒 0（见 utils/page.js），这里保留全量做本地分页
+      //后端 findPage 返回的行（服务端分页时即当前页），保留下来供本地模式兜底
       allRows: [],
+      serverCount: 0,
       applyList: [],
       handleApply: {},
       applyUser: {},
@@ -455,17 +456,26 @@ export default {
     sizeChange(val) {
       this.lookApplyPage.pageSize = val;
       this.lookApplyPage.pageNo = 1;
-      //只有本地切页，不再请求后端
-      applyLocalPage(this, {
-        all: this.allRows,
-        page: this.lookApplyPage,
-        listKey: "applyList"
-      });
+      // [A-P1] 服务端已分页时，下一页的数据不在手上，必须重新请求
+      if (this.lookApplyPage.serverPaged) {
+        this.findLookApplyByCondition({ keepPage: true });
+        return;
+      }
+      this.applyLookPage();
     },
     currentChange(val) {
       this.lookApplyPage.pageNo = val;
-      applyLocalPage(this, {
+      if (this.lookApplyPage.serverPaged) {
+        this.findLookApplyByCondition({ keepPage: true });
+        return;
+      }
+      this.applyLookPage();
+    },
+    // [A-P1] 双模式：后端已 SQL 分页时直接用后端 count；仍是全量返回时本地切页
+    applyLookPage() {
+      applyPage(this, {
         all: this.allRows,
+        count: this.serverCount,
         page: this.lookApplyPage,
         listKey: "applyList"
       });
@@ -489,7 +499,11 @@ export default {
         endTime: value[1].replace(/ 00:00:00$/, " 23:59:59")
       };
     },
-    findLookApplyByCondition() {
+    findLookApplyByCondition(opts) {
+      //默认回第 1 页（查询/处理后），只有翻页保留当前页码
+      if (!(opts && opts.keepPage)) {
+        this.lookApplyPage.pageNo = 1;
+      }
       //参数：后端没有 condition 模糊查询分支，这里不再提交该字段
       let params = {
         pageNo: this.lookApplyPage.pageNo,
@@ -511,14 +525,10 @@ export default {
             this.loadErr = new Error((res.data && res.data.message) || "看房申请列表获取失败");
             return;
           }
-          //后端返回的是全量 list 且 count 恒 0，这里落地全量后本地切页
+          //后端已按 SQL 分页（findList 带 limit + findCount 回填总数），这里直接落地当前页
           this.allRows = (res.data.data && res.data.data.list) || [];
-          this.lookApplyPage.pageNo = 1;
-          applyLocalPage(this, {
-            all: this.allRows,
-            page: this.lookApplyPage,
-            listKey: "applyList"
-          });
+          this.serverCount = Number((res.data.data && res.data.data.count) || 0);
+          this.applyLookPage();
         })
         .catch(err => {
           console.log(err);

@@ -1,5 +1,6 @@
 const model = require('./layout-model')
 const api = require('./api')
+const auth = require('../../../utils/auth')
 const app = getApp()
 
 const MODE_LABEL = {
@@ -14,7 +15,6 @@ const MODE_LABEL = {
 Page({
   data: {
     houseId: '',
-    baseUrl: '',
     mode: 'select',
     doorWidth: 90,
     version: 0,
@@ -26,17 +26,17 @@ Page({
     loading: false,
     saving: false,
     hasToken: false,
+    needLogin: false,
     commentVisible: false,
     commentText: '',
     pendingPoint: null
   },
 
   onLoad(options) {
-    const baseUrl = (options && options.baseUrl) ||
-      (app && app.globalData && app.globalData.baseUrl) || ''
+    // [A-S2] 不再接受 query 传入的 baseUrl：后端地址只认 config/host.js，
+    // 外部链接无法把请求（连同 token）指向任意域名。
     const houseId = options && options.houseId ? decodeURIComponent(options.houseId) : ''
     this.setData({
-      baseUrl,
       houseId,
       hasToken: !!wx.getStorageSync('token')
     })
@@ -100,7 +100,7 @@ Page({
       wx.showToast({ title: '请输入房源 ID', icon: 'none' })
       return
     }
-    this.setData({ loading: true, status: '正在读取户型…' })
+    this.setData({ loading: true, status: '正在读取户型…', needLogin: false })
     this.history = null
     this.selected = null
     this.preview = null
@@ -111,7 +111,7 @@ Page({
       canUndo: false,
       canRedo: false
     }, () => this.redraw())
-    api.getLayout(houseId, this.data.baseUrl).then((res) => {
+    api.getLayout(houseId).then((res) => {
       const code = Number(res && res.code)
       if (code === 200 && res.data) {
         const layout = res.data.layout || model.emptyLayout()
@@ -134,13 +134,37 @@ Page({
         wx.showToast({ title: (res && res.message) || '读取失败', icon: 'none' })
       }
     }).catch((err) => {
-      this.setData({ loading: false, status: '网络错误，读取失败' })
-      wx.showToast({ title: (err && err.errMsg) || '网络错误', icon: 'none' })
+      // [A-S2/A-C3] 登录态失效必须显式进未登录态：以前分包请求层把 code 600 当成功返回，
+      // 编辑器会以「空户型」照常渲染，用户点保存就可能覆盖房东真实数据。
+      const authFail = auth.isAuthError(err)
+      this.setData({
+        loading: false,
+        needLogin: authFail,
+        hasToken: !!wx.getStorageSync('token'),
+        status: authFail ? '登录已过期，请重新登录后再编辑' : '网络错误，读取失败'
+      }, () => this.redraw())
+      if (authFail) {
+        wx.showModal({
+          title: '登录已过期',
+          content: '户型数据需要登录后才能读取，是否前往登录？',
+          confirmText: '去登录',
+          success(r) {
+            if (r.confirm) auth.goLogin()
+          }
+        })
+        return
+      }
+      wx.showToast({ title: (err && (err.errMsg || err.message)) || '网络错误', icon: 'none' })
     })
   },
 
   onHouseInput(e) {
     this.setData({ houseId: e.detail.value })
+  },
+
+  // [A-S2] 未登录引导：小程序没有独立登录页，账号入口在「我的」tab
+  goLogin() {
+    auth.goLogin()
   },
 
   setMode(e) {
@@ -400,8 +424,7 @@ Page({
     api.putLayout(
       this.data.houseId,
       this.data.version,
-      this.data.layout,
-      this.data.baseUrl
+      this.data.layout
     ).then((res) => {
       const code = Number(res && res.code)
       if (code === 200 && res.data) {
@@ -427,8 +450,27 @@ Page({
         wx.showToast({ title: (res && res.message) || '保存失败', icon: 'none' })
       }
     }).catch((err) => {
-      this.setData({ saving: false, status: '网络错误，保存失败' })
-      wx.showToast({ title: (err && err.errMsg) || '网络错误', icon: 'none' })
+      // [A-S2] 保存走到这里可能是登录态失效（请求层 reject），要显示 needLogin 而不是「网络错误」；
+      // 此时绝不能清掉本地编辑结果，用户登录后改完仍可直接再保存。
+      const authFail = auth.isAuthError(err)
+      this.setData({
+        saving: false,
+        needLogin: authFail,
+        hasToken: !!wx.getStorageSync('token'),
+        status: authFail ? '登录已过期，请重新登录后重试保存' : '网络错误，保存失败'
+      })
+      if (authFail) {
+        wx.showModal({
+          title: '登录已过期',
+          content: '本次改动仍在页面上，登录后请再点一次「保存」。',
+          confirmText: '去登录',
+          success(r) {
+            if (r.confirm) auth.goLogin()
+          }
+        })
+        return
+      }
+      wx.showToast({ title: (err && (err.errMsg || err.message)) || '网络错误', icon: 'none' })
     })
   },
 

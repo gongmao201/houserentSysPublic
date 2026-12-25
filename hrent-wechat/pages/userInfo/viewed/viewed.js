@@ -47,7 +47,9 @@ Page({
       this.setData({ list, loading: false, error: false })
     }).catch(err => {
       console.log(err)
-      this.setData({ loading: false, error: true })
+      // [A-C3] 登录态失效进 needLogin，与「加载失败」分开
+      const needLogin = auth.isAuthError(err)
+      this.setData({ loading: false, error: !needLogin, needLogin })
     })
   },
 

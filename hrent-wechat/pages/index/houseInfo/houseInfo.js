@@ -365,23 +365,29 @@ Page({
         return
       }
       // 没有手机号且用户拒绝授权：不弹空的申请框，直接说明为什么需要
+      const openForm = () => this.setData({ showModal2: true })
       if (!login.mobile) {
         if (denied || !phoneCode) {
           wx.showToast({ title: '需授权手机号才能提交租房申请', icon: 'none' })
           return
         }
+        // [A-C4] 原来换取失败只 console.log（生产环境还看不到），用户停在半程流程里毫无感知。
+        // 现在：失败明确提示并可重试；成功才打开申请表单——表单缺手机号提交必然失败，
+        // 把「打开表单」放进链路末端，避免把半截状态抛给用户。
         api.post(path.path.getUserNumber, { code: phoneCode }).then(r2 => {
           const mobile = r2 && r2.data
-          if (!mobile) return
+          if (!mobile) throw new Error('未获取到微信手机号')
           return api.post(path.path.userSave, { id: login.id, mobile: mobile }).then(() => {
             // 手机号落库后再刷新本地登录信息，避免下次进来又走一遍授权
             return api.post(path.path.getLoginData).then(r3 => {
               if (r3 && r3.data) wx.setStorageSync('loginData', r3.data)
             })
           })
-        }).catch(err => {
-          console.log('手机号换取失败', err)
+        }).then(openForm).catch(err => {
+          console.warn('手机号换取失败', err)
+          wx.showToast({ title: '手机号获取失败，请重新授权后再申请', icon: 'none', duration: 2500 })
         })
+        return
       }
       this.setData({ showModal2: true })
     }).catch(err => {

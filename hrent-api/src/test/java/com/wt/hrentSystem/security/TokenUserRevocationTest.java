@@ -163,6 +163,22 @@ public class TokenUserRevocationTest {
         assertFalse(service.isRevoked(fresh), "吊销后新签发 token 不受影响");
     }
 
+    /**
+     * [A-S4] 验收锚点：Redis 故障期间的「登出」不得静默失效。
+     * 单 token 名单没有 DB 事实源，改由进程内兜底名单接住：revoke 仍返回 false
+     * （如实反馈 Redis 写入失败），但本进程内该 token 必须已判为吊销，且其它 token 不受影响。
+     */
+    @Test
+    public void singleTokenRevokeSurvivesRedisOutage() throws Exception {
+        String t1 = TokenUtils.sign(user("u-1"));
+        Thread.sleep(1100);
+        String t2 = TokenUtils.sign(user("u-1"));
+        redis.down = true;
+        assertFalse(service.revoke(t1), "Redis 停用时应如实返回写入失败");
+        assertTrue(service.isRevoked(t1), "Redis 停用期间本进程的登出仍须生效（进程内兜底）");
+        assertFalse(service.isRevoked(t2), "兜底只影响被登出的那一个 token");
+    }
+
     /** revokeAt 键 TTL 覆盖 token 最长有效期（expire-days + legacy-grace + 2 天） */
     @Test
     public void revokeKeyTtlCoversMaxTokenLife() {
@@ -172,6 +188,8 @@ public class TokenUserRevocationTest {
         long now = System.currentTimeMillis() / 1000L;
         assertTrue(revokeAt <= now && revokeAt >= now - 5, "revokeAt 应为当前 epoch 秒");
         long expectedTtlDays = TokenUtils.expireDays() + TokenUtils.legacyGraceDays() + 2;
-        assertEquals(16, expectedTtlDays, "默认 7+7+2 天 TTL 口径");
+        // [A-S5] 宽限期默认由 7 天压到 1 天，revokeAt 键 TTL 随之由 7+7+2=16 变为 7+1+2=10 天；
+        // 口径仍是「覆盖 token 最长有效期再留 2 天余量」
+        assertEquals(10, expectedTtlDays, "默认 7+1+2 天 TTL 口径");
     }
 }

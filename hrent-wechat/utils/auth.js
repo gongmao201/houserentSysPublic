@@ -1,7 +1,10 @@
 // utils/auth.js · [D-02] 登录态统一判定
-// 背景：请求层（config/api.js）在鉴权失效且自动重登失败时是 resolve 业务体而不是 reject，
-// 页面拿到 code 600/401 后 if (!body.list) 就渲染成「暂无数据」，用户分不清是没数据还是没登录。
-// 因此每个需要登录的页面都必须显式区分 needLogin / error / 真空态 三种状态。
+// 背景：请求层（config/api.js）历史上在鉴权失效时 resolve 业务体，页面拿到 code 600/401 后
+// if (!body.list) 就渲染成「暂无数据」，用户分不清是没数据还是没登录。
+// [A-C3] 请求层已改为统一 reject 带 isAuthFail 标记的 AuthError，本文件同时保留两种判定入口：
+//   - isAuthError(err)：新代码在 catch 里用（reject 模式）
+//   - isAuthFail(res) ：存量代码在 then 里用（resolve 模式），保留以兼容未迁移调用方
+// 页面仍需显式区分 needLogin / error / 真空态 三种状态，模板见 pages/userInfo/renting。
 
 const AUTH_FAIL_CODES = ['401', '600', '50000']
 
@@ -17,6 +20,19 @@ const isAuthFail = (res) => {
   return AUTH_FAIL_CODES.indexOf(String(code)) >= 0
 }
 
+/**
+ * [A-C3] catch 里判定是否登录态问题。
+ * 同时认三件事：请求层抛的 AuthError（isAuthFail 标记）、分包/工具透传的业务体、
+ * 以及只有文案的旧 Error（防止漏标记时又把登录态渲染成「加载失败」）。
+ */
+const isAuthError = (err) => {
+  if (!err) return false
+  if (err.isAuthFail === true) return true
+  if (isAuthFail(err)) return true
+  const msg = typeof err === 'string' ? err : (err.message || '')
+  return msg === '请先登录' || msg.indexOf('登录已过期') >= 0
+}
+
 // 账号登录入口在「我的」tab 的登录卡（小程序无独立登录页），所以引导回那里而不是跳不存在的页面
 const goLogin = () => {
   wx.switchTab({ url: '/pages/userInfo/myInfo' })
@@ -25,5 +41,6 @@ const goLogin = () => {
 module.exports = {
   hasLogin,
   isAuthFail,
+  isAuthError,
   goLogin
 }

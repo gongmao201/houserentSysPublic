@@ -206,7 +206,7 @@ export default {
 }
 .podium-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 26px rgba(15, 34, 58, 0.12);
+  box-shadow: var(--shadow-lift);
 }
 /* 键盘焦点可见：卡片不是原生按钮，需要显式焦点环 */
 .podium-card:focus-visible {
@@ -214,8 +214,9 @@ export default {
   box-shadow: var(--focus-ring);
 }
 .podium-card.rank-1 {
-  border-color: #E8C46B;
-  box-shadow: 0 6px 18px rgba(212, 160, 23, 0.16);
+  /* [A-D1] 奖牌四色入 design/tokens.json 的 color.rank，构建期生成 --rank-* */
+  border-color: var(--rank-gold-soft);
+  box-shadow: 0 6px 18px var(--rank-gold-shadow);
 }
 .medal {
   position: absolute;
@@ -228,15 +229,15 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: var(--text-inverse);
   font-weight: 700;
   font-size: var(--font-sm);
-  background: #8C9BAA;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  background: var(--rank-silver);
+  box-shadow: var(--shadow-medal);
 }
-.rank-1 .medal { background: #D4A017; }
-.rank-2 .medal { background: #8C9BAA; }
-.rank-3 .medal { background: #B87333; }
+.rank-1 .medal { background: var(--rank-gold); }
+.rank-2 .medal { background: var(--rank-silver); }
+.rank-3 .medal { background: var(--rank-bronze); }
 .podium-cover {
   height: 150px;
   background: var(--bg-subtle);

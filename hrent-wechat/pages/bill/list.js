@@ -127,8 +127,10 @@ Page({
         loadedOnce: true
       })
       if (done) done()
-    }).catch(() => {
-      this.setData({ loading: false, error: true })
+    }).catch((err) => {
+      // [A-C3] 请求层已改 reject：登录态失效进 needLogin 引导，不能混进「加载失败」
+      const needLogin = auth.isAuthError(err)
+      this.setData({ loading: false, error: !needLogin, needLogin })
       if (done) done()
     })
   },

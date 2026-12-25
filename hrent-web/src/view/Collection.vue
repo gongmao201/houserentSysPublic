@@ -226,7 +226,7 @@ export default {
   transition: box-shadow 0.18s ease, transform 0.18s ease;
 }
 .house-card:hover {
-  box-shadow: 0 8px 24px rgba(15, 34, 58, 0.10);
+  box-shadow: var(--shadow-hover);
   transform: translateY(-2px);
 }
 /* 键盘焦点可见：卡片本身是 div，浏览器不会自动给 outline */
@@ -263,8 +263,8 @@ export default {
   bottom: var(--space-2);
   padding: 2px 8px;
   border-radius: var(--radius-pill);
-  background: rgba(15, 34, 58, 0.72);
-  color: #fff;
+  background: var(--overlay-veil);
+  color: var(--text-inverse);
   font-size: var(--font-sm);
   font-weight: 600;
 }

@@ -8,6 +8,24 @@ const path = require('path')
 const apiTarget = process.env.HRENT_API_BASE || 'http://127.0.0.1:8888'
 
 /**
+ * [A-C1] 部署形态在构建期注入，不再写死在源码里。
+ *   - 站点根（deploy/nginx.conf.example 的 root /opt/hrent/web、docker web 容器）→ '/'
+ *   - 后端单进程托管（start.sh 把 dist 映射到 /hrent/web/**）→ '/hrent/web/'
+ * 缺省取 '/'，与既有 nginx / docker 部署完全兼容；start.sh 会显式导出子路径值。
+ */
+function resolveBuildPublicPath () {
+  const raw = (process.env.HRENT_WEB_PUBLIC_PATH || '').trim()
+  if (!raw) return '/'
+  // 允许直接给 CDN 绝对地址（https://cdn.example.com/web），这种情况不做前缀补全
+  const isAbsoluteUrl = /^([a-z][a-z0-9+.-]*:)?\/\//i.test(raw)
+  let p = isAbsoluteUrl ? raw : (raw.charAt(0) === '/' ? raw : '/' + raw)
+  if (p.charAt(p.length - 1) !== '/') p += '/'
+  return p
+}
+
+const buildPublicPath = resolveBuildPublicPath()
+
+/**
  * 代理错误兜底：后端没起、IP 填错、网段不通时，http-proxy-middleware 默认
  * 既不回包也不断开，浏览器只能一直转圈（线上表现为 504，本地表现为无限 Loading）。
  * 这里立刻返回 502 + 明确原因，让页面直接显示「连不上谁、为什么」。
@@ -90,11 +108,12 @@ module.exports = {
     // Paths
     assetsRoot: path.resolve(__dirname, '../dist'),
     assetsSubDirectory: 'static',
-    // 站点根为 /（deploy/nginx.conf 的 root /opt/hrent/web，API 走 /hrent 前缀）。
+    // [A-C1] 站点根为 /（deploy/nginx.conf 的 root /opt/hrent/web，API 走 /hrent 前缀）。
     // 原来 './' 是相对路径：hash 路由下深链接或 CDN 回源会把 static/js 解析到错误目录，
     // 且无法做「/static/** 长缓存 + 发版换 hash」这套缓存策略。
-    // 若将来部署到子路径（如 /web/），只需改这一处为 '/web/'。
-    assetsPublicPath: '/',
+    // 现在这里不再写死：值由 HRENT_WEB_PUBLIC_PATH 在构建期注入（缺省 '/'），
+    // 后端单进程托管（./start.sh）由脚本导出 '/hrent/web/'，两种部署形态互不影响。
+    assetsPublicPath: buildPublicPath,
 
     /**
      * Source Maps

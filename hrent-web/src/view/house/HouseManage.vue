@@ -542,7 +542,7 @@ import axios from "axios";
 import chinaArea from "../../assets/china-area.json";
 import { base } from "../../config";
 import { v2 } from "../../network/v2";
-import { applyLocalPage } from "../../utils/page";
+import { applyLocalPage, FULL_FETCH_SIZE } from "../../utils/page";
 import ListState from "../../components/ListState";
 import RatingBadge from "../../components/RatingBadge";
 import AiSuggestionPanel from "../../components/AiSuggestionPanel";
@@ -647,7 +647,7 @@ export default {
         pageNo: 1
       },
       houseList: [],
-      //后端 findPage 不分页且 count 恒 0（见 utils/page.js），这里保留全量做本地分页
+      //关键字只在前端过滤，故整批取回后本地切页（见 findHousePage 的 [A-P1] 注释与 utils/page.js）
       allRows: [],
       houseTypeList: [],
       tagOptions: [],
@@ -761,9 +761,11 @@ export default {
       this.housePage.pageNo = val;
       this.applyPage();
     },
-    /**按「前端过滤后的全量」切当前页（后端不分页，见 utils/page.js） */
+    /**按「前端过滤后的全量」切当前页（本页一次性取回，见 findHousePage 的 [A-P1] 注释） */
     applyPage() {
       applyLocalPage(this, { all: this.filteredRows, page: this.housePage, listKey: "houseList" });
+      //翻到新页后补齐该页评分（评分是按行懒加载的辅助信息）
+      this.loadRatings(this.houseList);
     },
     tableRowClassName({ rowIndex }) {
       return rowIndex % 2 === 0 ? "warning-row" : "warning-col";
@@ -830,9 +832,12 @@ export default {
     },
     findHousePage() {
       // 关键字不发给后端（后端 condition 语义是房东 id，见 filteredRows 注释），这里只带状态
+      // [A-P1] 后端 findPage 已 SQL LIMIT，而关键字只能在前端过滤——两者互斥，
+      // 因此本页按 FULL_FETCH_SIZE 一次取回（状态仍下发），再在前端过滤 + 本地切页；
+      // 反过来只取 pageSize 行会让关键字只在当前 10 行里生效，结果必然漏数据。
       let params = {
         pageNo: 1,
-        pageSize: this.housePage.pageSize
+        pageSize: FULL_FETCH_SIZE
       };
       if (this.searchHouse.state != null) {
         params["state"] = this.searchHouse.state;
@@ -843,12 +848,11 @@ export default {
         .findHousePageJson(params)
         .then(res => {
           if (res.data.code == "200") {
-            //后端返回的是全量 list 且 count 恒 0，这里落地全量后按关键字过滤 + 本地切页
+            //落地本次取回的行，再由 filteredRows 过滤、applyPage 切当前页
             this.allRows = (res.data.data && res.data.data.list) || [];
             this.housePage.pageNo = 1;
+            //applyPage 内部会顺带补齐当前页评分（[P2-03]）
             this.applyPage();
-            // [P2-03] 一次批量请求取代每行一个评分请求
-            this.loadRatings(this.housePage.rows || this.allRows);
           } else {
             this.loadErr = new Error(res.data.message || "房源列表获取失败");
           }
@@ -1780,7 +1784,7 @@ export default {
   background: var(--brand-primary);
   border-color: var(--brand-primary);
   font-weight: 600;
-  box-shadow: 0 1px 4px rgba(11, 110, 248, 0.28);
+  box-shadow: var(--shadow-glow);
 }
 
 .keyword-input {

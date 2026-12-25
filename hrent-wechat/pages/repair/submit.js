@@ -78,7 +78,15 @@ Page({
         // [D-03] 没有生效租约直接进空态：原来表单照常可填，点提交才提示「暂无生效租约」
         noLease: list.length === 0
       })
-    }).catch(() => {
+    }).catch((err) => {
+      // [A-C3] 登录态失效给登录引导，别让用户以为「没有租约」
+      if (auth.isAuthError(err)) {
+        this.setData({
+          loadingLease: false, needLogin: true, leaseError: false, noLease: false,
+          leases: [], leaseTitles: [], houseTitle: ''
+        })
+        return
+      }
       // [D-04] 拉取失败不能等同于「没有租约」，给可重试的错误态
       this.setData({ loadingLease: false, leaseError: true, noLease: false })
     })

@@ -27,6 +27,14 @@ HEALTH_PATH="/sysCommon/getBaseInfo"
 # 前端（hrent-web）：构建产物目录 + 开发服务器进程
 WEB_DIST_DIR="$WEB_DIR/dist"
 WEB_INDEX="$WEB_DIST_DIR/index.html"
+# [A-C1] 本脚本的部署形态是「后端单进程托管」：WebMvcConfig 把 dist 映射到
+# /hrent/web/**（context-path /hrent + 资源前缀 /web）。webpack 的 publicPath
+# 必须与这个前缀一致，否则产物里写的是 /static/**，浏览器按 /hrent 之外的绝对
+# 路径去取 → 404 → 页面白屏（README 主推入口即坏）。
+# 要产出「站点根」形态（nginx root / docker web 容器）时显式覆盖：
+#   HRENT_WEB_PUBLIC_PATH=/ ./start.sh build-web
+WEB_HOST_PREFIX="/hrent/web"
+WEB_PUBLIC_PATH="${HRENT_WEB_PUBLIC_PATH:-$WEB_HOST_PREFIX/}"
 WEB_PID_FILE="$LOG_DIR/$APP_NAME-web.pid"
 # 记下 dev 实际用的端口：否则「HRENT_WEB_PORT=8099 ./start.sh dev」之后
 # 直接执行 ./start.sh stop，会用默认 8080 去找进程，结果报「未运行」却把 8099 留在那里。
@@ -100,9 +108,10 @@ usage() {
 
 前端的两种用法：
   1) 生产/演示 —— 单进程、不需要 Node 运行时
-       ./start.sh build-web     构建一次
+       ./start.sh build-web     构建一次（publicPath 自动取 /hrent/web/，与后端托管前缀一致）
        ./start.sh               只起后端，页面由后端托管
        打开 http://localhost:8888/hrent/web/index.html
+       要「站点根」形态（nginx root / docker web 容器）：HRENT_WEB_PUBLIC_PATH=/ ./start.sh build-web
   2) 开发 —— 热更新
        ./start.sh dev           后端 + 前端开发服务器
        打开 http://localhost:8080/
@@ -409,6 +418,27 @@ do_build() {
     ok "构建完成：$JAR_REL（$(du -h "$JAR_PATH" | awk '{print $1}')）"
 }
 
+# 产物形态自检：index.html 引用的资源前缀是否等于本次构建的 publicPath。
+# HtmlWebpackPlugin 开了 removeAttributeQuotes，标签写成 src=/hrent/web/static/... 无引号，
+# 因此这里的引号一律当作可选匹配。
+web_dist_matches() {
+    local want="$1"
+    [ -f "$WEB_INDEX" ] || return 1
+    grep -Eq "(src|href)=\"?$want" "$WEB_INDEX"
+}
+
+# 已存在但形态不对的 dist：启动时就讲清楚，别等浏览器白屏再回头查。
+web_dist_shape_hint() {
+    web_built || return 0
+    if web_dist_matches "$WEB_PUBLIC_PATH"; then
+        return 0
+    fi
+    warn "hrent-web/dist 里 index.html 引用的资源前缀不是 $WEB_PUBLIC_PATH（多半是按站点根 '/' 构建的）。"
+    warn "按本脚本方式访问 http://localhost:${PORT}${WEB_HOST_PREFIX}/index.html 会因静态资源 404 而白屏。"
+    warn "修复：重跑 ./start.sh build-web（默认按 $WEB_PUBLIC_PATH 构建），或改用 nginx 站点根部署。"
+    return 0
+}
+
 do_build_web() {
     command -v npm >/dev/null 2>&1 || die "未找到 npm，无法构建前端。请安装 Node.js 16+（推荐 18/20 LTS）。"
     cd "$WEB_DIR"
@@ -419,14 +449,21 @@ do_build_web() {
     local major
     major="$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)"
     case "$major" in ''|*[!0-9]*) major=0 ;; esac
-    info "构建前端（Node major=$major）..."
+    # [A-C1] 构建期把部署前缀注入 webpack 的 output.publicPath（见 hrent-web/config/index.js）
+    export HRENT_WEB_PUBLIC_PATH="$WEB_PUBLIC_PATH"
+    info "构建前端（Node major=$major，publicPath=$HRENT_WEB_PUBLIC_PATH）..."
     if [ "$major" -ge 17 ]; then
         # webpack 3 依赖的 md4 在 Node 17+ 被 OpenSSL 3 移除，必须加该开关
         NODE_OPTIONS=--openssl-legacy-provider npm run build
     else
         npm run build
     fi
-    ok "前端构建完成：hrent-web/dist（整目录交给 nginx 或任意静态服务器）"
+    [ -f "$WEB_INDEX" ] || die "npm run build 结束但未找到产物：$WEB_INDEX"
+    if web_dist_matches "$HRENT_WEB_PUBLIC_PATH"; then
+        ok "前端构建完成：hrent-web/dist（publicPath=$HRENT_WEB_PUBLIC_PATH，形态自检通过）"
+    else
+        die "产物自检失败：$WEB_INDEX 未引用 $HRENT_WEB_PUBLIC_PATH 前缀，publicPath 可能未生效。"
+    fi
 }
 
 # ---------------------------------------------------------------------------
@@ -505,7 +542,10 @@ start_bg() {
     APP_ARGS=("--server.port=${PORT}")
     # 前端产物存在时告知后端，由 WebMvcConfig 映射到 /hrent/web/**：
     # 单进程同时提供页面与接口，服务器上不必再单独装 nginx。
-    if web_built; then export HRENT_WEB_DIR="$WEB_DIST_DIR"; fi
+    if web_built; then
+        export HRENT_WEB_DIR="$WEB_DIST_DIR"
+        web_dist_shape_hint
+    fi
     cd "$API_DIR"
 
     # 日志轮转：上一次日志留档为 .log.1，本次从空文件开始，避免无限增长
@@ -546,7 +586,10 @@ start_bg() {
             ok "启动成功（PID ${pid:-未知}）"
             ok "接口地址：http://localhost:${PORT}/hrent"
             if web_built; then
-                ok "页面地址：http://localhost:${PORT}/hrent/web/index.html"
+                ok "页面地址：http://localhost:${PORT}${WEB_HOST_PREFIX}/index.html"
+                if web_dist_matches "$WEB_PUBLIC_PATH"; then
+                    info "冒烟校验：bash scripts/smoke-web.sh http://localhost:${PORT}${WEB_HOST_PREFIX}/index.html"
+                fi
             else
                 warn "前端尚未构建：执行 ./start.sh build-web（后端托管），或 ./start.sh dev（热更新）"
             fi
@@ -846,10 +889,11 @@ status_web() {
     fi
     if web_built; then
         # 只有后端在监听时这个地址才可达，否则只说明「已构建」
+        web_dist_shape_hint
         if port_in_use "$PORT"; then
-            ok "前端：已构建，由后端托管 → http://localhost:${PORT}/hrent/web/index.html"
+            ok "前端：已构建，由后端托管 → http://localhost:${PORT}${WEB_HOST_PREFIX}/index.html"
         else
-            info "前端：已构建（hrent-web/dist 存在），后端启动后由 /hrent/web/ 提供"
+            info "前端：已构建（hrent-web/dist 存在），后端启动后由 ${WEB_HOST_PREFIX}/ 提供"
         fi
         return 0
     fi

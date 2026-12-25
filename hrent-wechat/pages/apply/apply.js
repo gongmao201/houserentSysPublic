@@ -1,6 +1,7 @@
 const app = getApp()
 import api from '../../config/api'
 import path from '../../config/path'
+const auth = require('../../utils/auth')
 
 const VIEW_STATUS = {
   0: '申请中', 1: '已通过', 2: '房东另选时间',
@@ -16,37 +17,70 @@ Page({
     tab: 'view',
     list: [],
     isLandlord: false,
-    loading: false
+    loading: false,
+    // [A-C2] 本页面此前只有「数据/空」两态：未登录时接口返回 code 600 被请求层 resolve，
+    // 落到 list:[] 显示「暂无看房申请」，用户误以为没有申请记录（docs63 D-02 的漏网页面）。
+    // 现在补齐四态：loading / needLogin / error / 真空态，模板对齐 pages/userInfo/renting。
+    error: false,
+    needLogin: false
   },
 
   onShow() {
     const user = wx.getStorageSync('loginData') || {}
     this.setData({ isLandlord: Number(user.role) === 1 })
+    // [A-C2] 未登录直接进引导态，不发请求（发了也只会拿到登录态错误）
+    if (!auth.hasLogin()) {
+      this.setData({ list: [], loading: false, error: false, needLogin: true })
+      return
+    }
+    this.setData({ needLogin: false })
     this.loadList()
   },
 
   switchTab(e) {
     const tab = e.currentTarget.dataset.tab
     if (tab === this.data.tab) return
-    this.setData({ tab, list: [] })
+    this.setData({ tab, list: [], error: false })
     this.loadList()
   },
 
   loadList() {
     if (this.data.loading) return
-    this.setData({ loading: true })
+    this.setData({ loading: true, error: false, needLogin: false })
     const isView = this.data.tab === 'view'
     const url = isView ? path.path.findViewApplyPage : path.path.findRentApplyPage
     // findPage 的控制器已按角色过滤：租户只看本人申请，房东只看自己房源的申请。
     // 分页参数走 query，因为该接口用 request 构造 Page。
     api.post(url + '?pageNo=1&pageSize=20', {}).then(res => {
+      // [A-C3] 兼容未迁移调用方：请求层现已 reject，此处判定保留无害
+      if (auth.isAuthFail(res)) {
+        this.setData({ list: [], loading: false, needLogin: true })
+        return
+      }
       const body = res.data || {}
       const list = (body.list || []).map(item => this.decorate(item, isView))
-      this.setData({ list, loading: false })
+      this.setData({ list, loading: false, error: false })
     }).catch(err => {
       console.log('load apply failed', err)
-      this.setData({ list: [], loading: false })
+      // [A-C2] 登录态失败与网络失败分开渲染，不再共用「暂无申请」
+      if (auth.isAuthError(err)) {
+        this.setData({ list: [], loading: false, error: false, needLogin: true })
+        return
+      }
+      this.setData({ loading: false, error: true })
     })
+  },
+
+  retry() {
+    this.loadList()
+  },
+
+  goLogin() {
+    auth.goLogin()
+  },
+
+  toIndex() {
+    wx.switchTab({ url: '/pages/index/index' })
   },
 
   decorate(item, isView) {

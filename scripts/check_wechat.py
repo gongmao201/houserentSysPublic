@@ -109,6 +109,53 @@ def main():
                 hard.append(os.path.relpath(path, ROOT))
     check("旧蓝色 #3b82f6 清零", not hard, ",".join(hard[:5]))
 
+    # [A-D2] pages 下的硬编码色：本轮已从 48 处清到 0（色值一律走 styles/tokens.wxss），
+    # 这里按 0 卡死，防止后续开发又图省事直接写 hex。
+    # 与 shell 版 scripts/check-wxss-colors.sh 同一口径，Python 侧再兜一层（CI 上 bash 不一定可用）。
+    hex_hits = []
+    pages_dir = os.path.join(WX, "pages")
+    for base, dirs, files in os.walk(pages_dir):
+        for name in files:
+            if not name.endswith(".wxss") or name == "tokens.wxss":
+                continue
+            path = os.path.join(base, name)
+            for no, line in enumerate(open(path, encoding="utf-8", errors="ignore"), 1):
+                if re.search(r"#[0-9a-fA-F]{3,8}", line):
+                    hex_hits.append("%s:%d" % (os.path.relpath(path, ROOT), no))
+    check("pages 硬编码色值清零", not hex_hits,
+          "%d 处：" % len(hex_hits) + ",".join(hex_hits[:5]))
+
+    # [A-D3] 基础库版本：2.22.0（2021 年）会让新组件/新 API 直接不可用，基线抬到 3.x。
+    lib = ""
+    try:
+        lib = str(load_json(os.path.join(WX, "project.config.json")).get("libVersion", ""))
+    except Exception as e:  # noqa: BLE001
+        check("project.config.json 可读", False, str(e))
+    major = int(re.match(r"(\d+)", lib).group(1)) if re.match(r"(\d+)", lib) else -1
+    check("基础库 libVersion >= 3.x", major >= 3, "当前 %s" % (lib or "未配置"))
+
+    # [A-S8] sitemap 不允许无条件全量放行：带用户身份的页面不应进微信搜一搜。
+    sm_rules = []
+    try:
+        sm_rules = load_json(os.path.join(WX, "sitemap.json")).get("rules", [])
+    except Exception as e:  # noqa: BLE001
+        check("sitemap.json 可读", False, str(e))
+    has_disallow = any(r.get("action") == "disallow" for r in sm_rules)
+    allow_all_only = len(sm_rules) == 1 and sm_rules[0].get("page") == "*"
+    check("sitemap 非全量放行", has_disallow and not allow_all_only,
+          "rules=%d，含 disallow=%s" % (len(sm_rules), has_disallow))
+
+    # [A-S8] urlCheck=false 会关掉开发者工具的业务域名校验，本地联调（http://127.0.0.1:8888）
+    # 又确实需要它，所以不作为 FAIL 拦截，只打 WARN 提醒「发布前必须打开」。
+    url_check = None
+    try:
+        url_check = (load_json(os.path.join(WX, "project.config.json")).get("setting") or {}).get("urlCheck")
+    except Exception:  # noqa: BLE001
+        pass
+    if url_check is False:
+        print("  [WARN] project.config.json setting.urlCheck=false：本地联调可留，"
+              "上传版本前必须在开发者工具里勾上「校验合法域名」")
+
     print("PASS %d" % len(PASSES))
     for p in PASSES:
         print("  [PASS] " + p)

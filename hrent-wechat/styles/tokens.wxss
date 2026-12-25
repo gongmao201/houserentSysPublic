@@ -33,6 +33,15 @@ page {
   --text-subtle: #6B7280;
   --text-body: #374151;
   --border-hairline: #EEF0F3;
+  /* [A-D2] 页面样式里成规模出现、但此前只能写死 hex 的几档，统一收进 token：
+     text-faint 是提示/占位文字，bg-sunken 是内嵌面板底，bg-inverse 是 3D 预览等深色容器，
+     warning 系列是「橙底橙字」的弱告警条（与 --color-warning 的纯色徽章区分，文字档保证对比度）。
+     微信端专用档，与 Web 端 design/tokens.json 不同名不冲突，参照 --app-space-7 的先例。 */
+  --text-faint: #94A3B8;
+  --bg-sunken: #F8FAFC;
+  --bg-inverse: #0F172A;
+  --color-warning-soft-bg: #FFF4E6;
+  --color-warning-ink: #D97706;
   --van-primary-color: #0B6EF8;
   --van-danger-color: #EF4444;
   --van-success-color: #22C55E;

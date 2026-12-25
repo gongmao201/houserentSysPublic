@@ -44,6 +44,10 @@ function buildTokensCss(t) {
   Object.keys(colorGroups).forEach(function (group) {
     var bucket = colorGroups[group] || {};
     Object.keys(bucket).forEach(function (key) {
+      // 以 _ 开头的键视为「设计说明」，只留在 tokens.json 里，不生成 CSS 变量
+      if (key.charAt(0) === '_') {
+        return;
+      }
       // [A11Y-P1-6] --text-muted 的历史值是 #9CA3AF：白底 2.54:1、页面底 #F5F7FA 2.44:1，
       // 不达 WCAG AA 的 4.5:1，且全站 82 处引用它（辅助说明 / 表格副行 / 时间戳）。
       // 现为 #667085：白底 4.97:1、#F5F7FA 4.64:1。没有取 #6B7280，因为它在 #F5F7FA 上
@@ -70,6 +74,9 @@ function buildTokensCss(t) {
 
   var shadow = t.shadow || {};
   Object.keys(shadow).forEach(function (key) {
+    if (key.charAt(0) === '_') {
+      return;
+    }
     lines.push('  --shadow-' + key + ': ' + shadow[key] + ';');
   });
 

@@ -134,8 +134,9 @@ Page({
       })
       .catch((err) => {
         console.error('[contract list] load fail', err)
-        // 600 已由请求层自动重登；这里只处理业务失败与网络失败
-        this.setData({ loading: false, bottomLoading: false, error: true })
+        // [A-C3] 请求层已改 reject：登录态失效走 needLogin，其余才是业务/网络失败
+        const needLogin = auth.isAuthError(err)
+        this.setData({ loading: false, bottomLoading: false, error: !needLogin, needLogin, list: reset ? [] : this.data.list })
       })
   },
 

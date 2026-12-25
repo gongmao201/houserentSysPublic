@@ -61,7 +61,7 @@
 
 <script>
 import { base } from "../../config";
-import { applyLocalPage } from "../../utils/page";
+import { applyPage } from "../../utils/page";
 import ListState from "../../components/ListState";
 
 export default {
@@ -82,20 +82,38 @@ export default {
         pageSize: 10,
         pageNo: 1
       },
-      //后端 findPage 不分页且 count 恒 0，这里保留全量做本地分页
+      //后端 findPage 返回的行（服务端分页时即当前页），保留下来供本地模式兜底
       allRows: [],
+      serverCount: 0,
       rentingList: []
     };
   },
   methods: {
+    // [A-P1] 双模式：后端已 SQL 分页时翻页要重新请求；仍是全量返回时本地切页（见 utils/page.js）
+    applyRentingPage() {
+      applyPage(this, {
+        all: this.allRows,
+        count: this.serverCount,
+        page: this.rentingPage,
+        listKey: "rentingList"
+      });
+    },
     sizeChange(val) {
       this.rentingPage.pageSize = val;
       this.rentingPage.pageNo = 1;
-      applyLocalPage(this, { all: this.allRows, page: this.rentingPage, listKey: "rentingList" });
+      if (this.rentingPage.serverPaged) {
+        this.findRentingPage({ keepPage: true });
+        return;
+      }
+      this.applyRentingPage();
     },
     currentChange(val) {
       this.rentingPage.pageNo = val;
-      applyLocalPage(this, { all: this.allRows, page: this.rentingPage, listKey: "rentingList" });
+      if (this.rentingPage.serverPaged) {
+        this.findRentingPage({ keepPage: true });
+        return;
+      }
+      this.applyRentingPage();
     },
     tableRowClassName({ row, rowIndex }) {
       let index = rowIndex;
@@ -105,7 +123,11 @@ export default {
         return "warning-col";
       }
     },
-    findRentingPage() {
+    findRentingPage(opts) {
+      //默认回第 1 页（查询/删除后），只有翻页保留当前页码
+      if (!(opts && opts.keepPage)) {
+        this.rentingPage.pageNo = 1;
+      }
       //在租分页接口通过表单参数接收查询条件
       let params = {
         pageNo: this.rentingPage.pageNo,
@@ -118,10 +140,10 @@ export default {
         .findRentingListPage(params)
         .then(res => {
           if (res.data.code == "200") {
-            //后端返回全量 list 且 count 恒 0，本地切页
+            //后端已按 SQL 分页（findList 带 limit + findCount 回填总数），这里直接落地当前页
             this.allRows = (res.data.data && res.data.data.list) || [];
-            this.rentingPage.pageNo = 1;
-            applyLocalPage(this, { all: this.allRows, page: this.rentingPage, listKey: "rentingList" });
+            this.serverCount = Number((res.data.data && res.data.data.count) || 0);
+            this.applyRentingPage();
           } else {
             this.loadErr = new Error(res.data.message || "在租列表获取失败");
           }

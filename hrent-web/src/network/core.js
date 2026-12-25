@@ -11,11 +11,15 @@ import * as sharedAuth from './auth-code';
 const DEFAULT_TIMEOUT = 60000;
 
 //创建一个axios实例 返回一个axios对象（表单提交：application/x-www-form-urlencoded）
+// [A-C5] 原来写成 'application/x-www-form-urlencoded;charset=UTF-8;multipart/form-data'：
+// 一个请求不可能同时是 urlencoded 又是 multipart，尾巴上那段是无效参数，
+// 只是靠服务端容错才没出事（Spring 侧 @RequestParam 走的是 body 解析，不看这个尾缀）。
+// 真正的文件上传（PicManage / HouseManage）走的是各自的 axios 调用，不复用这两个实例。
 const instance = axios.create({
   baseURL:base.baseUrl,
   timeout: DEFAULT_TIMEOUT,
-  //设置axios为form-data
-  headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8;multipart/form-data'},
+  //表单提交：body 由 transformRequest 转成 URLSearchParams
+  headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
   transformRequest:[function (data){
     // 普通对象,通过URLSearchParams传参
     let params = new URLSearchParams();
@@ -32,8 +36,8 @@ const instance = axios.create({
 const instanceJson = axios.create({
   baseURL:base.baseUrl,
   timeout: DEFAULT_TIMEOUT,
-  //设置axios为form-data
-  headers: {'Content-Type': 'application/json;charset=UTF-8;multipart/form-data'},
+  // [A-C5] 同样去掉无效的 ;multipart/form-data 尾缀
+  headers: {'Content-Type': 'application/json;charset=UTF-8'},
 });
 
 /**两个实例各自持有一个 loading 实例，否则并发请求会互相 close 掉对方的遮罩 */

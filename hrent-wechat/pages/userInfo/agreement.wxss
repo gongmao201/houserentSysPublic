@@ -34,7 +34,7 @@ page {
   box-shadow: var(--app-shadow-card);
 }
 
-/* [UI-D7] 协议排版：章节 30rpx/600、正文 28rpx/1.7 #374151、段距 24rpx */
+/* [UI-D7] 协议排版：章节 30rpx/600、正文 28rpx/1.7 正文 --text-body、段距 24rpx */
 .h {
   margin-top: 28rpx;
   margin-bottom: 8rpx;

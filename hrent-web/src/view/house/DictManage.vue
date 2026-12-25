@@ -120,7 +120,7 @@
 </template>
 
 <script>
-import { applyLocalPage } from "../../utils/page";
+import { applyPage } from "../../utils/page";
 import ListState from "../../components/ListState";
 
 //字典表单的空值：每次返回新对象，避免多个表单共用同一引用
@@ -200,8 +200,9 @@ export default {
       dictList:[
 
       ],
-      //后端 findPage 不分页且 count 恒 0（见 utils/page.js），这里保留全量做本地分页
-      allRows:[]
+      //后端 findPage 返回的行（服务端分页时即当前页），保留下来供本地模式兜底
+      allRows:[],
+      serverCount:0
     }
   },
   methods:{
@@ -352,25 +353,27 @@ export default {
       //调用后端接口，返回查询的数据
 
     },
-    //本地分页：后端 findPage 不 LIMIT 且 count 恒 0（见 utils/page.js），这里自己切页
+    // [A-P1] 双模式：后端已 SQL 分页时翻页要重新请求；仍是全量返回时本地切页（见 utils/page.js）
     applyDictPage(){
-      applyLocalPage(this, { all: this.allRows, page: this.dictPage, listKey: "dictList" });
+      applyPage(this, { all: this.allRows, count: this.serverCount, page: this.dictPage, listKey: "dictList" });
     },
     sizeChange(val){
       this.dictPage.pageSize = val;
       this.dictPage.pageNo = 1;
+      if (this.dictPage.serverPaged) { this.findDictPage({ keepPage: true }); return; }
       this.applyDictPage();
     },
     currentChange(val){
       this.dictPage.pageNo = val;
+      if (this.dictPage.serverPaged) { this.findDictPage({ keepPage: true }); return; }
       this.applyDictPage();
     },
     //翻页按钮本身会触发 currentChange，这里只按当前页码重绘，不再发请求
     prevClick(){
-      this.applyDictPage();
+      if (!this.dictPage.serverPaged) this.applyDictPage();
     },
     nextClick(){
-      this.applyDictPage();
+      if (!this.dictPage.serverPaged) this.applyDictPage();
     },
     //字典类型下拉数据：只在初始化时请求一次，查询/翻页不再重复拉取
     loadTypes(){
@@ -382,7 +385,11 @@ export default {
         console.log(err);
       })
     },
-    findDictPage(){
+    findDictPage(opts){
+      //默认回第 1 页（查询/增删改后），只有翻页保留当前页码
+      if (!(opts && opts.keepPage)) {
+        this.dictPage.pageNo = 1;
+      }
       let params = {
         pageNo:this.dictPage.pageNo,
         pageSize:this.dictPage.pageSize,
@@ -393,9 +400,9 @@ export default {
       this.loadErr = null;
       this.$network.findDictPage(params).then(res=>{
         if(res.data.code=="200"){
-          //后端返回全量 list 且 count 恒 0，先落地全量再本地切页
+          //后端已按 SQL 分页（findList 带 limit + findCount 回填总数），这里直接落地当前页
           this.allRows = (res.data.data && res.data.data.list) || [];
-          this.dictPage.pageNo = 1;
+          this.serverCount = Number((res.data.data && res.data.data.count) || 0);
           this.applyDictPage();
         }else{
           this.loadErr = new Error(res.data.message || "字典列表获取失败");
