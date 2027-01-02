@@ -1,0 +1,35 @@
+<Slide visual={false} style={{ width: 1280, height: 720, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', padding: 0 }}>
+  <Box style={{ position: 'absolute', left: 44, top: 20, width: 46, height: 46 }}>
+    <Image src="assets/hdr_icon.png" style={{ width: 46, height: 46 }} />
+  </Box>
+  <Text style={{ position: 'absolute', left: 102, top: 20, fontSize: 31, fontWeight: 'bold', color: '#A81A14' }}>系统不足与改进方向</Text>
+  <Box style={{ position: 'absolute', left: 1006, top: 22, width: 228, height: 46 }}>
+    <Image src="assets/gdgm_logo_red.png" style={{ width: 228, height: 46 }} />
+  </Box>
+  <Box style={{ position: 'absolute', left: 40, top: 82, width: 1200, height: 1.5, background: '#C1272D' }} />
+  <Box style={{ position: 'absolute', left: 40, top: 98, width: 1200, height: 574, flexDirection: 'column' }}>
+    <Table
+      style={{ width: 1200, height: 404 }}
+      defaultTextStyle={{ fontSize: 15, textAlign: 'left', color: '#3A3A3A' }}
+      defaultParagraphStyle={{ textAlign: 'left', lineHeight: 1.3 }}
+      defaultCellStyle={{ background: { color: '#FDF6F5' }, border: { bottom: { width: 1, color: '#EBD7D5' } } }}
+      cells={[
+        [
+          { text: '已知不足', textStyle: { bold: true, color: '#FFFFFF', fontSize: 16 }, cellStyle: { background: { color: '#B7201B' } }, paragraphStyle: { leftPadding: 12 } },
+          { text: '现状说明', textStyle: { bold: true, color: '#FFFFFF', fontSize: 16 }, cellStyle: { background: { color: '#B7201B' } }, paragraphStyle: { leftPadding: 12 } },
+          { text: '改进方向', textStyle: { bold: true, color: '#FFFFFF', fontSize: 16 }, cellStyle: { background: { color: '#B7201B' } }, paragraphStyle: { leftPadding: 12 } },
+        ],
+        [{ text: '部署环节未实测', textStyle: { bold: true, color: '#A81A14' } }, 'Docker 与 Nginx 运行时、容器化编排脚本已编写，但尚未在真实服务器完整跑通', '补充容器化部署与健康检查，压测验证'],
+        [{ text: '第三方集成未接真实环境', textStyle: { bold: true, color: '#A81A14' } }, '支付渠道、云端大模型与消息推送以模拟 / 降级方式运行，未完成真实对接', '接入真实支付回调与订阅消息，密级链路上线'],
+        [{ text: '令牌吊销依赖 Redis', textStyle: { bold: true, color: '#A81A14' } }, 'Redis 未部署时令牌吊销降级为不生效，仅靠过期时间控制', '补充无 Redis 场景下的黑名单兜底方案'],
+        [{ text: '真机与兼容性覆盖不足', textStyle: { bold: true, color: '#A81A14' } }, '小程序在开发者工具与部分机型验证，未覆盖全部主流机型', '补充真机矩阵测试与兼容性用例'],
+        [{ text: '评价与报修深度不足', textStyle: { bold: true, color: '#A81A14' } }, '暂不支持追评、图片评价、超时自动升级', '扩展评价维度与工单自动流转'],
+      ]}
+    />
+    <Box style={{ marginTop: 16, background: '#FBF2F1', borderLeft: '4px solid #C1272D', padding: '12px 18px' }}>
+      <Text style={{ fontSize: 16, color: '#3A3A3A', lineHeight: 1.5 }}>以上不足均已在测试报告中逐条记录，并区分「已实测通过」「未实测」「已知限制」三类，答辩时可作为后续改进讨论的起点。</Text>
+    </Box>
+  </Box>
+  <Text style={{ position: 'absolute', left: 40, top: 690, fontSize: 12, color: '#94706A', letterSpacing: 2 }}>寻真求是　格物致知</Text>
+  <Text style={{ position: 'absolute', left: 880, top: 689, width: 360, textAlign: 'right', fontSize: 12, color: '#A81A14' }}>第一组 · 第二课题　17 / 20</Text>
+</Slide>

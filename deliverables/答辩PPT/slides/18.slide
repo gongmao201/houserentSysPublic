@@ -1,0 +1,11 @@
+<Slide visual={false} style={{ width: 1280, height: 720, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', padding: 0 }}>
+  <Box style={{ position: 'absolute', left: 706, top: 1, width: 574, height: 718, background: 'linear-gradient(112deg, rgba(255,255,255,0) 0%, rgba(226,170,164,0.50) 42%, rgba(193,39,45,0.60) 100%)' }} />
+  <Box style={{ position: 'absolute', left: 96, top: 150, width: 560, height: 560, background: 'rgba(246,222,220,0.42)', borderRadius: 280 }} />
+  <Box style={{ position: 'absolute', left: 60, top: 44, width: 300, height: 60 }}>
+    <Image src="assets/gdgm_logo_red.png" style={{ width: 300, height: 60 }} />
+  </Box>
+  <Text style={{ position: 'absolute', left: 146, top: 132, fontSize: 290, fontWeight: 'bold', color: '#A81A14', lineHeight: 1.08 }}>伍</Text>
+  <Text style={{ position: 'absolute', left: 158, top: 528, fontSize: 44, color: '#A81A14', letterSpacing: 2 }}>总结与致谢</Text>
+  <Text style={{ position: 'absolute', left: 62, top: 688, fontSize: 13, color: '#94706A', letterSpacing: 3 }}>寻真求是　格物致知</Text>
+  <Text style={{ position: 'absolute', left: 1000, top: 686, width: 216, textAlign: 'right', fontSize: 13, color: '#A81A14' }}>18 / 20</Text>
+</Slide>

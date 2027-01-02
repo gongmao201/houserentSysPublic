@@ -1,10 +1,11 @@
 <Slide visual={false} style={{ width: 1280, height: 720, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', padding: 0 }}>
-  <Box style={{ height: 8, background: '#1E4FA8' }} />
-  <Box style={{ padding: '150px 80px 0 80px', alignItems: 'center' }}>
-    <Text style={{ fontSize: 50, fontWeight: 'bold', color: '#0E3F8C', textAlign: 'center' }}>感谢聆听，敬请各位老师批评指正</Text>
-    <Box style={{ width: 240, height: 2, background: '#1E4FA8', marginTop: 28 }} />
-    <Text style={{ fontSize: 20, color: '#4A5568', marginTop: 28 }}>第一组 · 第二课题　房屋租赁管理系统的设计与实现</Text>
-    <Text style={{ fontSize: 17, color: '#4A5568', marginTop: 14 }}>答辩人：梁颖俊　|　组员：林浩冰　何棋艺　陈建淮　张观宝</Text>
-    <Text style={{ fontSize: 17, color: '#4A5568', marginTop: 8 }}>指导教师：卢丽旭　|　2027 年 1 月</Text>
+  <Box style={{ position: 'absolute', left: 706, top: 1, width: 574, height: 718, background: 'linear-gradient(112deg, rgba(255,255,255,0) 0%, rgba(226,170,164,0.50) 42%, rgba(193,39,45,0.60) 100%)' }} />
+  <Box style={{ position: 'absolute', left: 96, top: 150, width: 560, height: 560, background: 'rgba(246,222,220,0.42)', borderRadius: 280 }} />
+  <Box style={{ position: 'absolute', left: 60, top: 44, width: 300, height: 60 }}>
+    <Image src="assets/gdgm_logo_red.png" style={{ width: 300, height: 60 }} />
   </Box>
+  <Text style={{ position: 'absolute', left: 146, top: 132, fontSize: 290, fontWeight: 'bold', color: '#A81A14', lineHeight: 1.08 }}>肆</Text>
+  <Text style={{ position: 'absolute', left: 158, top: 528, fontSize: 44, color: '#A81A14', letterSpacing: 2 }}>系统测试与不足改进</Text>
+  <Text style={{ position: 'absolute', left: 62, top: 688, fontSize: 13, color: '#94706A', letterSpacing: 3 }}>寻真求是　格物致知</Text>
+  <Text style={{ position: 'absolute', left: 1000, top: 686, width: 216, textAlign: 'right', fontSize: 13, color: '#A81A14' }}>15 / 20</Text>
 </Slide>

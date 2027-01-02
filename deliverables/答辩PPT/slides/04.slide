@@ -1,41 +1,51 @@
-<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', padding: 0 }}>
-  <Box style={{ height: 8, background: '#1E4FA8' }} />
-  <Box style={{ padding: '18px 40px 0 40px' }}>
-    <Box style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 44 }}>
-      <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#0E3F8C' }}>需求分析：三类角色与九个业务域</Text>
-      <Text style={{ fontSize: 16, color: '#4A5568' }}>02 · 需求分析</Text>
-    </Box>
-    <Box style={{ height: 1, background: '#D6DCE5', marginTop: 10 }} />
-    <Box style={{ flexDirection: 'row', gap: 24, marginTop: 14, height: 560 }}>
-      <Box style={{ flex: 1.08 }}>
-        <Image src="assets/usecase.png" style={{ width: 600, height: 470, border: '1px solid #D6DCE5' }} />
-        <Text style={{ fontSize: 13, color: '#4A5568', marginTop: 6 }}>图 1　系统用例图：租客、房东、管理员三类角色与核心用例</Text>
+<Slide visual={false} style={{ width: 1280, height: 720, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', padding: 0 }}>
+  <Box style={{ position: 'absolute', left: 44, top: 20, width: 46, height: 46 }}>
+    <Image src="assets/hdr_icon.png" style={{ width: 46, height: 46 }} />
+  </Box>
+  <Text style={{ position: 'absolute', left: 102, top: 20, fontSize: 31, fontWeight: 'bold', color: '#A81A14' }}>选题背景与研究内容</Text>
+  <Box style={{ position: 'absolute', left: 1006, top: 22, width: 228, height: 46 }}>
+    <Image src="assets/gdgm_logo_red.png" style={{ width: 228, height: 46 }} />
+  </Box>
+  <Box style={{ position: 'absolute', left: 40, top: 82, width: 1200, height: 1.5, background: '#C1272D' }} />
+  <Box style={{ position: 'absolute', left: 40, top: 100, width: 1200, height: 574, flexDirection: 'row', gap: 28 }}>
+    <Box style={{ flex: 1.05, gap: 14 }}>
+      <Box style={{ background: '#FBF2F1', borderLeft: '4px solid #C1272D', padding: '14px 18px' }}>
+        <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#A81A14' }}>行业背景</Text>
+        <Text style={{ fontSize: 15, color: '#3A3A3A', lineHeight: 1.55, marginTop: 6 }}>城市租房需求持续增长，房源发布、看房预约、签约、账单、报修、退租贯穿租住全周期。传统方式依赖线下登记与人工台账，存在房源信息不透明、租约状态难追溯、押金与账单对账困难、租后服务无记录等问题。</Text>
       </Box>
-      <Box style={{ flex: 1 }}>
-        <Table
-          style={{ width: 520, height: 372 }}
-          defaultTextStyle={{ fontSize: 15, textAlign: 'left', color: '#1A2230' }}
-          defaultParagraphStyle={{ textAlign: 'left', lineHeight: 1.25 }}
-          defaultCellStyle={{ border: { bottom: { width: 1, color: '#D6DCE5' } } }}
-          cells={[
-            [
-              { text: '角色', textStyle: { bold: true, color: '#FFFFFF', fontSize: 16 }, cellStyle: { background: { color: '#1E4FA8' } }, paragraphStyle: { leftPadding: 10 } },
-              { text: '核心诉求', textStyle: { bold: true, color: '#FFFFFF', fontSize: 16 }, cellStyle: { background: { color: '#1E4FA8' } }, paragraphStyle: { leftPadding: 10 } },
-            ],
-            [{ text: '租客', textStyle: { bold: true } }, '找房筛选、看房预约、在线签约、账单支付、报修与评价'],
-            [{ text: '房东', textStyle: { bold: true } }, '发布与维护房源、审批申请、签约、账单核销、处理报修'],
-            [{ text: '管理员', textStyle: { bold: true } }, '房源审核、用户与菜单、评分核验、内容审核、AI 配置与对账'],
-          ]}
-        />
-        <Box style={{ marginTop: 12, background: '#F0F5FC', border: '1px solid #D6DCE5', padding: '12px 16px' }}>
-          <Text style={{ fontSize: 17, fontWeight: 'bold', color: '#0E3F8C' }}>九个业务域</Text>
-          <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.6, marginTop: 4 }}>房源与发布、看房与申请、合同与租约、账单与支付、押金与资金、报修工单、评分与评价、消息与内容审核、AI 与系统配置。非功能需求：接口响应 ≤ 500 ms、图片 ≤ 5 MB、列表首屏 ≥ 10 行、适老模式热区 ≥ 52 px。</Text>
-        </Box>
+      <Box style={{ background: '#FBF2F1', borderLeft: '4px solid #C1272D', padding: '14px 18px' }}>
+        <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#A81A14' }}>课题来源</Text>
+        <Text style={{ fontSize: 15, color: '#3A3A3A', lineHeight: 1.55, marginTop: 6 }}>软件工程课程设计第二课题。在公开仓库 houserentSysPublicNo.85 基线（房源发布、看房预约、租房申请、后台管理，103 个接口、11 个存量页面）之上二次开发，重构比例与新增功能均满足任务书学术诚信红线要求。</Text>
+      </Box>
+      <Box style={{ background: '#FBF2F1', borderLeft: '4px solid #C1272D', padding: '14px 18px' }}>
+        <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#A81A14' }}>主要工作</Text>
+        <Text style={{ fontSize: 15, color: '#3A3A3A', lineHeight: 1.55, marginTop: 6 }}>补齐评价申诉、租约状态机、报修工单、按月账单、押金托管、电子合同、站内消息与内容审核、AI 智能助手等业务域；存量接口零破坏，新增能力独立挂载 /api/v2；配套 24 个测试类与多道静态门禁。</Text>
       </Box>
     </Box>
+    <Box style={{ flex: 1 }}>
+      <Table
+        style={{ width: 560, height: 420 }}
+        defaultTextStyle={{ fontSize: 15, textAlign: 'left', color: '#3A3A3A' }}
+        defaultParagraphStyle={{ textAlign: 'left', lineHeight: 1.25 }}
+        defaultCellStyle={{ background: { color: '#FDF6F5' }, border: { bottom: { width: 1, color: '#EBD7D5' } } }}
+        cells={[
+          [
+            { text: '指标', textStyle: { bold: true, color: '#FFFFFF', fontSize: 16 }, cellStyle: { background: { color: '#B7201B' } }, paragraphStyle: { leftPadding: 12 } },
+            { text: '原始基线', textStyle: { bold: true, color: '#FFFFFF', fontSize: 16 }, cellStyle: { background: { color: '#B7201B' } }, paragraphStyle: { leftPadding: 12 } },
+            { text: '本作品', textStyle: { bold: true, color: '#FFFFFF', fontSize: 16 }, cellStyle: { background: { color: '#B7201B' } }, paragraphStyle: { leftPadding: 12 } },
+          ],
+          ['后端 Java 文件', '61', { text: '231', textStyle: { bold: true, color: '#A81A14' } }],
+          ['控制器', '14', { text: '30', textStyle: { bold: true, color: '#A81A14' } }],
+          ['接口映射', '117', { text: '228', textStyle: { bold: true, color: '#A81A14' } }],
+          ['代码文件（三端）', '244', { text: '536', textStyle: { bold: true, color: '#A81A14' } }],
+          ['代码行数', '2.86 万', { text: '10.69 万', textStyle: { bold: true, color: '#A81A14' } }],
+          ['测试类', '1', { text: '24', textStyle: { bold: true, color: '#A81A14' } }],
+          ['数据库迁移脚本', '0', { text: '29', textStyle: { bold: true, color: '#A81A14' } }],
+        ]}
+      />
+      <Text style={{ fontSize: 13, color: '#5E514F', marginTop: 10, lineHeight: 1.5 }}>数据来源：对原始仓库与本作品源码目录逐文件统计（排除依赖与构建产物），统计口径与重构审计说明一致。</Text>
+    </Box>
   </Box>
-  <Box style={{ position: 'absolute', left: 40, right: 40, bottom: 14, flexDirection: 'row', justifyContent: 'space-between' }}>
-    <Text style={{ fontSize: 13, color: '#8B97A8' }}>第一组 · 第二课题 房屋租赁管理系统答辩</Text>
-    <Text style={{ fontSize: 14, color: '#4A5568' }}>4</Text>
-  </Box>
+  <Text style={{ position: 'absolute', left: 40, top: 690, fontSize: 12, color: '#94706A', letterSpacing: 2 }}>寻真求是　格物致知</Text>
+  <Text style={{ position: 'absolute', left: 880, top: 689, width: 360, textAlign: 'right', fontSize: 12, color: '#A81A14' }}>第一组 · 第二课题　04 / 20</Text>
 </Slide>

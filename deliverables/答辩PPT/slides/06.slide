@@ -1,43 +1,39 @@
-<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', padding: 0 }}>
-  <Box style={{ height: 8, background: '#1E4FA8' }} />
-  <Box style={{ padding: '18px 40px 0 40px' }}>
-    <Box style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 44 }}>
-      <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#0E3F8C' }}>数据库设计：E-R 模型与核心表</Text>
-      <Text style={{ fontSize: 16, color: '#4A5568' }}>04 · 数据库设计</Text>
+<Slide visual={false} style={{ width: 1280, height: 720, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', padding: 0 }}>
+  <Box style={{ position: 'absolute', left: 44, top: 20, width: 46, height: 46 }}>
+    <Image src="assets/hdr_icon.png" style={{ width: 46, height: 46 }} />
+  </Box>
+  <Text style={{ position: 'absolute', left: 102, top: 20, fontSize: 31, fontWeight: 'bold', color: '#A81A14' }}>需求分析：三类角色与九个业务域</Text>
+  <Box style={{ position: 'absolute', left: 1006, top: 22, width: 228, height: 46 }}>
+    <Image src="assets/gdgm_logo_red.png" style={{ width: 228, height: 46 }} />
+  </Box>
+  <Box style={{ position: 'absolute', left: 40, top: 82, width: 1200, height: 1.5, background: '#C1272D' }} />
+  <Box style={{ position: 'absolute', left: 40, top: 98, width: 1200, height: 574, flexDirection: 'row', gap: 24 }}>
+    <Box style={{ flex: 1.08 }}>
+      <Image src="assets/usecase.png" style={{ width: 600, height: 470, border: '1px solid #EBD7D5' }} />
+      <Text style={{ fontSize: 13, color: '#5E514F', marginTop: 6 }}>图 1　系统用例图：租客、房东、管理员三类角色与核心用例</Text>
     </Box>
-    <Box style={{ height: 1, background: '#D6DCE5', marginTop: 10 }} />
-    <Box style={{ flexDirection: 'row', gap: 24, marginTop: 14, height: 560 }}>
-      <Box style={{ flex: 1.1 }}>
-        <Image src="assets/er.png" style={{ width: 600, height: 428, border: '1px solid #D6DCE5' }} />
-        <Text style={{ fontSize: 13, color: '#4A5568', marginTop: 5 }}>图 3　全局 E-R 图（核心实体与联系）</Text>
-      </Box>
-      <Box style={{ flex: 1 }}>
-        <Table
-          style={{ width: 500, height: 406 }}
-          defaultTextStyle={{ fontSize: 14, textAlign: 'left', color: '#1A2230' }}
-          defaultParagraphStyle={{ textAlign: 'left', lineHeight: 1.25 }}
-          defaultCellStyle={{ border: { bottom: { width: 1, color: '#D6DCE5' } } }}
-          cells={[
-            [
-              { text: '核心表', textStyle: { bold: true, color: '#FFFFFF', fontSize: 15 }, cellStyle: { background: { color: '#1E4FA8' } }, paragraphStyle: { leftPadding: 8 } },
-              { text: '设计要点', textStyle: { bold: true, color: '#FFFFFF', fontSize: 15 }, cellStyle: { background: { color: '#1E4FA8' } }, paragraphStyle: { leftPadding: 8 } },
-            ],
-            [{ text: 'house', textStyle: { bold: true } }, '房源主表，审核状态区分待审 / 通过 / 驳回'],
-            [{ text: 'lease', textStyle: { bold: true } }, '租约表，状态机驱动，乐观锁防重复审批'],
-            [{ text: 'bill', textStyle: { bold: true } }, '账单表，金额以「分」为单位，幂等键唯一约束'],
-            [{ text: 'deposit / payment', textStyle: { bold: true } }, '押金托管与支付流水，回调幂等'],
-            [{ text: 'wx_rating / rating', textStyle: { bold: true } }, '评分与评价，汇总分写入房源冗余字段'],
-            [{ text: 'repair / contract', textStyle: { bold: true } }, '报修工单与电子合同，附时间线'],
-            [{ text: 'review_log / chat', textStyle: { bold: true } }, '内容审核记录与站内会话'],
-            [{ text: 'ai_call_log', textStyle: { bold: true } }, 'AI 调用全链路日志与 token 统计'],
-          ]}
-        />
-        <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.55, marginTop: 10 }}>共 29 个 Flyway 迁移脚本管理表结构演进，覆盖评价、合同、账单、押金、支付、报修与审核等表。</Text>
+    <Box style={{ flex: 1 }}>
+      <Table
+        style={{ width: 556, height: 300 }}
+        defaultTextStyle={{ fontSize: 15, textAlign: 'left', color: '#3A3A3A' }}
+        defaultParagraphStyle={{ textAlign: 'left', lineHeight: 1.25 }}
+        defaultCellStyle={{ background: { color: '#FDF6F5' }, border: { bottom: { width: 1, color: '#EBD7D5' } } }}
+        cells={[
+          [
+            { text: '角色', textStyle: { bold: true, color: '#FFFFFF', fontSize: 16 }, cellStyle: { background: { color: '#B7201B' } }, paragraphStyle: { leftPadding: 10 } },
+            { text: '核心诉求', textStyle: { bold: true, color: '#FFFFFF', fontSize: 16 }, cellStyle: { background: { color: '#B7201B' } }, paragraphStyle: { leftPadding: 10 } },
+          ],
+          [{ text: '租客', textStyle: { bold: true, color: '#A81A14' }, paragraphStyle: { leftPadding: 10 } }, '找房筛选、看房预约、在线签约、账单支付、报修与评价'],
+          [{ text: '房东', textStyle: { bold: true, color: '#A81A14' }, paragraphStyle: { leftPadding: 10 } }, '发布与维护房源、审批申请、签约、账单核销、处理报修'],
+          [{ text: '管理员', textStyle: { bold: true, color: '#A81A14' }, paragraphStyle: { leftPadding: 10 } }, '房源审核、用户与菜单、评分核验、内容审核、AI 配置与对账'],
+        ]}
+      />
+      <Box style={{ marginTop: 14, background: '#FBF2F1', border: '1px solid #EBD7D5', padding: '12px 16px' }}>
+        <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#A81A14' }}>九个业务域</Text>
+        <Text style={{ fontSize: 15, color: '#3A3A3A', lineHeight: 1.6, marginTop: 4 }}>房源与发布、看房与申请、合同与租约、账单与支付、押金与资金、报修工单、评分与评价、消息与内容审核、AI 与系统配置。非功能需求：接口响应 ≤ 500 ms、图片 ≤ 5 MB、列表首屏 ≥ 10 行、适老模式热区 ≥ 52 px。</Text>
       </Box>
     </Box>
   </Box>
-  <Box style={{ position: 'absolute', left: 40, right: 40, bottom: 14, flexDirection: 'row', justifyContent: 'space-between' }}>
-    <Text style={{ fontSize: 13, color: '#8B97A8' }}>第一组 · 第二课题 房屋租赁管理系统答辩</Text>
-    <Text style={{ fontSize: 14, color: '#4A5568' }}>6</Text>
-  </Box>
+  <Text style={{ position: 'absolute', left: 40, top: 690, fontSize: 12, color: '#94706A', letterSpacing: 2 }}>寻真求是　格物致知</Text>
+  <Text style={{ position: 'absolute', left: 880, top: 689, width: 360, textAlign: 'right', fontSize: 12, color: '#A81A14' }}>第一组 · 第二课题　06 / 20</Text>
 </Slide>
