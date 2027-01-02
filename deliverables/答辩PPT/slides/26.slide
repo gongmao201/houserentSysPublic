@@ -1,0 +1,13 @@
+<Slide visual={false} style={{ width: 1280, height: 720, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', padding: 0 }}>
+<Box style={{ position: 'absolute', left: 60, top: 40, width: 280, height: 56 }}><Image src="assets/gdgm_logo_red.png" style={{ width: 280, height: 56 }} /></Box>
+<Box style={{ position: 'absolute', left: 68, top: 100, width: 1144, height: 540, background: '#FFFFFF', border: '2px solid #F0D5D2' }} />
+<Box style={{ position: 'absolute', left: 130, top: 140, width: 280, height: 130 }}><Image src="assets/quote_left.png" style={{ width: 280, height: 130 }} /></Box>
+<Box style={{ position: 'absolute', left: 540, top: 552, width: 150, height: 74 }}><Image src="assets/quote_right.png" style={{ width: 150, height: 74 }} /></Box>
+<Box style={{ position: 'absolute', left: 720, top: 102, width: 490, height: 536 }}>
+<Image src="assets/scene_end.jpg" style={{ width: 490, height: 536 }} /></Box>
+<Text style={{ position: 'absolute', left: 140, top: 312, fontSize: 50, color: '#A81A14', fontWeight: 'bold' }}>感谢老师的悉心指导！</Text>
+<Text style={{ position: 'absolute', left: 144, top: 396, fontSize: 24, color: '#777777', letterSpacing: 2 }}>Thank you for your kind guidance!</Text>
+<Box style={{ position: 'absolute', left: 144, top: 462, flexDirection: 'row', background: '#C1272D', padding: '12px 26px' }}><Text style={{ fontSize: 22, color: '#FFFFFF' }}>24 软件 1 班 · 第一组</Text></Box>
+<Box style={{ position: 'absolute', left: 144, top: 520, flexDirection: 'row', background: '#C1272D', padding: '12px 26px' }}><Text style={{ fontSize: 22, color: '#FFFFFF' }}>答辩人：梁颖俊　指导教师：卢丽旭</Text></Box>
+<Text style={{ position: 'absolute', left: 40, top: 688, fontSize: 14, color: '#94706A', letterSpacing: 2 }}>寻真求是　格物致知</Text><Text style={{ position: 'absolute', left: 880, top: 687, fontSize: 14, color: '#A81A14', width: 360, textAlign: 'right' }}>第一组 · 第二课题　26 / 26</Text>
+</Slide>

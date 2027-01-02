@@ -1,38 +1,22 @@
 <Slide visual={false} style={{ width: 1280, height: 720, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', padding: 0 }}>
-  <Box style={{ position: 'absolute', left: 0, top: 1, width: 398, height: 718, background: 'linear-gradient(100deg, #9C1610 0%, #B4211C 55%, #D98C87 100%)' }} />
-  <Text style={{ position: 'absolute', left: 62, top: 126, fontSize: 28, color: 'rgba(255,255,255,0.80)', letterSpacing: 4, lineHeight: 1.42 }}>C<br />O<br />N<br />T<br />E<br />N<br />T</Text>
-  <Text style={{ position: 'absolute', left: 130, top: 236, fontSize: 96, fontWeight: 'bold', color: '#FFFFFF', lineHeight: 1.12 }}>目<br />录</Text>
-  <Box style={{ position: 'absolute', left: 1006, top: 28, width: 224, height: 45 }}><Image src="assets/gdgm_logo_red.png" style={{ width: 224, height: 45 }} /></Box>
-  <Box style={{ position: 'absolute', left: 470, top: 126, width: 48, height: 48, background: '#C1272D', borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}>
-    <Text style={{ fontSize: 25, fontWeight: 'bold', color: '#FFFFFF' }}>1</Text>
-  </Box>
-  <Text style={{ position: 'absolute', left: 552, top: 128, fontSize: 31, color: '#1F1F1F' }}>选题背景与研究内容</Text>
-  <Box style={{ position: 'absolute', left: 552, top: 184, width: 672, height: 1, background: 'rgba(193,39,45,0.55)' }} />
-  <Text style={{ position: 'absolute', left: 552, top: 190, fontSize: 15, color: '#9A7F7C' }}>行业背景、课题来源与主要工作</Text>
-  <Box style={{ position: 'absolute', left: 470, top: 242, width: 48, height: 48, background: '#C1272D', borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}>
-    <Text style={{ fontSize: 25, fontWeight: 'bold', color: '#FFFFFF' }}>2</Text>
-  </Box>
-  <Text style={{ position: 'absolute', left: 552, top: 244, fontSize: 31, color: '#1F1F1F' }}>需求分析与系统设计</Text>
-  <Box style={{ position: 'absolute', left: 552, top: 300, width: 672, height: 1, background: 'rgba(193,39,45,0.55)' }} />
-  <Text style={{ position: 'absolute', left: 552, top: 306, fontSize: 15, color: '#9A7F7C' }}>三类角色、用例模型、总体架构、数据库与关键流程</Text>
-  <Box style={{ position: 'absolute', left: 470, top: 358, width: 48, height: 48, background: '#C1272D', borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}>
-    <Text style={{ fontSize: 25, fontWeight: 'bold', color: '#FFFFFF' }}>3</Text>
-  </Box>
-  <Text style={{ position: 'absolute', left: 552, top: 360, fontSize: 31, color: '#1F1F1F' }}>系统实现与关键技术</Text>
-  <Box style={{ position: 'absolute', left: 552, top: 416, width: 672, height: 1, background: 'rgba(193,39,45,0.55)' }} />
-  <Text style={{ position: 'absolute', left: 552, top: 422, fontSize: 15, color: '#9A7F7C' }}>管理端与小程序端界面、一致性保障、AI 降级与质量门禁</Text>
-  <Box style={{ position: 'absolute', left: 470, top: 474, width: 48, height: 48, background: '#C1272D', borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}>
-    <Text style={{ fontSize: 25, fontWeight: 'bold', color: '#FFFFFF' }}>4</Text>
-  </Box>
-  <Text style={{ position: 'absolute', left: 552, top: 476, fontSize: 31, color: '#1F1F1F' }}>系统测试与不足改进</Text>
-  <Box style={{ position: 'absolute', left: 552, top: 532, width: 672, height: 1, background: 'rgba(193,39,45,0.55)' }} />
-  <Text style={{ position: 'absolute', left: 552, top: 538, fontSize: 15, color: '#9A7F7C' }}>单元测试、接口用例、并发与回归、已知不足与改进方向</Text>
-  <Box style={{ position: 'absolute', left: 470, top: 590, width: 48, height: 48, background: '#C1272D', borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}>
-    <Text style={{ fontSize: 25, fontWeight: 'bold', color: '#FFFFFF' }}>5</Text>
-  </Box>
-  <Text style={{ position: 'absolute', left: 552, top: 592, fontSize: 31, color: '#1F1F1F' }}>总结与致谢</Text>
-  <Box style={{ position: 'absolute', left: 552, top: 648, width: 672, height: 1, background: 'rgba(193,39,45,0.55)' }} />
-  <Text style={{ position: 'absolute', left: 552, top: 654, fontSize: 15, color: '#9A7F7C' }}>完成的工作、下一阶段计划与培养方案对照</Text>
-  <Text style={{ position: 'absolute', left: 62, top: 688, fontSize: 13, color: 'rgba(255,255,255,0.75)', letterSpacing: 3 }}>寻真求是　格物致知</Text>
-  <Text style={{ position: 'absolute', left: 1010, top: 686, width: 206, textAlign: 'right', fontSize: 13, color: '#A81A14' }}>02 / 20</Text>
+<Box style={{ position: 'absolute', left: 1, top: 1, width: 398, height: 718, background: 'linear-gradient(100deg, #9C1610 0%, #B4211C 55%, #D98C87 100%)' }} />
+<Text style={{ position: 'absolute', left: 62, top: 120, fontSize: 30, color: 'rgba(255,255,255,0.80)', letterSpacing: 4, lineHeight: 1.42 }}>C<br />O<br />N<br />T<br />E<br />N<br />T</Text>
+<Text style={{ position: 'absolute', left: 132, top: 232, fontSize: 98, color: '#FFFFFF', fontWeight: 'bold', lineHeight: 1.12 }}>目<br />录</Text>
+<Box style={{ position: 'absolute', left: 1006, top: 28, width: 224, height: 45 }}><Image src="assets/gdgm_logo_red.png" style={{ width: 224, height: 45 }} /></Box>
+<Box style={{ position: 'absolute', left: 470, top: 132, width: 52, height: 52, background: '#C1272D', borderRadius: 26, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 27, fontWeight: 'bold', color: '#FFFFFF' }}>1</Text></Box>
+<Text style={{ position: 'absolute', left: 552, top: 134, fontSize: 36, color: '#2B2423', fontWeight: 'bold' }}>选题背景与研究内容</Text>
+<Box style={{ position: 'absolute', left: 552, top: 206, width: 672, height: 1, background: 'rgba(193,39,45,0.50)' }} />
+<Box style={{ position: 'absolute', left: 470, top: 244, width: 52, height: 52, background: '#C1272D', borderRadius: 26, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 27, fontWeight: 'bold', color: '#FFFFFF' }}>2</Text></Box>
+<Text style={{ position: 'absolute', left: 552, top: 246, fontSize: 36, color: '#2B2423', fontWeight: 'bold' }}>需求分析与系统设计</Text>
+<Box style={{ position: 'absolute', left: 552, top: 318, width: 672, height: 1, background: 'rgba(193,39,45,0.50)' }} />
+<Box style={{ position: 'absolute', left: 470, top: 356, width: 52, height: 52, background: '#C1272D', borderRadius: 26, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 27, fontWeight: 'bold', color: '#FFFFFF' }}>3</Text></Box>
+<Text style={{ position: 'absolute', left: 552, top: 358, fontSize: 36, color: '#2B2423', fontWeight: 'bold' }}>系统实现与关键技术</Text>
+<Box style={{ position: 'absolute', left: 552, top: 430, width: 672, height: 1, background: 'rgba(193,39,45,0.50)' }} />
+<Box style={{ position: 'absolute', left: 470, top: 468, width: 52, height: 52, background: '#C1272D', borderRadius: 26, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 27, fontWeight: 'bold', color: '#FFFFFF' }}>4</Text></Box>
+<Text style={{ position: 'absolute', left: 552, top: 470, fontSize: 36, color: '#2B2423', fontWeight: 'bold' }}>系统测试与不足改进</Text>
+<Box style={{ position: 'absolute', left: 552, top: 542, width: 672, height: 1, background: 'rgba(193,39,45,0.50)' }} />
+<Box style={{ position: 'absolute', left: 470, top: 580, width: 52, height: 52, background: '#C1272D', borderRadius: 26, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 27, fontWeight: 'bold', color: '#FFFFFF' }}>5</Text></Box>
+<Text style={{ position: 'absolute', left: 552, top: 582, fontSize: 36, color: '#2B2423', fontWeight: 'bold' }}>总结与致谢</Text>
+<Box style={{ position: 'absolute', left: 552, top: 654, width: 672, height: 1, background: 'rgba(193,39,45,0.50)' }} />
+<Text style={{ position: 'absolute', left: 40, top: 688, fontSize: 14, color: '#94706A', letterSpacing: 2 }}>寻真求是　格物致知</Text><Text style={{ position: 'absolute', left: 880, top: 687, fontSize: 14, color: '#A81A14', width: 360, textAlign: 'right' }}>第一组 · 第二课题　02 / 26</Text>
 </Slide>

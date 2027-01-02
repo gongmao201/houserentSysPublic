@@ -1,15 +1,13 @@
 <Slide visual={false} style={{ width: 1280, height: 720, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', padding: 0 }}>
-  <Box style={{ position: 'absolute', left: 34, top: 124, width: 596, height: 596, background: 'rgba(246,222,220,0.40)', borderRadius: 298 }} />
-  <Box style={{ position: 'absolute', left: 700, top: 0, width: 580, height: 720 }}><Image src="assets/campus_cover.jpg" style={{ width: 580, height: 720 }} /></Box>
-  <Box style={{ position: 'absolute', left: 700, top: 0, width: 200, height: 720, background: 'linear-gradient(90deg, #FFFFFF 0%, rgba(255,255,255,0.0) 100%)' }} />
-  <Box style={{ position: 'absolute', left: 62, top: 46, width: 300, height: 60 }}><Image src="assets/gdgm_logo_red.png" style={{ width: 300, height: 60 }} /></Box>
-  <Text style={{ position: 'absolute', left: 66, top: 198, fontSize: 18, color: '#C1272D', letterSpacing: 3 }}>软件工程课程设计 · 第二课题</Text>
-  <Text style={{ position: 'absolute', left: 62, top: 228, fontSize: 64, fontWeight: 'bold', color: '#A81A14', lineHeight: 1.26 }}>房屋租赁管理系统<br />设计与实现</Text>
-  <Text style={{ position: 'absolute', left: 66, top: 428, fontSize: 16, color: '#8A6E6B', fontFamily: 'Times New Roman', eaFontFamily: 'Times New Roman' }}>Design and Implementation of House Rental Management System</Text>
-  <Box style={{ position: 'absolute', left: 64, top: 470, flexDirection: 'row', background: '#8C8C8C', borderRadius: 25, padding: '11px 28px' }}>
-    <Text style={{ fontSize: 20, color: '#FFFFFF' }}>汇报人：梁颖俊　指导老师：卢丽旭</Text>
-  </Box>
-  <Text style={{ position: 'absolute', left: 66, top: 538, fontSize: 16, color: '#5E514F' }}>第一组 · 24 软件 1 班 · 2027 年 1 月</Text>
-  <Text style={{ position: 'absolute', left: 62, top: 686, fontSize: 13, color: '#94706A', letterSpacing: 3 }}>寻真求是　格物致知</Text>
-  <Box style={{ position: 'absolute', left: 1028, top: 644, width: 212, height: 42 }}><Image src="assets/gdgm_logo_white.png" style={{ width: 212, height: 42 }} /></Box>
+<Box style={{ position: 'absolute', left: 34, top: 124, width: 596, height: 596, background: 'rgba(246,222,220,0.40)', borderRadius: 298 }} />
+<Box style={{ position: 'absolute', left: 700, top: 1, width: 580, height: 718 }}><Image src="assets/campus_cover.jpg" style={{ width: 580, height: 718 }} /></Box>
+<Box style={{ position: 'absolute', left: 700, top: 1, width: 180, height: 718, background: 'linear-gradient(90deg, #FFFFFF 0%, rgba(255,255,255,0.0) 100%)' }} />
+<Box style={{ position: 'absolute', left: 62, top: 46, width: 300, height: 60 }}><Image src="assets/gdgm_logo_red.png" style={{ width: 300, height: 60 }} /></Box>
+<Text style={{ position: 'absolute', left: 66, top: 196, fontSize: 22, color: '#C1272D', letterSpacing: 3 }}>软件工程课程设计 · 第二课题</Text>
+<Text style={{ position: 'absolute', left: 62, top: 234, fontSize: 66, color: '#A81A14', fontWeight: 'bold', lineHeight: 1.24 }}>房屋租赁管理系统<br />设计与实现</Text>
+<Text style={{ position: 'absolute', left: 66, top: 426, fontSize: 17, color: '#5E5452', fontFamily: 'Times New Roman' }}>Design and Implementation of House Rental Management System</Text>
+<Box style={{ position: 'absolute', left: 64, top: 472, flexDirection: 'row', background: '#8C8C8C', borderRadius: 26, padding: '12px 30px' }}><Text style={{ fontSize: 22, color: '#FFFFFF' }}>汇报人：梁颖俊　指导老师：卢丽旭</Text></Box>
+<Text style={{ position: 'absolute', left: 66, top: 542, fontSize: 20, color: '#5E5452' }}>第一组 · 24 软件 1 班 · 2027 年 1 月</Text>
+<Text style={{ position: 'absolute', left: 62, top: 682, fontSize: 15, color: '#94706A', letterSpacing: 3 }}>寻真求是　格物致知</Text>
+<Box style={{ position: 'absolute', left: 1028, top: 644, width: 212, height: 42 }}><Image src="assets/gdgm_logo_white.png" style={{ width: 212, height: 42 }} /></Box>
 </Slide>

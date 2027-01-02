@@ -1,0 +1,11 @@
+<Slide visual={false} style={{ width: 1280, height: 720, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', padding: 0 }}>
+<Box style={{ position: 'absolute', left: 96, top: 148, width: 560, height: 560, background: 'rgba(246,222,220,0.42)', borderRadius: 280 }} />
+<Box style={{ position: 'absolute', left: 706, top: 1, width: 574, height: 718 }}>
+<Image src="assets/scene_5.jpg" style={{ width: 574, height: 718 }} /></Box>
+<Box style={{ position: 'absolute', left: 706, top: 1, width: 574, height: 718, background: 'linear-gradient(90deg, #FFFFFF 0%, rgba(255,255,255,0.12) 32%, rgba(168,26,20,0.12) 100%)' }} />
+<Box style={{ position: 'absolute', left: 60, top: 44, width: 300, height: 60 }}><Image src="assets/gdgm_logo_red.png" style={{ width: 300, height: 60 }} /></Box>
+<Text style={{ position: 'absolute', left: 140, top: 118, fontSize: 258, color: '#A81A14', fontWeight: 'bold', lineHeight: 1.08 }}>伍</Text>
+<Text style={{ position: 'absolute', left: 150, top: 528, fontSize: 48, color: '#A81A14', fontWeight: 'bold', letterSpacing: 2 }}>总结与致谢</Text>
+<Box style={{ position: 'absolute', left: 152, top: 604, width: 120, height: 4, background: '#C1272D' }} />
+<Text style={{ position: 'absolute', left: 40, top: 688, fontSize: 14, color: '#94706A', letterSpacing: 2 }}>寻真求是　格物致知</Text><Text style={{ position: 'absolute', left: 880, top: 687, fontSize: 14, color: '#A81A14', width: 360, textAlign: 'right' }}>第一组 · 第二课题　24 / 26</Text>
+</Slide>
