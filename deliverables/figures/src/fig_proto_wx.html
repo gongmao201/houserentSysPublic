@@ -1,0 +1,139 @@
+<!doctype html><html><head><meta charset='utf-8'><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#fff;font-family:"Microsoft YaHei","PingFang SC",sans-serif;color:#1e293b}
+.stage{position:relative;width:1200px;height:820px;background:#fff;overflow:hidden}
+.phone{position:absolute;top:26px;width:340px;height:736px;border:2.5px solid #1e293b;border-radius:38px;background:#fff;overflow:hidden}
+.p1{left:26px}.p2{left:398px}
+.status{height:30px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:12px;color:#334155}
+.nav{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #e2e8f0}
+.nav .back{font-size:20px;color:#334155;width:26px}
+.nav .tt{font-size:14.5px;font-weight:700}
+.capsule{display:flex;align-items:center;gap:6px;border:1px solid #64748b;border-radius:14px;height:24px;padding:0 9px;font-size:11px;color:#334155}
+.search{margin:8px 12px 4px;height:32px;border:1.5px solid #64748b;border-radius:16px;font-size:12px;color:#64748b;display:flex;align-items:center;padding:0 12px}
+.chips{display:flex;gap:6px;align-items:center;padding:6px 12px;font-size:11.5px}
+.chip{border:1.5px solid #64748b;border-radius:12px;padding:2px 9px;white-space:nowrap}
+.chip.on{background:#1e293b;color:#fff;border-color:#1e293b}
+.hcard{margin:8px 12px;border:1.5px solid #cbd5e1;border-radius:8px;display:flex;gap:9px;padding:8px;position:relative}
+.thumb{width:96px;height:74px;border:1.5px solid #94a3b8;background:#f1f5f9;flex:none;
+  background-image:linear-gradient(to top right,transparent 49.2%,#cbd5e1 49.2%,#cbd5e1 50.8%,transparent 50.8%),linear-gradient(to bottom right,transparent 49.2%,#cbd5e1 49.2%,#cbd5e1 50.8%,transparent 50.8%)}
+.meta{flex:1;display:flex;flex-direction:column;gap:6px;padding-top:2px}
+.bar{height:9px;background:#cbd5e1;border-radius:3px}
+.bar.l{background:#e2e8f0;height:8px}
+.row{display:flex;justify-content:space-between;align-items:center}
+.price{font-size:13.5px;font-weight:700}
+.rate{border:1.5px solid #475569;border-radius:10px;font-size:11px;padding:1px 7px;white-space:nowrap}
+.sec{padding:8px 12px 0;font-size:12px;color:#64748b}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:56px;border-top:1.5px solid #94a3b8;background:#fff;display:flex;padding-bottom:5px}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:#64748b}
+.tab .ic{width:18px;height:18px;border:1.5px solid #64748b;border-radius:4px}
+.tab.on{color:#0f172a;font-weight:700}.tab.on .ic{border-color:#0f172a;background:#e2e8f0}
+.carousel{height:176px;border-top:1.5px solid #94a3b8;border-bottom:1.5px solid #94a3b8;background-color:#f1f5f9;position:relative;
+  background-image:linear-gradient(to top right,transparent 49.5%,#cbd5e1 49.5%,#cbd5e1 50.5%,transparent 50.5%),linear-gradient(to bottom right,transparent 49.5%,#cbd5e1 49.5%,#cbd5e1 50.5%,transparent 50.5%)}
+.counter{position:absolute;right:10px;bottom:8px;background:#334155;color:#fff;font-size:11px;border-radius:10px;padding:1px 8px}
+.block{padding:10px 12px 4px;display:flex;flex-direction:column;gap:7px}
+.tags{display:flex;gap:6px}
+.tag{border:1.5px solid #64748b;border-radius:4px;font-size:11px;padding:1px 7px;color:#334155}
+.rateRow{display:flex;align-items:center;gap:8px;font-size:12px;color:#475569}
+.landlord{margin:8px 12px;border:1.5px solid #cbd5e1;border-radius:8px;display:flex;align-items:center;gap:8px;padding:8px 10px}
+.avc{width:30px;height:30px;border-radius:50%;border:1.5px solid #64748b;background:#f1f5f9;flex:none}
+.lmeta{flex:1;display:flex;flex-direction:column;gap:5px}
+.lbtn{border:1.5px solid #1e293b;border-radius:12px;font-size:11.5px;padding:3px 12px}
+.revhead{display:flex;justify-content:space-between;align-items:center;padding:6px 12px 2px;font-size:12.5px;font-weight:700}
+.revhead span{font-weight:400;color:#64748b;font-size:11.5px}
+.rv{display:flex;gap:8px;padding:7px 12px 0}
+.rvacc{width:22px;height:22px;border-radius:50%;border:1.5px solid #64748b;background:#f1f5f9;flex:none}
+.rvbody{flex:1;display:flex;flex-direction:column;gap:5px;padding-top:2px}
+.bottombar{position:absolute;left:0;right:0;bottom:0;height:62px;border-top:1.5px solid #94a3b8;background:#fff;display:flex;align-items:center;gap:9px;padding:0 12px}
+.fbtn{width:40px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:#334155}
+.fbtn .ic{width:17px;height:17px;border:1.5px solid #334155;border-radius:4px}
+.b2{flex:1;height:38px;border:1.5px solid #1e293b;border-radius:19px;display:flex;align-items:center;justify-content:center;font-size:12.5px}
+.b3{flex:1;height:38px;border-radius:19px;background:#1e293b;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12.5px}
+.num{width:22px;height:22px;border-radius:50%;background:#1d4ed8;color:#fff;font-size:13px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none;box-shadow:0 0 0 2px #fff;font-family:Arial,sans-serif}
+.num.abs{position:absolute;z-index:5}
+.legend{position:absolute;left:780px;top:44px;width:392px}
+.legend h2{font-size:17px;color:#0f172a;margin-bottom:12px;letter-spacing:1px}
+.lg{display:flex;gap:9px;align-items:flex-start;margin-bottom:13px;font-size:13px;line-height:1.55;color:#1e293b}
+.lg .num{box-shadow:none;margin-top:1px}
+.legend .note{margin-top:14px;font-size:11.5px;color:#64748b;line-height:1.6;border-top:1px dashed #94a3b8;padding-top:8px}
+</style></head><body><div class='stage'>
+
+<!-- 手机 A：找房首页 -->
+<div class='phone p1'>
+  <div class='status'><span>9:41</span><span>5G ▮▮</span></div>
+  <div class='nav'><span class='back'></span><span class='tt'>找房</span><span class='capsule'>···　◎</span></div>
+  <div class='search'>搜索小区 / 地铁 / 商圈</div>
+  <div class='chips'><span class='chip on'>全部</span><span class='chip'>近地铁</span><span class='chip'>可养宠</span><span class='chip'>精装</span><span class='chip'>新上</span><span class='num' style='margin-left:auto'>1</span></div>
+  <div class='hcard'>
+    <div class='thumb'></div>
+    <div class='meta'>
+      <div class='bar' style='width:88%'></div>
+      <div class='bar l' style='width:62%'></div>
+      <div class='row'><span class='price'>¥1800/月</span><span class='rate'>★ 4.8</span></div>
+    </div>
+    <span class='num abs' style='right:-9px;top:-9px'>2</span>
+  </div>
+  <div class='hcard'>
+    <div class='thumb'></div>
+    <div class='meta'>
+      <div class='bar' style='width:72%'></div>
+      <div class='bar l' style='width:56%'></div>
+      <div class='row'><span class='price'>¥1350/月</span><span class='rate'>★ 4.6</span></div>
+    </div>
+  </div>
+  <div class='hcard'>
+    <div class='thumb'></div>
+    <div class='meta'>
+      <div class='bar' style='width:80%'></div>
+      <div class='bar l' style='width:50%'></div>
+      <div class='row'><span class='price'>¥2600/月</span><span class='rate'>★ —</span></div>
+    </div>
+  </div>
+  <div class='tabbar'>
+    <div class='tab on'><span class='ic'></span>找房</div>
+    <div class='tab'><span class='ic'></span>收藏</div>
+    <div class='tab'><span class='ic'></span>消息</div>
+    <div class='tab'><span class='ic'></span>我的</div>
+    <span class='num abs' style='bottom:66px;right:8px'>3</span>
+  </div>
+</div>
+
+<!-- 手机 B：房源详情 -->
+<div class='phone p2'>
+  <div class='status'><span>9:41</span><span>5G ▮▮</span></div>
+  <div class='nav'><span class='back'>‹</span><span class='tt'>房源详情</span><span class='capsule'>···　◎</span></div>
+  <div class='carousel'><span class='counter'>1 / 5</span><span class='num abs' style='left:-9px;top:-9px'>4</span></div>
+  <div class='block'>
+    <div class='bar' style='width:92%;height:11px'></div>
+    <div class='bar' style='width:64%;height:11px'></div>
+    <div class='row' style='margin-top:2px'><span class='price' style='font-size:16px'>¥1800/月</span><span class='tags'><span class='tag'>整租</span><span class='tag'>两室一厅</span><span class='tag'>68 ㎡</span></span></div>
+    <div class='rateRow'><span class='rate'>★ 4.8</span><span>共 12 条评价</span></div>
+  </div>
+  <div class='landlord'>
+    <span class='avc'></span>
+    <div class='lmeta'><div class='bar' style='width:60%'></div><div class='bar l' style='width:40%'></div></div>
+    <span class='lbtn'>咨询</span>
+  </div>
+  <div class='revhead'>评价（12）<span>查看全部 ›</span></div>
+  <div class='rv'><span class='rvacc'></span><div class='rvbody'><div class='bar l' style='width:30%'></div><div class='bar' style='width:92%;height:8px'></div><div class='bar l' style='width:70%'></div></div></div>
+  <div class='rv'><span class='rvacc'></span><div class='rvbody'><div class='bar l' style='width:26%'></div><div class='bar' style='width:84%;height:8px'></div><div class='bar l' style='width:58%'></div></div></div>
+  <span class='num abs' style='right:10px;top:468px'>5</span>
+  <div class='bottombar'>
+    <span class='fbtn'><span class='ic'></span>收藏</span>
+    <span class='b2'>预约看房</span>
+    <span class='b3'>申请租房</span>
+    <span class='num abs' style='top:-11px;right:12px'>6</span>
+  </div>
+</div>
+
+<!-- 右侧标注说明 -->
+<div class='legend'>
+  <h2>标注说明</h2>
+  <div class='lg'><span class='num'>1</span><span>顶部搜索框与筛选标签（全部 / 近地铁 / 可养宠 / 精装 / 新上），首页核心入口。</span></div>
+  <div class='lg'><span class='num'>2</span><span>房源卡片：封面、标题、户型面积、月租与评分徽章。</span></div>
+  <div class='lg'><span class='num'>3</span><span>底部标签栏：找房 / 收藏 / 消息 / 我的。</span></div>
+  <div class='lg'><span class='num'>4</span><span>图片轮播与页码指示（1 / 5）。</span></div>
+  <div class='lg'><span class='num'>5</span><span>评分徽章与评价列表：评分汇总、评价条数、最近评价。</span></div>
+  <div class='lg'><span class='num'>6</span><span>底部操作条：收藏 / 预约看房 / 申请租房。</span></div>
+  <div class='note'>说明：低保真线框图（wireframe）用于确认信息布局与操作路径；灰条与色块为文字、图片或数据占位，不代表最终视觉样式。</div>
+</div>
+</div></body></html>

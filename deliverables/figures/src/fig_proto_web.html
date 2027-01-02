@@ -1,0 +1,141 @@
+<!doctype html><html><head><meta charset='utf-8'><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#fff;font-family:"Microsoft YaHei","PingFang SC",sans-serif;color:#1e293b}
+.stage{position:relative;width:1400px;height:900px;background:#fff;overflow:hidden}
+.browser{position:absolute;left:22px;top:22px;width:1356px;height:800px;border:2px solid #334155;border-radius:10px;overflow:hidden;background:#fff}
+.chrome{height:42px;background:#f1f5f9;border-bottom:2px solid #334155;display:flex;align-items:center;gap:7px;padding:0 16px}
+.dot{width:11px;height:11px;border-radius:50%;border:1.5px solid #64748b;background:#fff}
+.addr{margin-left:14px;flex:1;height:24px;border:1.5px solid #94a3b8;border-radius:12px;background:#fff;font-size:12.5px;color:#475569;display:flex;align-items:center;padding:0 12px}
+.app{display:flex;height:754px}
+.side{width:200px;background:#e9eef5;border-right:2px solid #334155;padding:10px 0;font-size:13px}
+.brand{margin:0 10px 10px;height:34px;border:1.5px dashed #64748b;border-radius:6px;display:flex;align-items:center;justify-content:center;gap:5px;color:#334155;font-size:12px;font-weight:600}
+.grp{padding:4px 12px 5px}
+.gt{font-size:11px;color:#64748b;margin-bottom:1px;letter-spacing:1px}
+.it{display:flex;align-items:center;gap:7px;height:24px;padding:0 8px;border-radius:4px;color:#334155}
+.it i{width:10px;height:10px;border:1.5px solid #64748b;border-radius:3px;display:inline-block;flex:none}
+.it.on{background:#fff;border-left:3px solid #1d4ed8;font-weight:700;color:#0f172a;padding-left:5px}
+.main{flex:1;background:#f8fafc;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.topbar{height:40px;background:#fff;border:1.5px solid #cbd5e1;border-radius:6px;display:flex;align-items:center;gap:12px;padding:0 10px;font-size:13px}
+.crumb{color:#64748b}.crumb b{color:#0f172a}
+.gsearch{flex:1;height:26px;border:1.5px dashed #94a3b8;border-radius:13px;color:#94a3b8;font-size:12.5px;display:flex;align-items:center;padding:0 12px}
+.usr{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#334155}
+.av{width:22px;height:22px;border-radius:50%;border:1.5px solid #64748b;background:#e2e8f0}
+.pagehead{display:flex;align-items:center;justify-content:space-between}
+.ph-l{display:flex;align-items:baseline;gap:10px}
+.ph-l h1{font-size:19px;font-weight:700;color:#0f172a}
+.ph-l span{font-size:12px;color:#64748b}
+.btn{font-size:13px;padding:6px 14px;border-radius:5px;border:1.5px solid #1e293b;background:#fff;color:#0f172a}
+.btn.pri{background:#1e293b;color:#fff}
+.cards{display:flex;gap:10px}
+.sc{flex:1;background:#fff;border:1.5px solid #cbd5e1;border-radius:6px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between}
+.sc .lb{font-size:12px;color:#64748b}
+.sc .lb s{display:block;width:58px;height:8px;background:#e2e8f0;border-radius:3px;margin-top:5px}
+.sc .val{width:46px;height:18px;background:#cbd5e1;border-radius:4px}
+.filters{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid #cbd5e1;border-radius:6px;padding:8px 10px;font-size:12.5px;color:#475569}
+.inp{height:28px;border:1.5px solid #94a3b8;border-radius:4px;display:flex;align-items:center;padding:0 9px;color:#64748b;background:#fff}
+.inp.kw{flex:1}
+.sel{height:28px;border:1.5px solid #94a3b8;border-radius:4px;display:flex;align-items:center;gap:18px;padding:0 10px;background:#fff}
+.sbtn{height:28px;border:1.5px solid #1e293b;border-radius:4px;display:flex;align-items:center;padding:0 16px;background:#1e293b;color:#fff;font-size:12.5px}
+.rbtn{height:28px;border:1.5px solid #94a3b8;border-radius:4px;display:flex;align-items:center;padding:0 14px;background:#fff;color:#334155}
+.tblwrap{flex:1;position:relative}
+.tbl{border:1.5px solid #cbd5e1;border-radius:6px;background:#fff;overflow:hidden}
+.tr{display:flex;align-items:center;font-size:12.5px;border-bottom:1px solid #e2e8f0;height:40px}
+.tr.head{background:#f1f5f9;height:34px;font-weight:700;color:#334155}
+.td{padding:0 8px;overflow:hidden;white-space:nowrap}
+.c1{width:96px}.c2{flex:1.6}.c3{width:108px}.c4{width:76px}.c5{width:86px}.c6{width:78px}.c7{width:136px}
+.bar{height:8px;background:#e2e8f0;border-radius:3px;width:88%}
+.badge{display:inline-block;font-size:11.5px;border:1.5px solid #475569;border-radius:10px;padding:1px 8px}
+.badge.ok{background:#e2e8f0}
+.badge.wait{border-style:dashed}
+.badge.off{color:#94a3b8;border-color:#cbd5e1}
+.star{font-size:11.5px;border:1.5px solid #64748b;border-radius:10px;padding:1px 7px}
+.ops{font-size:12px;color:#334155;letter-spacing:1px}
+.pager{height:28px;display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:#475569}
+.pages{display:flex;gap:5px;align-items:center}
+.pg{min-width:22px;height:22px;border:1.5px solid #cbd5e1;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;background:#fff;font-size:12px}
+.pg.on{background:#1e293b;color:#fff;border-color:#1e293b}
+.num{width:22px;height:22px;border-radius:50%;background:#1d4ed8;color:#fff;font-size:13px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none;box-shadow:0 0 0 2px #fff;font-family:Arial,sans-serif}
+.num.abs{position:absolute;z-index:5}
+.num.sm{width:18px;height:18px;font-size:11px;box-shadow:none;vertical-align:middle;margin-left:4px}
+.legend{position:absolute;left:22px;top:834px;width:1356px;font-size:12.5px;color:#334155;line-height:1.55}
+.legend .l1{display:flex;flex-wrap:wrap;gap:2px 22px}
+.legend .note{color:#64748b;font-size:11.5px;margin-top:2px}
+</style></head><body><div class='stage'>
+
+<div class='browser'>
+  <div class='chrome'>
+    <span class='dot'></span><span class='dot'></span><span class='dot'></span>
+    <div class='addr'>localhost:8888/hrent/web/#/house</div>
+  </div>
+  <div class='app'>
+    <div class='side'>
+      <div class='brand'>HouseRent 管理端 <span class='num' style='width:18px;height:18px;font-size:11px;box-shadow:none'>2</span></div>
+      <div class='grp'><div class='gt'>工作台</div><div class='it'><i></i>概览</div></div>
+      <div class='grp'><div class='gt'>找房租房</div><div class='it'><i></i>房源列表</div></div>
+      <div class='grp'><div class='gt'>房源与租约</div><div class='it on'><i></i>房源管理</div><div class='it'><i></i>租约管理</div><div class='it'><i></i>合同管理</div></div>
+      <div class='grp'><div class='gt'>账单与资金</div><div class='it'><i></i>账单</div><div class='it'><i></i>押金</div></div>
+      <div class='grp'><div class='gt'>工单与评价</div><div class='it'><i></i>工单</div><div class='it'><i></i>评价</div></div>
+      <div class='grp'><div class='gt'>内容审核</div><div class='it'><i></i>会话</div><div class='it'><i></i>处罚</div></div>
+      <div class='grp'><div class='gt'>数据与系统</div><div class='it'><i></i>数据看板</div><div class='it'><i></i>AI 配置</div><div class='it'><i></i>字典</div></div>
+    </div>
+    <div class='main'>
+      <div class='topbar'>
+        <span style='border:1.5px solid #64748b;border-radius:4px;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px'>≡</span>
+        <span class='crumb'>房源与租约 / <b>房源管理</b></span>
+        <div class='gsearch'>全局搜索</div>
+        <span class='usr'><span class='av'></span>管理员</span>
+        <span class='num'>1</span>
+      </div>
+      <div class='pagehead'>
+        <div class='ph-l'><h1>房源管理</h1><span>审核通过后上架展示</span></div>
+        <span class='btn pri'>+ 发布房源</span>
+      </div>
+      <div class='cards'>
+        <div class='sc'><div class='lb'>房源总数<s></s></div><span class='val'></span><span class='num sm'>3</span></div>
+        <div class='sc'><div class='lb'>已上架<s></s></div><span class='val'></span></div>
+        <div class='sc'><div class='lb'>待审核<s></s></div><span class='val'></span></div>
+      </div>
+      <div class='filters'>
+        <div class='inp kw'>关键词（标题 / 小区 / 标签）</div>
+        <div class='sel'>状态 <span>▾</span></div>
+        <div class='sel'>区域 <span>▾</span></div>
+        <div class='sel'>租金区间 <span>▾</span></div>
+        <span class='sbtn'>查询</span><span class='rbtn'>重置</span>
+      </div>
+      <div class='tblwrap'>
+        <div class='tbl'>
+          <div class='tr head'>
+            <div class='td c1'>房源编号</div><div class='td c2'>标题</div><div class='td c3'>户型 · 面积</div>
+            <div class='td c4'>月租</div><div class='td c5'>状态</div><div class='td c6'>评分</div>
+            <div class='td c7'>操作<span class='num sm'>5</span></div>
+          </div>
+          <div class='tr'><div class='td c1'>HR-1024</div><div class='td c2'><div class='bar' style='width:86%'></div></div><div class='td c3'>两室一厅 · 68 ㎡</div><div class='td c4'>¥1800</div><div class='td c5'><span class='badge ok'>已上架</span></div><div class='td c6'><span class='star'>★ 4.8</span></div><div class='td c7 ops'>查看　编辑　下架</div></div>
+          <div class='tr'><div class='td c1'>HR-1025</div><div class='td c2'><div class='bar' style='width:70%'></div></div><div class='td c3'>一室一厅 · 42 ㎡</div><div class='td c4'>¥1350</div><div class='td c5'><span class='badge wait'>待审核</span></div><div class='td c6'><span class='star'>★ —</span></div><div class='td c7 ops'>审核　驳回</div></div>
+          <div class='tr'><div class='td c1'>HR-1026</div><div class='td c2'><div class='bar' style='width:92%'></div></div><div class='td c3'>三室两厅 · 96 ㎡</div><div class='td c4'>¥2600</div><div class='td c5'><span class='badge ok'>已上架</span></div><div class='td c6'><span class='star'>★ 4.6</span></div><div class='td c7 ops'>查看　编辑　下架</div></div>
+          <div class='tr'><div class='td c1'>HR-1027</div><div class='td c2'><div class='bar' style='width:64%'></div></div><div class='td c3'>单间 · 24 ㎡</div><div class='td c4'>¥900</div><div class='td c5'><span class='badge off'>已下架</span></div><div class='td c6'><span class='star'>★ 4.2</span></div><div class='td c7 ops'>查看　编辑　上架</div></div>
+          <div class='tr'><div class='td c1'>HR-1028</div><div class='td c2'><div class='bar' style='width:78%'></div></div><div class='td c3'>两室一厅 · 72 ㎡</div><div class='td c4'>¥1900</div><div class='td c5'><span class='badge ok'>已上架</span></div><div class='td c6'><span class='star'>★ 4.9</span></div><div class='td c7 ops'>查看　编辑　下架</div></div>
+          <div class='tr'><div class='td c1'>HR-1029</div><div class='td c2'><div class='bar' style='width:82%'></div></div><div class='td c3'>两室两厅 · 80 ㎡</div><div class='td c4'>¥2200</div><div class='td c5'><span class='badge wait'>待审核</span></div><div class='td c6'><span class='star'>★ —</span></div><div class='td c7 ops'>审核　驳回</div></div>
+          <div class='tr'><div class='td c1'>HR-1030</div><div class='td c2'><div class='bar' style='width:74%'></div></div><div class='td c3'>一室一厅 · 45 ㎡</div><div class='td c4'>¥1500</div><div class='td c5'><span class='badge ok'>已上架</span></div><div class='td c6'><span class='star'>★ 4.5</span></div><div class='td c7 ops'>查看　编辑　下架</div></div>
+        </div>
+        <span class='num abs' style='right:-8px;top:-8px'>4</span>
+      </div>
+      <div class='pager'>
+        <span>共 128 条 · 每页 10 条</span>
+        <span class='pages'><span class='pg'>‹</span><span class='pg on'>1</span><span class='pg'>2</span><span class='pg'>3</span><span class='pg'>…</span><span class='pg'>13</span><span class='pg'>›</span><span class='num sm' style='margin-left:6px'>6</span></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class='legend'>
+  <div class='l1'>
+    <span><b>①</b> 顶栏：折叠按钮、面包屑、全局搜索、用户操作</span>
+    <span><b>②</b> 侧栏：七组任务导航（窄屏折叠为图标栏）</span>
+    <span><b>③</b> 统计卡与筛选区</span>
+    <span><b>④</b> 数据表格：首屏不少于 10 行</span>
+    <span><b>⑤</b> 状态徽章与操作列</span>
+    <span><b>⑥</b> 分页条</span>
+  </div>
+  <div class='note'>说明：低保真线框图（wireframe）用于确认信息布局与操作路径；灰条与色块为文字、图片或数据占位，不代表最终视觉样式。</div>
+</div>
+</div></body></html>

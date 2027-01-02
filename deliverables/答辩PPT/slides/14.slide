@@ -28,7 +28,7 @@
             { text: '在本课题中的落地', textStyle: { bold: true, color: '#FFFFFF', fontSize: 15 }, cellStyle: { background: { color: '#1E4FA8' } }, paragraphStyle: { leftPadding: 10 } },
           ],
           ['Java / Spring Boot / Vue / MySQL', '后端业务、管理端界面、库表设计与 29 个迁移脚本'],
-          ['软件测试 / 原型设计 / 移动应用 / Linux 部署', '24 个测试类与测试报告、原型与界面截图、小程序端、部署脚本'],
+          ['软件测试 / 原型设计 / 移动应用 / Linux 部署', '24 个测试类与测试报告、设计文档 2 张低保真原型图与界面截图、小程序端、部署脚本'],
         ]}
       />
     </Box>
