@@ -1,59 +1,29 @@
 <Slide style={{ width: 1280, height: 720, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', padding: 0 }}>
   <Box style={{ height: 8, background: '#1E4FA8' }} />
-  <Box style={{ padding: '22px 40px 0 40px', gap: 12 }}>
+  <Box style={{ padding: '18px 40px 0 40px' }}>
     <Box style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 44 }}>
-      <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#0E3F8C' }}>关键机制：状态机、幂等键与乐观锁</Text>
-      <Text style={{ fontSize: 16, color: '#4A5568' }}>04 · 关键机制</Text>
+      <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#0E3F8C' }}>系统实现：管理端（工作台与房源管理）</Text>
+      <Text style={{ fontSize: 16, color: '#4A5568' }}>05 · 系统实现</Text>
     </Box>
-    <Box style={{ height: 1, background: '#D6DCE5' }} />
-  </Box>
-  <Box style={{ padding: '14px 40px 0 40px', height: 540 }}>
-    <Box style={{ flexDirection: 'row', gap: 18, height: 366 }}>
-      {[
-        {
-          n: '01', t: '状态机', s: '流转只走白名单',
-          d: '合同按草稿到已签署逐级流转，租约、报修、支付各有一套状态；跨状态跳转直接返回 409 并记录日志。合同签署成功后才写入在租记录并同步房源状态，因此“已出租”始终有生效合同作为依据。',
-          k: '6 个合同状态，2 个终态',
-        },
-        {
-          n: '02', t: '幂等键', s: '重复提交只生效一次',
-          d: '客户端为每次写操作生成幂等键，服务端按业务类型与幂等键建立唯一约束，首次请求执行后记录结果，重复请求直接返回首次结果；支付回调再以事件编号唯一索引去重，渠道重发也只入账一次。',
-          k: '报修 / 账单 / 支付 / 签署',
-        },
-        {
-          n: '03', t: '乐观锁', s: '并发冲突明确返回 409',
-          d: '在租、合同、账单与报修表均含版本号，更新语句以主键加版本号作为条件，受影响行数为零即抛出冲突并由全局异常处理器转为 409，前端据此提示刷新后重试。',
-          k: 'version 字段 + 行数判定',
-        },
-      ].map((x) => (
-        <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 12, padding: '18px 22px', justifyContent: 'space-between' }}>
-          <Box>
-            <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Box style={{ width: 44, height: 44, borderRadius: 8, background: '#1E4FA8', alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#FFFFFF' }}>{x.n}</Text>
-              </Box>
-              <Text style={{ fontSize: 28, fontWeight: 'bold', color: '#1A2230' }}>{x.t}</Text>
-            </Box>
-            <Text style={{ fontSize: 19, color: '#1E4FA8', marginTop: 12 }}>{x.s}</Text>
-            <Text style={{ fontSize: 18, color: '#4A5568', lineHeight: 1.5, marginTop: 10 }}>{x.d}</Text>
-          </Box>
-          <Box style={{ background: '#F0F5FC', borderRadius: 8, padding: '8px 14px', marginTop: 12 }}>
-            <Text style={{ fontSize: 17, color: '#0E3F8C' }}>{x.k}</Text>
-          </Box>
-        </Box>
-      ))}
+    <Box style={{ height: 1, background: '#D6DCE5', marginTop: 10 }} />
+    <Box style={{ flexDirection: 'row', gap: 20, marginTop: 16 }}>
+      <Box style={{ flex: 1 }}>
+        <Image src="assets/workbench.png" style={{ width: 575, height: 360, border: '1px solid #D6DCE5' }} />
+        <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#0E3F8C', marginTop: 8 }}>图 5　管理端工作台</Text>
+        <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.5, marginTop: 2 }}>四张待办统计卡（待审核申请、待确认账单、进行中工单、未读消息）与常用操作入口，待办数量实时来自数据库。</Text>
+      </Box>
+      <Box style={{ flex: 1 }}>
+        <Image src="assets/house_manage.png" style={{ width: 575, height: 360, border: '1px solid #D6DCE5' }} />
+        <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#0E3F8C', marginTop: 8 }}>图 6　房源管理列表</Text>
+        <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.5, marginTop: 2 }}>房源审核、上下架与状态筛选，评分列与「新上」标签解耦，首屏不少于 10 行，列表支持 1024 px 折叠侧栏。</Text>
+      </Box>
     </Box>
-    <Box style={{ marginTop: 18, height: 92, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: '14px 22px', flexDirection: 'row', alignItems: 'center', gap: 28 }}>
-      <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#0E3F8C', width: 250, lineHeight: 1.4 }}>并发审批实测<br />（50 线程同一申请）</Text>
-      <Text style={{ fontSize: 46, fontWeight: 'bold', color: '#1E4FA8' }}>1</Text>
-      <Text style={{ fontSize: 19, color: '#4A5568', width: 150, lineHeight: 1.4 }}>次成功<br />写入 1 条记录</Text>
-      <Text style={{ fontSize: 46, fontWeight: 'bold', color: '#1E4FA8' }}>49</Text>
-      <Text style={{ fontSize: 19, color: '#4A5568', width: 150, lineHeight: 1.4 }}>次返回 409<br />未产生重复数据</Text>
-      <Text style={{ flex: 1, fontSize: 18, color: '#1A2230', lineHeight: 1.45 }}>同一房源的押金并发同样为 1 次成功、49 次冲突，在租记录仅 1 条。</Text>
+    <Box style={{ marginTop: 14, background: '#F0F5FC', border: '1px solid #D6DCE5', padding: '10px 18px' }}>
+      <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.5 }}>界面实现要点：设计令牌统一色板与字号，公共组件（页头、统计卡、图表卡、状态徽章、评分徽章）复用；1440 与 1024 两个宽度下布局均不换行、不截断。</Text>
     </Box>
   </Box>
-  <Box style={{ position: 'absolute', left: 40, right: 40, bottom: 16, flexDirection: 'row', justifyContent: 'space-between' }}>
-    <Text style={{ fontSize: 14, color: '#4A5568' }}>房屋租赁管理系统 · 软件工程课程设计答辩</Text>
-    <Text style={{ fontSize: 14, color: '#1E4FA8' }}>08</Text>
+  <Box style={{ position: 'absolute', left: 40, right: 40, bottom: 14, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 13, color: '#8B97A8' }}>第一组 · 第二课题 房屋租赁管理系统答辩</Text>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>8</Text>
   </Box>
 </Slide>

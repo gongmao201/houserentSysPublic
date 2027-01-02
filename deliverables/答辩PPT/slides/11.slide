@@ -1,57 +1,36 @@
 <Slide style={{ width: 1280, height: 720, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', padding: 0 }}>
   <Box style={{ height: 8, background: '#1E4FA8' }} />
-  <Box style={{ padding: '22px 40px 0 40px', gap: 12 }}>
+  <Box style={{ padding: '18px 40px 0 40px' }}>
     <Box style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 44 }}>
-      <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#0E3F8C' }}>AI 能力：三级降级与护栏</Text>
-      <Text style={{ fontSize: 16, color: '#4A5568' }}>04 · 系统实现</Text>
+      <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#0E3F8C' }}>关键技术：一致性保障、AI 降级与质量门禁</Text>
+      <Text style={{ fontSize: 16, color: '#4A5568' }}>05 · 关键机制</Text>
     </Box>
-    <Box style={{ height: 1, background: '#D6DCE5' }} />
-  </Box>
-  <Box style={{ padding: '14px 40px 0 40px', height: 540 }}>
-    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 160 }}>
-      {[
-        { n: '一级', t: '本地模型', d: '默认优先，覆盖推荐理由、文案、催缴与洞察，数据不出内网' },
-        { n: '二级', t: '云端模型', d: '本地不可用或超时时切换，记录令牌消耗并受预算约束' },
-        { n: '三级', t: '规则模板', d: '前两级均失败或预算耗尽时回退，按模板拼装保证可用' },
-      ].map((x, i) => (
-        <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
-          <Box style={{ flex: 1, background: i === 0 ? '#1E4FA8' : '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: '16px 20px' }}>
-            <Text style={{ fontSize: 17, color: i === 0 ? '#C7D7EE' : '#1E4FA8' }}>{x.n}</Text>
-            <Text style={{ fontSize: 28, fontWeight: 'bold', color: i === 0 ? '#FFFFFF' : '#0E3F8C', marginTop: 4 }}>{x.t}</Text>
-            <Text style={{ fontSize: 16, color: i === 0 ? '#E8EFF8' : '#4A5568', lineHeight: 1.45, marginTop: 8 }}>{x.d}</Text>
-          </Box>
-          {i < 2 ? <Text style={{ fontSize: 30, color: '#1E4FA8', width: 28, textAlign: 'center' }}>→</Text> : null}
-        </Box>
-      ))}
-    </Box>
-    <Box style={{ flexDirection: 'row', gap: 16, marginTop: 16, height: 160 }}>
-      {[
-        { t: '预算护栏', d: '按日与按次设置调用上限，超出后直接走规则模板，避免费用失控。' },
-        { t: '提示词脱敏', d: '手机号、姓名等敏感字段在出网前替换，模型侧拿不到真实身份信息。' },
-        { t: '事实护栏', d: '推荐理由只引用房源库中的价格、面积与标签，禁止生成不存在的卖点。' },
-        { t: '调用日志与指标', d: '每次调用记录模型、耗时与令牌数，暴露调用次数与令牌总量两个指标。' },
-      ].map((x) => (
-        <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 10, padding: '14px 18px' }}>
-          <Text style={{ fontSize: 21, fontWeight: 'bold', color: '#1E4FA8' }}>{x.t}</Text>
-          <Text style={{ fontSize: 17, color: '#4A5568', lineHeight: 1.5, marginTop: 8 }}>{x.d}</Text>
-        </Box>
-      ))}
-    </Box>
-    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 28, marginTop: 16, height: 100, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: '14px 24px' }}>
-      <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#0E3F8C', width: 230, lineHeight: 1.4 }}>实测：一次调用后的指标</Text>
-      <Box style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-        <Text style={{ fontSize: 48, fontWeight: 'bold', color: '#1E4FA8', lineHeight: 1 }}>1</Text>
-        <Text style={{ fontSize: 18, color: '#4A5568' }}>次调用</Text>
-      </Box>
-      <Box style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-        <Text style={{ fontSize: 48, fontWeight: 'bold', color: '#1E4FA8', lineHeight: 1 }}>18</Text>
-        <Text style={{ fontSize: 18, color: '#4A5568' }}>个令牌</Text>
-      </Box>
-      <Text style={{ flex: 1, fontSize: 17, color: '#1A2230', lineHeight: 1.45 }}>hrent_ai_calls_total 与 hrent_ai_tokens_total 启动即注册，调用后按实际值累加。</Text>
+    <Box style={{ height: 1, background: '#D6DCE5', marginTop: 10 }} />
+    <Table
+      style={{ width: 1200, height: 400, marginTop: 16 }}
+      defaultTextStyle={{ fontSize: 16, textAlign: 'left', color: '#1A2230' }}
+      defaultParagraphStyle={{ textAlign: 'left', lineHeight: 1.25 }}
+      defaultCellStyle={{ border: { bottom: { width: 1, color: '#D6DCE5' } } }}
+      cells={[
+        [
+          { text: '机制', textStyle: { bold: true, color: '#FFFFFF', fontSize: 17 }, cellStyle: { background: { color: '#1E4FA8' } }, paragraphStyle: { leftPadding: 14 } },
+          { text: '做法', textStyle: { bold: true, color: '#FFFFFF', fontSize: 17 }, cellStyle: { background: { color: '#1E4FA8' } }, paragraphStyle: { leftPadding: 14 } },
+          { text: '验证结果', textStyle: { bold: true, color: '#FFFFFF', fontSize: 17 }, cellStyle: { background: { color: '#1E4FA8' } }, paragraphStyle: { leftPadding: 14 } },
+        ],
+        ['接口契约', '存量 103 个接口路径与语义不变；新增接口统一 /api/v2 前缀，返回 { code, message, data, traceId }', { text: '存量 103 项回归 0 回归', textStyle: { bold: true, color: '#1E4FA8' } }],
+        ['并发一致性', '租约审批与押金扣款使用乐观锁 + 幂等键，数据库唯一约束兜底', { text: '50 线程并发仅 1 次写入成功\n（1 × 200 + 49 × 409）', textStyle: { bold: true, color: '#1E4FA8' } }],
+        ['AI 三级降级', '本地模型 → DeepSeek → 规则模板，超时与失败自动切换下一级；预算护栏与全链路调用日志', { text: '模型不可用时仍返回 200\n规则模板给出可读建议', textStyle: { bold: true, color: '#1E4FA8' } }],
+        ['鉴权与安全', 'JWT 令牌 + 角色注解拦截；无令牌 / 伪造令牌 / 越权访问分别返回 600 / 403', { text: '8 条安全用例全部通过', textStyle: { bold: true, color: '#1E4FA8' } }],
+        ['质量门禁', '提交前自动执行语法检查、色值字号检查、接口契约检查与单元测试', { text: '门禁全部通过后方可提交', textStyle: { bold: true, color: '#1E4FA8' } }],
+        ['性能优化', '列表接口启用 gzip，前端按路由异步拆包', { text: '响应 47,939 → 1,998 B（-95.8%）\n入口包 1,011,803 → 830,341 B（-17.9%）', textStyle: { bold: true, color: '#1E4FA8' } }],
+      ]}
+    />
+    <Box style={{ marginTop: 14, background: '#F0F5FC', border: '1px solid #D6DCE5', padding: '12px 20px' }}>
+      <Text style={{ fontSize: 16, color: '#1A2230', lineHeight: 1.5 }}>上述机制均有对应的代码实现与测试记录，不依赖理想运行环境：Redis、容器部署等选做项不可用时系统自动降级，核心业务照常工作。</Text>
     </Box>
   </Box>
-  <Box style={{ position: 'absolute', left: 40, right: 40, bottom: 16, flexDirection: 'row', justifyContent: 'space-between' }}>
-    <Text style={{ fontSize: 14, color: '#4A5568' }}>房屋租赁管理系统 · 软件工程课程设计答辩</Text>
+  <Box style={{ position: 'absolute', left: 40, right: 40, bottom: 14, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 13, color: '#8B97A8' }}>第一组 · 第二课题 房屋租赁管理系统答辩</Text>
     <Text style={{ fontSize: 14, color: '#4A5568' }}>11</Text>
   </Box>
 </Slide>

@@ -1,35 +1,29 @@
 <Slide style={{ width: 1280, height: 720, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', padding: 0 }}>
   <Box style={{ height: 8, background: '#1E4FA8' }} />
-  <Box style={{ padding: '22px 40px 0 40px', gap: 12 }}>
+  <Box style={{ padding: '18px 40px 0 40px' }}>
     <Box style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 44 }}>
-      <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#0E3F8C' }}>管理端实现：高密度信息与一致视觉</Text>
-      <Text style={{ fontSize: 16, color: '#4A5568' }}>04 · 系统实现</Text>
+      <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#0E3F8C' }}>系统实现：管理端（数据洞察与账单）</Text>
+      <Text style={{ fontSize: 16, color: '#4A5568' }}>05 · 系统实现</Text>
     </Box>
-    <Box style={{ height: 1, background: '#D6DCE5' }} />
-  </Box>
-  <Box style={{ padding: '14px 40px 0 40px', flexDirection: 'row', gap: 24, height: 540 }}>
-    <Box style={{ width: 660, flexDirection: 'column' }}>
-      <Image src="assets/workbench.png" style={{ width: 660, height: 412, borderRadius: 8, border: '1px solid #D6DCE5' }} />
-      <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 8 }}>图 5　管理端工作台：四张待办统计卡（待审核 8、待确认账单 28、进行中工单 11、未读消息 0）与快捷入口</Text>
-      <Box style={{ marginTop: 12, background: '#F0F5FC', borderRadius: 10, padding: '10px 16px', border: '1px solid #D6DCE5' }}>
-        <Text style={{ fontSize: 17, color: '#0E3F8C', lineHeight: 1.45 }}>待办卡可点击直达对应列表并带筛选深链，首屏高度较旧版降低约 180px。</Text>
+    <Box style={{ height: 1, background: '#D6DCE5', marginTop: 10 }} />
+    <Box style={{ flexDirection: 'row', gap: 20, marginTop: 16 }}>
+      <Box style={{ flex: 1 }}>
+        <Image src="assets/dashboard.png" style={{ width: 575, height: 360, border: '1px solid #D6DCE5' }} />
+        <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#0E3F8C', marginTop: 8 }}>图 7　数据洞察页</Text>
+        <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.5, marginTop: 2 }}>服务端聚合 KPI（房源总数 60、空置率 83.3%、近 30 天成交 17、平均评分 4.0），6 张图表卡展示趋势与分布。</Text>
+      </Box>
+      <Box style={{ flex: 1 }}>
+        <Image src="assets/bill_queue.png" style={{ width: 575, height: 360, border: '1px solid #D6DCE5' }} />
+        <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#0E3F8C', marginTop: 8 }}>图 8　账单核销队列</Text>
+        <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.5, marginTop: 2 }}>待确认账单集中核销，金额按「分」存储展示为两位小数，核销动作带幂等校验，重复提交只生效一次。</Text>
       </Box>
     </Box>
-    <Box style={{ flex: 1, flexDirection: 'column', gap: 14 }}>
-      {[
-        { t: '设计令牌统一视觉', d: '色值、字号、间距与圆角只来自令牌文件，由脚本生成样式变量；组件中禁止出现硬编码色值，状态色只用于状态徽章。' },
-        { t: '公共组件与图表规范', d: '页头、统计卡、图表卡、状态徽章、评分徽章与列表状态统一封装；图表只在工具模块初始化，标题写在卡片头部，不画进画布。' },
-        { t: '数据洞察与 AI 配置', d: '数据洞察以四张指标卡加一张趋势柱图呈现房源总数、空置率、近 30 天成交与评分；AI 配置中心分区展示连接、控制参数与用量。' },
-      ].map((x) => (
-        <Box style={{ background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 10, padding: '14px 18px' }}>
-          <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1E4FA8' }}>{x.t}</Text>
-          <Text style={{ fontSize: 18, color: '#4A5568', lineHeight: 1.5, marginTop: 6 }}>{x.d}</Text>
-        </Box>
-      ))}
+    <Box style={{ marginTop: 14, background: '#F0F5FC', border: '1px solid #D6DCE5', padding: '10px 18px' }}>
+      <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.5 }}>数据洞察全部指标由真实接口返回，页面无静态假数据；缩放到 1024 px 时侧栏折叠为 64 px 图标栏，KPI 卡与图表保持不换行。</Text>
     </Box>
   </Box>
-  <Box style={{ position: 'absolute', left: 40, right: 40, bottom: 16, flexDirection: 'row', justifyContent: 'space-between' }}>
-    <Text style={{ fontSize: 14, color: '#4A5568' }}>房屋租赁管理系统 · 软件工程课程设计答辩</Text>
-    <Text style={{ fontSize: 14, color: '#1E4FA8' }}>09</Text>
+  <Box style={{ position: 'absolute', left: 40, right: 40, bottom: 14, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 13, color: '#8B97A8' }}>第一组 · 第二课题 房屋租赁管理系统答辩</Text>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>9</Text>
   </Box>
 </Slide>

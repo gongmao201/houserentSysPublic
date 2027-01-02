@@ -1,41 +1,43 @@
 <Slide style={{ width: 1280, height: 720, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', padding: 0 }}>
   <Box style={{ height: 8, background: '#1E4FA8' }} />
-  <Box style={{ padding: '22px 40px 0 40px', gap: 12 }}>
+  <Box style={{ padding: '18px 40px 0 40px' }}>
     <Box style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 44 }}>
-      <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#0E3F8C' }}>系统架构：单体分层与单进程托管</Text>
-      <Text style={{ fontSize: 16, color: '#4A5568' }}>03 · 系统架构</Text>
+      <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#0E3F8C' }}>数据库设计：E-R 模型与核心表</Text>
+      <Text style={{ fontSize: 16, color: '#4A5568' }}>04 · 数据库设计</Text>
     </Box>
-    <Box style={{ height: 1, background: '#D6DCE5' }} />
-  </Box>
-  <Box style={{ padding: '14px 40px 0 40px', height: 540 }}>
-    <Box style={{ flexDirection: 'row', gap: 24, height: 440 }}>
-      <Box style={{ width: 620, flexDirection: 'column' }}>
-        <Image src="assets/arch.png" style={{ width: 620, height: 397, borderRadius: 8, border: '1px solid #D6DCE5' }} />
-        <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 8 }}>图 3　总体架构：Web 管理端与小程序共用一套接口，后端单体分层</Text>
+    <Box style={{ height: 1, background: '#D6DCE5', marginTop: 10 }} />
+    <Box style={{ flexDirection: 'row', gap: 24, marginTop: 14, height: 560 }}>
+      <Box style={{ flex: 1.1 }}>
+        <Image src="assets/er.png" style={{ width: 600, height: 428, border: '1px solid #D6DCE5' }} />
+        <Text style={{ fontSize: 13, color: '#4A5568', marginTop: 5 }}>图 3　全局 E-R 图（核心实体与联系）</Text>
       </Box>
-      <Box style={{ flex: 1, flexDirection: 'column', gap: 12 }}>
-        {[
-          { t: '四层职责', d: '控制层只做参数绑定与响应封装；服务层承载业务规则、状态机与事务边界；数据访问层由 MyBatis 映射实现；基础设施层提供统一响应、鉴权拦截、AI 与支付网关。' },
-          { t: '单进程托管', d: '后端 jar 监听 8888，同时把 /hrent/web/** 映射到前端构建产物，一台服务器只跑一个 Java 进程；管理端口 9090 仅绑定本机，暴露健康检查与指标。' },
-          { t: '依赖可降级', d: 'Redis 只承载令牌黑名单与热点缓存，未部署时启动告警并降级为纯数据库模式；数据库结构由 Flyway 启动时自动迁移。' },
-        ].map((x) => (
-          <Box style={{ background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 10, padding: '12px 18px' }}>
-            <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1E4FA8' }}>{x.t}</Text>
-            <Text style={{ fontSize: 17, color: '#4A5568', lineHeight: 1.45, marginTop: 4 }}>{x.d}</Text>
-          </Box>
-        ))}
+      <Box style={{ flex: 1 }}>
+        <Table
+          style={{ width: 500, height: 406 }}
+          defaultTextStyle={{ fontSize: 14, textAlign: 'left', color: '#1A2230' }}
+          defaultParagraphStyle={{ textAlign: 'left', lineHeight: 1.25 }}
+          defaultCellStyle={{ border: { bottom: { width: 1, color: '#D6DCE5' } } }}
+          cells={[
+            [
+              { text: '核心表', textStyle: { bold: true, color: '#FFFFFF', fontSize: 15 }, cellStyle: { background: { color: '#1E4FA8' } }, paragraphStyle: { leftPadding: 8 } },
+              { text: '设计要点', textStyle: { bold: true, color: '#FFFFFF', fontSize: 15 }, cellStyle: { background: { color: '#1E4FA8' } }, paragraphStyle: { leftPadding: 8 } },
+            ],
+            [{ text: 'house', textStyle: { bold: true } }, '房源主表，审核状态区分待审 / 通过 / 驳回'],
+            [{ text: 'lease', textStyle: { bold: true } }, '租约表，状态机驱动，乐观锁防重复审批'],
+            [{ text: 'bill', textStyle: { bold: true } }, '账单表，金额以「分」为单位，幂等键唯一约束'],
+            [{ text: 'deposit / payment', textStyle: { bold: true } }, '押金托管与支付流水，回调幂等'],
+            [{ text: 'wx_rating / rating', textStyle: { bold: true } }, '评分与评价，汇总分写入房源冗余字段'],
+            [{ text: 'repair / contract', textStyle: { bold: true } }, '报修工单与电子合同，附时间线'],
+            [{ text: 'review_log / chat', textStyle: { bold: true } }, '内容审核记录与站内会话'],
+            [{ text: 'ai_call_log', textStyle: { bold: true } }, 'AI 调用全链路日志与 token 统计'],
+          ]}
+        />
+        <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.55, marginTop: 10 }}>共 29 个 Flyway 迁移脚本管理表结构演进，覆盖评价、合同、账单、押金、支付、报修与审核等表。</Text>
       </Box>
     </Box>
-    <Box style={{ flexDirection: 'row', gap: 12, marginTop: 16, height: 62, alignItems: 'center' }}>
-      {['Spring Boot 2.5.5', 'MyBatis', 'MySQL + Flyway', 'JWT / Redis 可选', 'Vue 2 + Element UI', 'ECharts 5', '微信原生小程序'].map((t) => (
-        <Box style={{ padding: '10px 18px', background: '#FFFFFF', border: '1px solid #1E4FA8', borderRadius: 20 }}>
-          <Text style={{ fontSize: 17, color: '#0E3F8C' }}>{t}</Text>
-        </Box>
-      ))}
-    </Box>
   </Box>
-  <Box style={{ position: 'absolute', left: 40, right: 40, bottom: 16, flexDirection: 'row', justifyContent: 'space-between' }}>
-    <Text style={{ fontSize: 14, color: '#4A5568' }}>房屋租赁管理系统 · 软件工程课程设计答辩</Text>
-    <Text style={{ fontSize: 14, color: '#1E4FA8' }}>06</Text>
+  <Box style={{ position: 'absolute', left: 40, right: 40, bottom: 14, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 13, color: '#8B97A8' }}>第一组 · 第二课题 房屋租赁管理系统答辩</Text>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>6</Text>
   </Box>
 </Slide>

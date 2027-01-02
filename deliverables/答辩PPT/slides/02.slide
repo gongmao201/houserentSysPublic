@@ -1,31 +1,41 @@
-<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', padding: 0 }}>
-  <Box style={{ flexDirection: 'row', height: 720 }}>
-    <Box style={{ width: 380, height: 720, background: '#0E3F8C', padding: '72px 44px', justifyContent: 'space-between' }}>
-      <Box>
-        <Text style={{ fontSize: 18, color: '#B9CDEB', letterSpacing: 3 }}>CONTENTS</Text>
-        <Text style={{ fontSize: 62, fontWeight: 'bold', color: '#FFFFFF', marginTop: 12 }}>目　录</Text>
-        <Box style={{ width: 64, height: 4, background: '#3D7BD9', marginTop: 24 }} />
-        <Text style={{ fontSize: 17, color: '#C7D7EE', lineHeight: 1.7, marginTop: 28 }}>房屋租赁管理系统的设计与实现<br />软件工程课程设计答辩<br />第二课题 1 组</Text>
-      </Box>
-      <Text style={{ fontSize: 16, color: '#C7D7EE', lineHeight: 1.6 }}>2026 年 12 月</Text>
-    </Box>
-    <Box style={{ flex: 1, padding: '64px 56px', justifyContent: 'center', gap: 0 }}>
-      {[
-        { no: '01', t: '选题背景与项目定位', d: '平台只解决找房，租后环节依赖线下；系统要覆盖租房全生命周期', p: 'P03' },
-        { no: '02', t: '需求分析与业务流程', d: '三类角色、九个业务域与本次补齐的租后评价闭环', p: 'P04–P05' },
-        { no: '03', t: '系统架构与数据库设计', d: '单体分层架构、E-R 模型与金额、状态、评价口径', p: 'P06–P07' },
-        { no: '04', t: '关键机制与系统实现', d: '状态机、幂等键、乐观锁、AI 三级降级与管理端、小程序', p: 'P08–P11' },
-        { no: '05', t: '测试结果与总结', d: '24 条功能用例、并发与安全实测数据、后续改进方向', p: 'P12–P14' },
-      ].map((it) => (
-        <Box style={{ flexDirection: 'row', alignItems: 'center', padding: '22px 0', borderBottom: '1px solid #E5E7EB', gap: 24 }}>
-          <Text style={{ fontSize: 40, fontWeight: 'bold', color: '#1E4FA8', width: 78 }}>{it.no}</Text>
-          <Box style={{ flex: 1 }}>
-            <Text style={{ fontSize: 26, fontWeight: 'bold', color: '#1A2230' }}>{it.t}</Text>
-            <Text style={{ fontSize: 17, color: '#4A5568', marginTop: 6, lineHeight: 1.4 }}>{it.d}</Text>
+<Slide visual={false} style={{ width: 1280, height: 720, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', padding: 0 }}>
+  <Box style={{ height: 8, background: '#1E4FA8' }} />
+  <Box style={{ padding: '46px 60px 0 60px' }}>
+    <Text style={{ fontSize: 38, fontWeight: 'bold', color: '#0E3F8C' }}>目　录</Text>
+    <Box style={{ height: 1, background: '#D6DCE5', marginTop: 14, marginBottom: 26 }} />
+    <Box style={{ flexDirection: 'row', gap: 40 }}>
+      <Box style={{ flex: 1, gap: 22 }}>
+        {[
+          { n: '01', t: '选题背景与研究内容', d: '行业背景、课题来源与主要工作' },
+          { n: '02', t: '需求分析', d: '三类角色、用例模型与业务域划分' },
+          { n: '03', t: '系统总体设计', d: '总体架构、技术选型与部署形态' },
+          { n: '04', t: '数据库设计', d: 'E-R 模型、核心表与数据口径' },
+        ].map((it) => (
+          <Box style={{ flexDirection: 'row', alignItems: 'baseline', gap: 18 }}>
+            <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#1E4FA8', width: 58 }}>{it.n}</Text>
+            <Box>
+              <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#1A2230' }}>{it.t}</Text>
+              <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 4 }}>{it.d}</Text>
+            </Box>
           </Box>
-          <Text style={{ fontSize: 16, color: '#4A5568' }}>{it.p}</Text>
-        </Box>
-      ))}
+        ))}
+      </Box>
+      <Box style={{ flex: 1, gap: 22 }}>
+        {[
+          { n: '05', t: '系统实现', d: '管理端、小程序端界面与关键机制' },
+          { n: '06', t: '系统测试', d: '单元测试、接口用例、并发与回归' },
+          { n: '07', t: '不足与展望', d: '已知不足、改进方向与下一步工作' },
+        ].map((it) => (
+          <Box style={{ flexDirection: 'row', alignItems: 'baseline', gap: 18 }}>
+            <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#1E4FA8', width: 58 }}>{it.n}</Text>
+            <Box>
+              <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#1A2230' }}>{it.t}</Text>
+              <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 4 }}>{it.d}</Text>
+            </Box>
+          </Box>
+        ))}
+      </Box>
     </Box>
+    <Text style={{ fontSize: 15, color: '#8B97A8', marginTop: 34 }}>汇报时间约 12 分钟，请各位老师批评指正</Text>
   </Box>
 </Slide>
