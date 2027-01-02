@@ -37,13 +37,13 @@ page{
 .price-symbol{
   font-size: 28rpx;
   font-weight: 600;
-  color: var(--brand-primary);
+  color: var(--color-price);
 }
 .price-num{
   margin-left: 4rpx;
   font-size: 48rpx;
   font-weight: 700;
-  color: var(--brand-primary);
+  color: var(--color-price);
 }
 .price-unit{
   margin-left: 6rpx;
@@ -61,8 +61,8 @@ page{
   padding: 2rpx 12rpx;
   font-size: var(--app-font-caption);
   color: var(--color-success-text);
-  background: rgba(26, 127, 55, 0.08);
-  border: 1rpx solid rgba(26, 127, 55, 0.35);
+  background: var(--color-success-soft);
+  border: 1rpx solid var(--color-success-border);
   border-radius: 999rpx;
 }
 .price-tags{
@@ -71,14 +71,14 @@ page{
   margin-top: var(--app-space-2);
 }
 .mini-tag{
-  height: 44rpx;
-  line-height: 44rpx;
+  height: 48rpx;
+  line-height: 48rpx;
   padding: 0 var(--app-space-2);
   margin-right: 12rpx;
-  font-size: 22rpx;
-  color: var(--text-secondary);
-  background: var(--bg-page);
-  border-radius: 8rpx;
+  font-size: var(--app-font-caption);
+  color: var(--brand-primary-ink);
+  background: var(--brand-primary-soft);
+  border-radius: var(--app-radius-tag);
 }
 
 /* 通用卡片 */
@@ -225,7 +225,7 @@ page{
   align-items: center;
   padding: var(--app-space-2) var(--app-space-3) calc(var(--app-space-2) + env(safe-area-inset-bottom));
   background: var(--bg-card);
-  box-shadow: 0 -2rpx 16rpx rgba(15, 23, 42, 0.08);
+  box-shadow: var(--app-shadow-up);
   z-index: 20;
 }
 .action-fav{
@@ -283,7 +283,7 @@ button.btn::after{
   right: 0;
   top: 0;
   bottom: 0;
-  background: rgba(15, 23, 42, 0.45);
+  background: var(--overlay-mask);
   z-index: 100;
 }
 .modal_box{
@@ -376,4 +376,100 @@ button.btn::after{
   color: var(--text-muted);
   text-align: center;
   line-height: 36rpx;
+}
+
+/* [rating] 评分卡：星标与分数用暖橙，字号走 token（正文 ≥26rpx） */
+.rating-count {
+  font-size: var(--app-font-caption);
+  color: var(--text-muted);
+}
+
+.rating-summary {
+  display: flex;
+  align-items: center;
+  padding: 8rpx 0 16rpx;
+}
+
+.rating-score {
+  margin-right: 20rpx;
+  font-size: 64rpx;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--brand-accent);
+}
+
+.rating-right {
+  display: flex;
+  flex-direction: column;
+}
+
+.rating-stars {
+  font-size: 28rpx;
+  letter-spacing: 4rpx;
+  color: var(--brand-accent);
+}
+
+.rating-hint {
+  margin-top: 6rpx;
+  font-size: var(--app-font-caption);
+  color: var(--text-muted);
+}
+
+.rating-empty {
+  padding: 12rpx 0;
+  font-size: var(--app-font-caption);
+  color: var(--text-muted);
+}
+
+.rating-list {
+  margin-top: 8rpx;
+  border-top: 1rpx solid var(--border-hairline);
+}
+
+.rating-item {
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid var(--border-hairline);
+}
+
+.rating-item:last-child {
+  border-bottom: none;
+}
+
+.rating-item-head {
+  display: flex;
+  align-items: center;
+}
+
+.rating-user {
+  margin-right: 12rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.rating-item-stars {
+  font-size: var(--app-font-caption);
+  color: var(--brand-accent);
+}
+
+.rating-day {
+  margin-left: auto;
+  font-size: var(--app-font-caption);
+  color: var(--text-subtle);
+}
+
+.rating-content {
+  margin-top: 8rpx;
+  font-size: var(--app-font-caption);
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.rating-reply {
+  margin-top: 8rpx;
+  padding: 10rpx 14rpx;
+  border-radius: 8rpx;
+  background: var(--bg-sunken);
+  font-size: var(--app-font-caption);
+  color: var(--text-secondary);
 }

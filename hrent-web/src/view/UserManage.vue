@@ -1,12 +1,6 @@
 <template>
   <div class="userManage">
-    <!-- 统一页面头：标题 + 一句话说明（样式在 App.vue 全局 .page-head） -->
-    <div class="page-head">
-      <div>
-        <div class="page-title">用户管理</div>
-        <div class="page-sub">维护租客、房东与管理员账号；手机号在列表里统一脱敏</div>
-      </div>
-    </div>
+    <PageHeader eyebrow="系统与权限" title="用户管理" sub="维护租客、房东与管理员账号；手机号在列表里统一脱敏" />
 
     <el-form :inline="true" :model="formInline" size="mini">
       <el-form-item label="角色:">
@@ -397,10 +391,11 @@
 import { base } from "../config";
 import { applyPage } from "../utils/page";
 import ListState from "../components/ListState";
+import PageHeader from "../components/common/PageHeader";
 
 export default {
   name: "UserManage",
-  components: { ListState },
+  components: { ListState, PageHeader },
   data() {
     return {
       baseUrl: base.picLocal,

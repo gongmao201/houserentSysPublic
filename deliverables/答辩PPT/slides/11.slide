@@ -1,0 +1,57 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', padding: 0 }}>
+  <Box style={{ height: 8, background: '#1E4FA8' }} />
+  <Box style={{ padding: '22px 40px 0 40px', gap: 12 }}>
+    <Box style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 44 }}>
+      <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#0E3F8C' }}>AI 能力：三级降级与护栏</Text>
+      <Text style={{ fontSize: 16, color: '#4A5568' }}>04 · 系统实现</Text>
+    </Box>
+    <Box style={{ height: 1, background: '#D6DCE5' }} />
+  </Box>
+  <Box style={{ padding: '14px 40px 0 40px', height: 540 }}>
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 160 }}>
+      {[
+        { n: '一级', t: '本地模型', d: '默认优先，覆盖推荐理由、文案、催缴与洞察，数据不出内网' },
+        { n: '二级', t: '云端模型', d: '本地不可用或超时时切换，记录令牌消耗并受预算约束' },
+        { n: '三级', t: '规则模板', d: '前两级均失败或预算耗尽时回退，按模板拼装保证可用' },
+      ].map((x, i) => (
+        <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
+          <Box style={{ flex: 1, background: i === 0 ? '#1E4FA8' : '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: '16px 20px' }}>
+            <Text style={{ fontSize: 17, color: i === 0 ? '#C7D7EE' : '#1E4FA8' }}>{x.n}</Text>
+            <Text style={{ fontSize: 28, fontWeight: 'bold', color: i === 0 ? '#FFFFFF' : '#0E3F8C', marginTop: 4 }}>{x.t}</Text>
+            <Text style={{ fontSize: 16, color: i === 0 ? '#E8EFF8' : '#4A5568', lineHeight: 1.45, marginTop: 8 }}>{x.d}</Text>
+          </Box>
+          {i < 2 ? <Text style={{ fontSize: 30, color: '#1E4FA8', width: 28, textAlign: 'center' }}>→</Text> : null}
+        </Box>
+      ))}
+    </Box>
+    <Box style={{ flexDirection: 'row', gap: 16, marginTop: 16, height: 160 }}>
+      {[
+        { t: '预算护栏', d: '按日与按次设置调用上限，超出后直接走规则模板，避免费用失控。' },
+        { t: '提示词脱敏', d: '手机号、姓名等敏感字段在出网前替换，模型侧拿不到真实身份信息。' },
+        { t: '事实护栏', d: '推荐理由只引用房源库中的价格、面积与标签，禁止生成不存在的卖点。' },
+        { t: '调用日志与指标', d: '每次调用记录模型、耗时与令牌数，暴露调用次数与令牌总量两个指标。' },
+      ].map((x) => (
+        <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 10, padding: '14px 18px' }}>
+          <Text style={{ fontSize: 21, fontWeight: 'bold', color: '#1E4FA8' }}>{x.t}</Text>
+          <Text style={{ fontSize: 17, color: '#4A5568', lineHeight: 1.5, marginTop: 8 }}>{x.d}</Text>
+        </Box>
+      ))}
+    </Box>
+    <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 28, marginTop: 16, height: 100, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: '14px 24px' }}>
+      <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#0E3F8C', width: 230, lineHeight: 1.4 }}>实测：一次调用后的指标</Text>
+      <Box style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+        <Text style={{ fontSize: 48, fontWeight: 'bold', color: '#1E4FA8', lineHeight: 1 }}>1</Text>
+        <Text style={{ fontSize: 18, color: '#4A5568' }}>次调用</Text>
+      </Box>
+      <Box style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+        <Text style={{ fontSize: 48, fontWeight: 'bold', color: '#1E4FA8', lineHeight: 1 }}>18</Text>
+        <Text style={{ fontSize: 18, color: '#4A5568' }}>个令牌</Text>
+      </Box>
+      <Text style={{ flex: 1, fontSize: 17, color: '#1A2230', lineHeight: 1.45 }}>hrent_ai_calls_total 与 hrent_ai_tokens_total 启动即注册，调用后按实际值累加。</Text>
+    </Box>
+  </Box>
+  <Box style={{ position: 'absolute', left: 40, right: 40, bottom: 16, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>房屋租赁管理系统 · 软件工程课程设计答辩</Text>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>11</Text>
+  </Box>
+</Slide>

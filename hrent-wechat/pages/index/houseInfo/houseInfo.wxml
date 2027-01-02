@@ -44,6 +44,33 @@
     </view>
   </view>
 
+  <!-- [rating] 评分卡：count=0 给引导文案，接口不可用整块不渲染 -->
+  <view class="card rating-card" wx:if="{{rating}}">
+    <view class="card-head">
+      <view class="card-title">房源评价</view>
+      <text class="rating-count">{{rating.count}} 条评价</text>
+    </view>
+    <view class="rating-summary" wx:if="{{rating.count > 0}}">
+      <text class="rating-score">{{rating.score}}</text>
+      <view class="rating-right">
+        <text class="rating-stars">{{rating._stars}}</text>
+        <text class="rating-hint">综合房东评分与平台核验</text>
+      </view>
+    </view>
+    <view class="rating-empty" wx:else>暂无评价，租约结束 30 天内可评价</view>
+    <view class="rating-list" wx:if="{{rating.reviews.length}}">
+      <view class="rating-item" wx:for="{{rating.reviews}}" wx:key="_id">
+        <view class="rating-item-head">
+          <text class="rating-user">{{item.userName}}</text>
+          <text class="rating-item-stars">{{item._stars}}</text>
+          <text class="rating-day">{{item.day}}</text>
+        </view>
+        <view class="rating-content" wx:if="{{item.content}}">{{item.content}}</view>
+        <view class="rating-reply" wx:if="{{item.reply}}">房东回复：{{item.reply}}</view>
+      </view>
+    </view>
+  </view>
+
   <view class="card">
     <view class="card-title">基本信息</view>
     <view class="kv">

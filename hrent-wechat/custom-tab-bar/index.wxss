@@ -1,16 +1,8 @@
-/* custom-tab-bar/index.wxss · 自定义 tabBar
-   [FIX] 背景透明的根因：custom-tab-bar 是独立自定义组件（样式隔离），
-   拿不到 app.wxss 里 `page { --bg-card: … }` 定义的 CSS 变量，
-   于是 `background: var(--bg-card)` 解析失败 → 背景变成 transparent，
-   列表卡片会从 tabBar 后面透出来（看起来「底部透明」）。
-   修法：在组件根 :host 上补一份同值变量（改 tokens.wxss 时同步这里），
-   并给 var() 全部加字面量兜底，避免变量再次失效时又变透明。 */
-:host {
-  --bg-card: #FFFFFF;
-  --border-base: #E5E7EB;
-  --text-muted: #667085;
-  --brand-primary: #0B6EF8;
-}
+/* custom-tab-bar/index.wxss · 自定义 tabBar（令牌驱动）
+   custom-tab-bar 是独立自定义组件（样式隔离），拿不到 app.wxss 里 page 上的 CSS 变量，
+   因此由 tokens.host.wxss 在 :host 上注入一份同值变量（该文件由 scripts/gen-wechat-theme.py 生成，
+   与 styles/tokens.wxss 同源 design/tokens.json，不再手工同步）。 */
+@import "tokens.host.wxss";
 
 .tabbar {
   position: fixed;
@@ -22,11 +14,14 @@
   align-items: stretch;
   height: 108rpx;
   padding-bottom: env(safe-area-inset-bottom);
-  background: var(--bg-card, #FFFFFF);
-  border-top: 1rpx solid var(--border-base, #E5E7EB);
+  /* 变量由 tokens.host.wxss 在 :host 与 .tabbar 双写（部分基础库下仅 :host 不生效，
+     曾导致底栏透明、选中文字不变蓝、顶部指示条消失）；用 background-color 而非 background 简写。 */
+  background-color: var(--bg-card);
+  border-top: 1rpx solid var(--border-base);
+  transform: translateZ(0);
 }
 
-/* 命中区 108rpx 高，整格可点；按下有底色反馈 */
+/* 命中区 108rpx 高，整格可点；按下有主色浅底反馈 */
 .tab {
   flex: 1;
   display: flex;
@@ -37,7 +32,7 @@
 }
 
 .tab-hover {
-  background: rgba(11, 110, 248, 0.06);
+  background: var(--brand-primary-soft);
 }
 
 .tab-icon {
@@ -45,12 +40,12 @@
   height: 48rpx;
 }
 
-/* 文字 24→28rpx（14px）：4 个 tab 仍单行放下，同时给适老/大屏留余量 */
+/* 文字 28rpx（14px）：4 个 tab 仍单行放下，同时给适老/大屏留余量 */
 .tab-text {
   margin-top: 4rpx;
   font-size: 28rpx;
   line-height: 36rpx;
-  color: var(--text-muted, #667085);
+  color: var(--text-muted);
 }
 
 /* 选中态：主色 + 加粗 + 顶部指示条，切换结果一眼可见 */
@@ -67,10 +62,10 @@
   height: 4rpx;
   margin-left: -24rpx;
   border-radius: 0 0 4rpx 4rpx;
-  background: var(--brand-primary, #0B6EF8);
+  background: var(--brand-primary);
 }
 
 .tab-text.on {
-  color: var(--brand-primary, #0B6EF8);
+  color: var(--brand-primary);
   font-weight: 600;
 }

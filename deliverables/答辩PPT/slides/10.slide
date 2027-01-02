@@ -1,0 +1,41 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', padding: 0 }}>
+  <Box style={{ height: 8, background: '#1E4FA8' }} />
+  <Box style={{ padding: '22px 40px 0 40px', gap: 12 }}>
+    <Box style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 44 }}>
+      <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#0E3F8C' }}>小程序端：租后评价闭环落地</Text>
+      <Text style={{ fontSize: 16, color: '#4A5568' }}>04 · 系统实现</Text>
+    </Box>
+    <Box style={{ height: 1, background: '#D6DCE5' }} />
+  </Box>
+  <Box style={{ padding: '14px 40px 0 40px', flexDirection: 'row', gap: 26, height: 540 }}>
+    <Box style={{ width: 470, flexDirection: 'row', gap: 16 }}>
+      <Box style={{ flexDirection: 'column' }}>
+        <Image src="assets/wx_index.png" style={{ width: 228, height: 494, borderRadius: 14, border: '1px solid #D6DCE5' }} />
+        <Text style={{ fontSize: 14, color: '#4A5568', marginTop: 6 }}>房源列表：评分徽章</Text>
+      </Box>
+      <Box style={{ flexDirection: 'column' }}>
+        <Image src="assets/wx_bill.png" style={{ width: 200, height: 432, borderRadius: 14, border: '1px solid #D6DCE5' }} />
+        <Text style={{ fontSize: 14, color: '#4A5568', marginTop: 6 }}>我的账单：按状态筛选</Text>
+      </Box>
+    </Box>
+    <Box style={{ flex: 1, flexDirection: 'column', gap: 12 }}>
+      {[
+        { t: '评价列表：可评与过期一眼可见', d: '拉取已终止租约，按实际结束日期加 30 天计算截止日；未登录显示登录引导，加载失败可重试，支持下拉刷新。' },
+        { t: '评价提交：五星打分 + 500 字评价', d: '校验星级与字数后提交，成功提示并延时返回；重复评价、超出窗口或未登录均给出明确中文提示。' },
+        { t: '评分展示：一次请求回填整页', d: '首页加载房源后取最多 50 个编号批量查徽章；详情页展示评分汇总、评价条数与最近三条评价及房东回复。' },
+      ].map((x) => (
+        <Box style={{ background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 10, padding: '12px 18px' }}>
+          <Text style={{ fontSize: 21, fontWeight: 'bold', color: '#1E4FA8' }}>{x.t}</Text>
+          <Text style={{ fontSize: 17, color: '#4A5568', lineHeight: 1.45, marginTop: 4 }}>{x.d}</Text>
+        </Box>
+      ))}
+      <Box style={{ background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 10, padding: '10px 18px' }}>
+        <Text style={{ fontSize: 17, color: '#0E3F8C', lineHeight: 1.45 }}>新增两个页面（列表、提交），改动 5 个文件；样式全部引用变量，页面硬编码色值为 0。</Text>
+      </Box>
+    </Box>
+  </Box>
+  <Box style={{ position: 'absolute', left: 40, right: 40, bottom: 16, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>房屋租赁管理系统 · 软件工程课程设计答辩</Text>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>10</Text>
+  </Box>
+</Slide>

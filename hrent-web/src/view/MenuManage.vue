@@ -1,12 +1,6 @@
 <template>
   <div class="menuManage">
-    <!-- 统一页面头：标题 + 一句话说明（样式在 App.vue 全局 .page-head） -->
-    <div class="page-head">
-      <div>
-        <div class="page-title">菜单管理</div>
-        <div class="page-sub">按角色配置左侧导航；改动后需重新登录生效</div>
-      </div>
-    </div>
+    <PageHeader eyebrow="系统与权限" title="菜单管理" sub="按角色配置左侧导航；改动后需重新登录生效" />
 
     <el-tabs type="card" v-model="tableTabsValue">
       <el-tab-pane label="菜单管理" name="menuManage">
@@ -61,8 +55,11 @@
 </template>
 
 <script>
+import PageHeader from "../components/common/PageHeader";
+
 export default {
   name: "MenuManage",
+  components: { PageHeader },
   data(){
     return{
       allMenuList:[],

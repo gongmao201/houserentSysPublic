@@ -1,0 +1,17 @@
+
+        "route": "pages/index/index",
+        "current": "/pages/index/index",
+        "list": [
+-----
+        "route": "pages/ai/recommend",
+        "current": "/pages/ai/recommend",
+        "list": [
+-----
+        "route": "pages/userInfo/message/message",
+        "current": "/pages/userInfo/message/message",
+        "list": [
+-----
+        "route": "pages/userInfo/myInfo",
+        "current": "/pages/userInfo/myInfo",
+        "list": [
+-----

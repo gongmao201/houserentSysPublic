@@ -1,6 +1,6 @@
 <template>
   <div class="page">
-    <PageHeader title="我的收藏" sub="收藏过的房源都在这里，价格与上架状态实时同步">
+    <PageHeader eyebrow="找房租房" title="我的收藏" sub="收藏过的房源都在这里，价格与上架状态实时同步">
       <template v-slot:actions>
         <el-button size="small" icon="el-icon-refresh" @click="load">刷新</el-button>
       </template>

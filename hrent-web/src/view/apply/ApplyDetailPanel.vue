@@ -12,7 +12,7 @@
     <div class="detail-grid">
       <main class="main-column">
         <!-- 图集：16:9 主图 + 计数 + 缩略图 -->
-        <section class="card gallery-card">
+        <section class="card gallery-card surface">
           <div class="gallery" @mouseenter="hovering = true" @mouseleave="hovering = false">
             <div class="hero">
               <img :src="activeImage" :alt="houseTitle" class="hero-img" />
@@ -66,21 +66,21 @@
         </section>
 
         <!-- 房源描述 -->
-        <section class="card section-card">
-          <div class="section-head">
+        <section class="card section-card surface">
+          <div class="detail-section-head">
             <h2 class="section-title">房源描述</h2>
           </div>
           <p class="section-text">{{ houseDescribe }}</p>
         </section>
 
         <!-- 基础信息：2×3 图标网格 -->
-        <section class="card section-card">
-          <div class="section-head">
+        <section class="card section-card surface">
+          <div class="detail-section-head">
             <h2 class="section-title">基础信息</h2>
           </div>
           <div class="info-grid">
             <div v-for="item in infoItems" :key="item.label" class="info-item">
-              <div class="info-icon"><i :class="item.icon"></i></div>
+              <div class="info-icon surface--inset"><i :class="item.icon"></i></div>
               <div class="info-body">
                 <div class="info-label">{{ item.label }}</div>
                 <div class="info-value">{{ item.value }}</div>
@@ -90,8 +90,8 @@
         </section>
 
         <!-- 地图 / 周边 -->
-        <section class="card section-card">
-          <div class="section-head">
+        <section class="card section-card surface">
+          <div class="detail-section-head">
             <h2 class="section-title">地图 · 周边设施</h2>
           </div>
           <div class="map-panel">
@@ -114,7 +114,7 @@
 
       <aside class="side-column">
         <!-- 价格与主操作：页面第一视觉焦点 -->
-        <section class="card price-card">
+        <section class="card price-card surface">
           <div class="price-kicker">月租金</div>
           <div class="price-line">
             <span class="currency">¥</span><span class="price">{{ priceText }}</span><span class="price-unit">/ 月</span>
@@ -128,7 +128,7 @@
             <el-button type="primary" class="action-primary" :loading="busy" :disabled="busy" @click="$emit('approve')">审核通过</el-button>
             <el-button class="action-secondary" :disabled="busy" @click="$emit('reject')">驳回</el-button>
           </div>
-          <div v-else class="action-note">
+          <div v-else class="action-note surface--inset">
             <i class="el-icon-info"></i>
             <span>{{ actionNote }}</span>
           </div>
@@ -156,8 +156,8 @@
         </section>
 
         <!-- 申请人 -->
-        <section class="card applicant-card">
-          <div class="section-head">
+        <section class="card applicant-card surface">
+          <div class="detail-section-head">
             <h2 class="section-title">申请人</h2>
           </div>
           <div class="applicant">
@@ -176,7 +176,7 @@
     </div>
 
     <!-- 申请记录：状态徽章 + 时间轴 -->
-    <section class="card timeline-card">
+    <section class="card timeline-card surface">
       <div class="timeline-head">
         <div>
           <h2 class="section-title">申请记录</h2>
@@ -627,14 +627,10 @@ export default {
   --ink-body: var(--state-neutral-text);
   --ink-muted: var(--text-muted);
   --line-soft: var(--state-line-soft);
-  --page-bg: var(--bg-subtle);
-  --card-radius: var(--radius-card);
-  --card-shadow: var(--shadow-card);
-  width: 1200px;
-  max-width: 100%;
+  /* [docs65-2.0.0] 与列表页同边距：撑满 .el-main（左右 24px 由外壳给），底部只留节奏间距 */
+  width: 100%;
   box-sizing: border-box;
-  margin: 0 auto;
-  padding: 4px 18px 40px;
+  padding: 0 0 var(--space-6);
   color: var(--ink-strong);
   text-align: left;
 }
@@ -669,8 +665,9 @@ export default {
 
 .detail-grid {
   display: grid;
-  grid-template-columns: 760px 380px;
-  gap: 24px;
+  /* [docs65-2.0.0] 左列由固定 760px 改为自适应，宽屏下右侧价格卡不再被甩出中线 */
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: var(--space-6);
   align-items: start;
 }
 .main-column,
@@ -680,15 +677,10 @@ export default {
 .side-column {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: var(--space-6);
 }
 
-.card {
-  background: var(--bg-card);
-  border-radius: var(--card-radius);
-  box-shadow: var(--card-shadow);
-  border: 1px solid var(--border-light);
-}
+/* 卡片表面统一走全局 .surface（ui.css）；本页只保留各卡自身的 padding/定位 */
 .gallery-card {
   padding: 0;
   overflow: hidden;
@@ -841,11 +833,12 @@ export default {
   padding: 24px;
   margin-top: 24px;
 }
-.section-head {
+/* [docs65-2.0.0] 原名 .section-head 与 ui.css 全局分组标题同名（全局带 margin-top:24px），改名隔离 */
+.detail-section-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 .section-title {
   margin: 0;
@@ -874,12 +867,11 @@ export default {
   gap: 10px;
   min-width: 0;
 }
+/* [docs65-2.0.0] 底色/圆角交给 .surface--inset（--bg-subtle + --radius-btn），这里只管尺寸与字色 */
 .info-icon {
   flex: 0 0 34px;
   width: 34px;
   height: 34px;
-  border-radius: var(--radius-card);
-  background: var(--state-surface-muted);
   color: var(--state-neutral-text);
   display: flex;
   align-items: center;
@@ -1042,7 +1034,8 @@ export default {
 .action-secondary {
   width: 100%;
   height: 42px;
-  border-radius: var(--radius-card);
+  /* [docs65-2.0.0] 按钮圆角随 token（radius-btn 8px），与全站按钮一致；12px 只给卡片 */
+  border-radius: var(--radius-btn);
   font-size: var(--font-sm);
 }
 .action-primary {
@@ -1058,13 +1051,12 @@ export default {
   border-color: var(--state-divider);
   background: var(--bg-card);
 }
+/* 底色/圆角交给 .surface--inset */
 .action-note {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  padding: 12px;
-  border-radius: var(--radius-card);
-  background: var(--bg-subtle);
+  gap: var(--space-2);
+  padding: var(--space-3);
   color: var(--ink-body);
   font-size: var(--font-table);
   line-height: 1.6;
@@ -1289,11 +1281,9 @@ export default {
 }
 
 @media (max-width: 1240px) {
-  .apply-detail-page {
-    width: 100%;
-  }
   .detail-grid {
-    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: var(--space-5);
   }
 }
 </style>

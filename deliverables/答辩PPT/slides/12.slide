@@ -1,0 +1,45 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', padding: 0 }}>
+  <Box style={{ height: 8, background: '#1E4FA8' }} />
+  <Box style={{ padding: '22px 40px 0 40px', gap: 12 }}>
+    <Box style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 44 }}>
+      <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#0E3F8C' }}>质量门禁：可执行的测试与检查</Text>
+      <Text style={{ fontSize: 16, color: '#4A5568' }}>05 · 测试与质量</Text>
+    </Box>
+    <Box style={{ height: 1, background: '#D6DCE5' }} />
+  </Box>
+  <Box style={{ padding: '14px 40px 0 40px', height: 540 }}>
+    <Table
+      style={{ width: 1200, height: 404 }}
+      defaultTextStyle={{ fontSize: 17, textAlign: 'left', color: '#1A2230' }}
+      defaultParagraphStyle={{ textAlign: 'left', lineHeight: 1.25 }}
+      defaultCellStyle={{
+        border: {
+          bottom: { width: 1, color: '#D6DCE5' },
+        },
+      }}
+      cells={[
+        [
+          { text: '指标', textStyle: { bold: true, color: '#FFFFFF', fontSize: 18 }, cellStyle: { background: { color: '#1E4FA8' } }, paragraphStyle: { leftPadding: 14 } },
+          { text: '实测结果', textStyle: { bold: true, color: '#FFFFFF', fontSize: 18 }, cellStyle: { background: { color: '#1E4FA8' } }, paragraphStyle: { leftPadding: 14 } },
+          { text: '说明', textStyle: { bold: true, color: '#FFFFFF', fontSize: 18 }, cellStyle: { background: { color: '#1E4FA8' } }, paragraphStyle: { leftPadding: 14 } },
+        ],
+        ['后端单元测试', { text: '57 / 57 通过', textStyle: { bold: true, color: '#1E4FA8' } }, '24 个测试类，覆盖状态机、评分公式、账单事务、AI 降级与安全组件'],
+        ['v2 接口用例', { text: '32 / 32 通过', textStyle: { bold: true, color: '#1E4FA8' } }, '评价、租约、报修、账单、押金、合同逐条核对响应码与数据'],
+        ['存量接口回归', { text: '103 个 0 回归', textStyle: { bold: true, color: '#1E4FA8' } }, '65 个读接口实调，38 个写接口跳过，原有路径与语义未变'],
+        ['并发审批与押金', { text: '1 × 200 + 49 × 409', textStyle: { bold: true, color: '#1E4FA8', fontSize: 20 } }, '50 线程同一申请与同一房源押金，数据库中仅 1 条记录'],
+        ['房源分页压缩', { text: '47,939 → 1,998 B', textStyle: { bold: true, color: '#1E4FA8' } }, '启用 gzip 后体积下降约 95.8%，列表首屏加载更快'],
+        ['前端入口包体', { text: '1,011,803 → 830,341 B', textStyle: { bold: true, color: '#1E4FA8' } }, '下降 17.9%，重页面拆为 10 个以上异步块按路由加载'],
+        ['鉴权与敏感字段', { text: '600 / 403 / 200', textStyle: { bold: true, color: '#1E4FA8' } }, '无令牌与伪造令牌 600，租客越权 403，管理员 200 且响应无口令字段'],
+        ['样式与静态检查', { text: '硬编码色值 0 处', textStyle: { bold: true, color: '#1E4FA8' } }, '色值字号只引用令牌，小字号设上限，小程序页面注册与组件引用完整'],
+      ]}
+    />
+    <Box style={{ marginTop: 14, height: 82, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: '12px 22px', flexDirection: 'row', alignItems: 'center', gap: 20 }}>
+      <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#0E3F8C', width: 190 }}>结论</Text>
+      <Text style={{ flex: 1, fontSize: 18, color: '#1A2230', lineHeight: 1.45 }}>测试与静态检查均可离线执行并接入提交前门禁，关键结论来自真实运行与脚本统计，而非静态推断。</Text>
+    </Box>
+  </Box>
+  <Box style={{ position: 'absolute', left: 40, right: 40, bottom: 16, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>房屋租赁管理系统 · 软件工程课程设计答辩</Text>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>12</Text>
+  </Box>
+</Slide>

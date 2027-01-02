@@ -99,7 +99,12 @@ const path={
   v2ChatPrefix:'api/v2/chat/',
   v2ChatPoll:'api/v2/chat/poll',
   //v2 户型（layout-mvp）：GET/PUT 均以 api/v2/house/{id}/layout 结尾
-  v2HouseLayoutPrefix:'api/v2/house/'
+  v2HouseLayoutPrefix:'api/v2/house/',
+  //v2 评价（评分）：租约退租后 30 天内可评价房源/房东，同租约同对象唯一
+  ratingSubmit:'api/v2/rating/submit',
+  ratingHouses:'api/v2/rating/houses',
+  ratingHousePrefix:'api/v2/rating/house/',
+  ratingLandlordPrefix:'api/v2/rating/landlord/'
 }
 
 module.exports={

@@ -86,7 +86,9 @@ export default {
   padding: var(--space-3) var(--space-4);
   background-color: var(--bg-subtle);
   border: 1px solid var(--border-light);
-  border-radius: var(--radius-md, 6px);
+  /* [docs65-2.0.0] 原来写的 --radius-md 在 tokens 里不存在（兜底 6px 生效），
+     改用真实变量 --radius-btn，与 ui.css 的 .surface--inset 内嵌灰面保持同一圆角 */
+  border-radius: var(--radius-btn);
 }
 
 .ai-panel__head {

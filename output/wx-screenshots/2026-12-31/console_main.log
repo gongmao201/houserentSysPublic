@@ -1,0 +1,137 @@
+
+===== [0] pages/index/index q= =====
+    "success": true,
+    "page": "pages/index/index",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": ""
+
+===== [1] pages/ai/recommend q= =====
+    "success": true,
+    "page": "pages/ai/recommend",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": ""
+
+===== [2] pages/userInfo/myInfo q= =====
+    "success": true,
+    "page": "pages/userInfo/myInfo",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": "[\"[log]\",\"[Error] AuthError: 未登录或登录已过期\\n    at newAuthError (weapp:///http://127.0.0.1:26593/appservice/getmainpackagebundle.js?t=wechat&s=&v=1874c93d9fb3cc0cd13d4ef46574e53d:1163:12)\\n    at success (weapp:///http://127.0.0.1:26593/appservice/getmainpackagebundle.js?t=wechat&s=&v=1874c93d9fb3cc0cd13d4ef46574e53d:1276:39)\\n    at Object.success (http://127.0.0.1:26593/__dev__/WASubContext.js?t=wechat&v=3.18.2:1:144333)\\n    at Object.success (http://127.0.0.1:26593/__dev__/WASubContext.js?t=wechat&v=3.18.2:1:144674)\\n    at S.forEach.f.<computed> (http://127.0.0.1:26593/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:1618248)\\n    at h (http://127.0.0.1:26593/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:178945)\\n    at http://127.0.0.1:26593/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:179388\\n    at u (http://127.0.0.1:26593/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:1347868)\\n    at Function.<anonymous> (http://127.0.0.1:26593/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:952667)\\n    at h (http://127.0.0.1:26593/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:178945)\"]\n[\"[log]\",\"[myInfo] 统计数量加载失败\",\"[Error] AuthError: 未登录或登录已过期\\n    at newAuthError (weapp:///http://127.0.0.1:26593/appservice/getmainpackagebundle.js?t=wechat&s=&v=1874c93d9fb3cc0cd13d4ef46574e53d:1163:12)\\n    at success (weapp:///http://127.0.0.1:26593/appservice/getmainpackagebundle.js?t=wechat&s=&v=1874c93d9fb3cc0cd13d4ef46574e53d:1276:39)\\n    at Object.success (http://127.0.0.1:26593/__dev__/WASubContext.js?t=wechat&v=3.18.2:1:144333)\\n    at Object.success (http://127.0.0.1:26593/__dev__/WASubContext.js?t=wechat&v=3.18.2:1:144674)\\n    at S.forEach.f.<computed> (http://127.0.0.1:26593/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:1618248)\\n    at h (http://127.0.0.1:26593/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:178945)\\n    at http://127.0.0.1:26593/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:179388\\n    at u (http://127.0.0.1:26593/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:1347868)\\n    at Function.<anonymous> (http://127.0.0.1:26593/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:952667)\\n    at h (http://127.0.0.1:26593/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:178945)\"]"
+
+===== [3] pages/index/search/search q= =====
+    "success": true,
+    "page": "pages/index/search/search",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": ""
+
+===== [4] pages/index/houseInfo/houseInfo q=id=SEEDH0002 =====
+    "success": true,
+    "page": "pages/index/houseInfo/houseInfo",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": ""
+
+===== [5] pages/apply/apply q=houseId=SEEDH0002 =====
+    "success": true,
+    "page": "pages/apply/apply",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": ""
+
+===== [6] pages/userInfo/changeMyInfo q= =====
+    "success": true,
+    "page": "pages/userInfo/changeMyInfo",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": ""
+
+===== [7] pages/apply/handle/handleViewApply q= =====
+    "success": true,
+    "page": "pages/apply/handle/handleViewApply",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": [
+
+===== [8] pages/userInfo/message/message q= =====
+    "success": true,
+    "page": "pages/userInfo/message/message",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": [
+
+===== [9] pages/userInfo/manageLogin/login q= =====
+    "success": true,
+    "page": "pages/userInfo/manageLogin/login",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": ""
+
+===== [10] pages/apply/handle/handleRentApply q= =====
+    "success": true,
+    "page": "pages/apply/handle/handleRentApply",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": [
+
+===== [11] pages/userInfo/collection/collection q= =====
+    "success": true,
+    "page": "pages/userInfo/collection/collection",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": ""
+
+===== [12] pages/userInfo/renting/renting q= =====
+    "success": true,
+    "page": "pages/userInfo/renting/renting",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": ""
+
+===== [13] pages/userInfo/viewed/viewed q= =====
+    "success": true,
+    "page": "pages/userInfo/viewed/viewed",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": ""
+
+===== [14] pages/index/hotRank/hotRank q= =====
+    "success": true,
+    "page": "pages/index/hotRank/hotRank",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": [
+
+===== [15] pages/userInfo/agreement q= =====
+    "success": true,
+    "page": "pages/userInfo/agreement",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": ""
+
+===== [16] pages/preview3d/webview q= =====
+    "success": true,
+    "page": "pages/preview3d/webview",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": ""
+

@@ -86,7 +86,7 @@ page {
 
 .meta-flag {
   font-size: 20rpx;
-  color: var(--brand-accent);
+  color: var(--brand-accent-ink);
 }
 
 .meta-time {

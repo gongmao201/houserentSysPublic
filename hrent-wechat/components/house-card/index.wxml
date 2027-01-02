@@ -10,6 +10,12 @@
     <view class="hc-body">
       <view class="hc-title">{{vm.title}}</view>
       <view class="hc-sub" wx:if="{{vm.sub}}">{{vm.sub}}</view>
+      <!-- 评分徽章：仅当批量评分接口回填了 _rating 时展示，未评价的房源不占位 -->
+      <view class="hc-rating" wx:if="{{vm.rating}}">
+        <text class="hc-rating-star">★</text>
+        <text class="hc-rating-score">{{vm.rating.score}}</text>
+        <text class="hc-rating-count" wx:if="{{vm.rating.count}}">· {{vm.rating.count}} 条评价</text>
+      </view>
 
       <view class="hc-tags" wx:if="{{vm.tags.length}}">
         <text class="hc-tag" wx:for="{{vm.tags}}" wx:for-item="tag" wx:key="*this">{{tag}}</text>

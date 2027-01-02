@@ -1,4 +1,9 @@
 <template>
+  <!--
+    [docs65-2.0.0] 顶栏由 float 布局改成 flex：原来四个右侧元素靠 float:right 排，
+    DOM 顺序与视觉顺序相反（用户名被挤到最右、铃铛在最左），且任何换行/溢出都会错位。
+    现在视觉顺序 = DOM 顺序：Logo → 系统名 → …… → 铃铛 → 适老开关 → 头像 → 用户名。
+  -->
   <div class="Header">
     <!-- [FIX-logo] 横版组合标（240×80，含文字）被塞进 50×50 方框会压变形，
          顶栏只用方形图标标，产品名由 .sysName 以真实文本渲染（更清晰、可主题化）；
@@ -14,6 +19,43 @@
     />
     <span v-else class="sysLogo sysLogo--fallback" aria-hidden="true">房</span>
     <div class="sysName">{{ sysName }}</div>
+
+    <div class="Header__spacer"></div>
+
+    <!--消息中心-->
+    <div class="btn-bell">
+      <el-badge
+        :value="message"
+        :max="99"
+        class="item"
+        @click.native="showMessage"
+      >
+        <el-tooltip
+          effect="dark"
+          :content="message ? `有${message}条未读消息` : `消息中心`"
+          placement="bottom"
+        >
+          <i class="el-icon-bell"></i>
+        </el-tooltip>
+      </el-badge>
+    </div>
+
+    <!--适老模式：正文 16px ↔ 18px，状态持久化-->
+    <button
+      type="button"
+      class="a11y-toggle"
+      :class="{ 'is-on': largeText }"
+      :aria-pressed="largeText ? 'true' : 'false'"
+      :title="largeText ? '切换为标准字号（16px）' : '切换为适老字号（18px）'"
+      @click="toggleA11y"
+    >
+      <i class="el-icon-zoom-in"></i><span>{{ largeText ? '标准' : '适老' }}</span>
+    </button>
+
+    <div class="userImg">
+      <!-- 头像图 404 时 el-avatar 会渲染默认插槽：给姓名首字，别再只剩一个灰圆 -->
+      <el-avatar :src="userImg"><span class="userImg__initial">{{ userInitial }}</span></el-avatar>
+    </div>
 
     <el-dropdown class="user-name" trigger="click" @command="handleCommand">
       <span class="el-dropdown-link">
@@ -31,42 +73,6 @@
         <el-dropdown-item divided command="loginout">退出登录</el-dropdown-item>
       </el-dropdown-menu>
     </el-dropdown>
-
-    <div class="userImg">
-      <div>
-        <!-- 头像图 404 时 el-avatar 会渲染默认插槽：给姓名首字，别再只剩一个灰圆 -->
-        <el-avatar :src="userImg"><span class="userImg__initial">{{ userInitial }}</span></el-avatar>
-      </div>
-    </div>
-    <!--适老模式：正文 16px ↔ 18px，状态持久化-->
-    <button
-      type="button"
-      class="a11y-toggle"
-      :class="{ 'is-on': largeText }"
-      :aria-pressed="largeText ? 'true' : 'false'"
-      :title="largeText ? '切换为标准字号（16px）' : '切换为适老字号（18px）'"
-      @click="toggleA11y"
-    >
-      <i class="el-icon-zoom-in"></i><span>{{ largeText ? '标准' : '适老' }}</span>
-    </button>
-    <!--消息中心-->
-    <div class="btn-bell">
-      <el-badge
-        :value="message"
-        :max="99"
-        class="item"
-        @click.native="showMessage"
-      >
-        <el-tooltip
-          effect="dark"
-          :content="message ? `有${message}条未读消息` : `消息中心`"
-          placement="bottom"
-        >
-          <i class="el-icon-bell"></i>
-        </el-tooltip>
-      </el-badge>
-      <!--      <span class="btn-bell-badge" v-if="message"></span>-->
-    </div>
   </div>
 </template>
 
@@ -239,28 +245,31 @@ export default {
 </script>
 
 <style scoped>
+/*
+ * [docs65-2.0.0] 顶栏改 flex：左右两组靠 .Header__spacer 撑开，垂直一律 align-items:center，
+ * 不再需要 float + margin + line-height 三件套去凑垂直居中。
+ */
 .Header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   width: 100%;
   height: var(--header-height);
+  padding: 0 var(--space-3) 0 var(--space-4);
   background-color: var(--bg-card);
-  border-bottom: 1px solid var(--border-base);
+  border-bottom: 1px solid var(--border-light);
+  box-shadow: var(--shadow-header);
   box-sizing: border-box;
 }
 
-.sysName {
-  float: left;
-  color: var(--text-primary);
-  line-height: var(--header-height);
-  font-size: var(--font-h1);
-  font-weight: 600;
+.Header__spacer {
+  flex: 1 1 auto;
 }
 
 .sysLogo {
-  float: left;
+  flex: 0 0 auto;
   width: 34px;
   height: 34px;
-  /* 顶栏 56px，34px 图标上下各留 11px 居中，替换原先靠 line-height 撑的写法 */
-  margin: 11px 10px 11px 12px;
   object-fit: contain;
   display: block;
 }
@@ -276,9 +285,71 @@ export default {
   line-height: 34px;
 }
 
+.sysName {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--text-primary);
+  font-size: var(--font-h1);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.btn-bell {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-btn);
+  cursor: pointer;
+}
+
+.btn-bell:hover {
+  background-color: var(--bg-hover);
+}
+
+.btn-bell .el-icon-bell {
+  color: var(--text-secondary);
+  font-size: var(--font-xl);
+}
+
+/* 适老开关：胶囊样式；触控设备放大到热区尺寸 */
+.a11y-toggle {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  height: 36px;
+  min-width: 72px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: var(--font-caption);
+  cursor: pointer;
+}
+
+.a11y-toggle:hover {
+  background-color: var(--bg-hover);
+}
+
+.a11y-toggle.is-on {
+  border-color: var(--brand-primary);
+  color: var(--brand-primary);
+  background: var(--brand-primary-soft);
+}
+
 .userImg {
-  float: right;
-  margin: 8px 20px 8px 10px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
 }
 
 /* 头像加载失败时的姓名首字：顶栏圆头像里居中，字色跟着品牌色走 */
@@ -289,79 +360,27 @@ export default {
 }
 
 .user-name {
+  flex: 0 0 auto;
   font-size: var(--font-body);
   color: var(--text-secondary);
-  line-height: var(--header-height);
-  float: right;
-  margin-right: 30px;
   cursor: pointer;
+  white-space: nowrap;
 }
 
-.btn-bell {
-  position: relative;
-  width: 48px;
-  height: 48px;
-  text-align: center;
-  border-radius: var(--radius-card);
-  cursor: pointer;
-  float: right;
-  margin: 4px;
-}
-
-/* 适老开关：44×44 起，触控设备 48×48；不与用户菜单抢位置 */
-.a11y-toggle {
-  float: right;
+.user-name .el-dropdown-link {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  height: 40px;
-  min-width: 72px;
-  margin: 8px 4px;
-  padding: 0 10px;
-  border: 1px solid var(--border-base);
-  border-radius: var(--radius-btn);
-  background: var(--bg-card);
-  color: var(--text-secondary);
-  font-size: var(--font-caption);
-  cursor: pointer;
-}
-
-.a11y-toggle.is-on {
-  border-color: var(--brand-primary);
-  color: var(--brand-primary);
-  background: var(--brand-primary-soft);
+  gap: var(--space-1);
 }
 
 @media (pointer: coarse), (max-width: 1024px) {
   .a11y-toggle {
     height: var(--touch-min);
     min-width: 80px;
-    margin: 4px;
   }
   .btn-bell {
     width: var(--touch-min);
     height: var(--touch-min);
   }
-}
-
-.btn-bell:hover {
-  background-color: var(--bg-hover);
-}
-
-.btn-bell-badge {
-  position: absolute;
-  right: 0;
-  top: -2px;
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-tag);
-  background: var(--color-danger);
-  color: var(--text-inverse);
-}
-
-.btn-bell .el-icon-bell {
-  color: var(--text-secondary);
-  font-size: var(--font-xl);
-  margin: 10px;
 }
 </style>

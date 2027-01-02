@@ -20,7 +20,7 @@ page {
   margin-bottom: 14rpx;
   background: var(--bg-card);
   border-radius: 18rpx;
-  box-shadow: 0 4rpx 18rpx rgba(15, 23, 42, 0.06);
+  box-shadow: var(--app-shadow-soft);
 }
 
 .title-row {
@@ -81,7 +81,7 @@ page {
   align-items: center;
   gap: var(--app-space-2, 16rpx);
   border-radius: var(--app-radius-card, 16rpx);
-  background: var(--brand-accent-soft, rgba(255, 149, 0, 0.10));
+  background: var(--brand-accent-soft);
   border: 1rpx solid var(--color-warning);
 }
 
@@ -118,7 +118,7 @@ page {
   background: var(--bg-card);
   color: var(--text-secondary);
   font-size: 25rpx;
-  box-shadow: 0 2rpx 10rpx rgba(15, 23, 42, 0.04);
+  box-shadow: var(--app-shadow-card);
 }
 
 .tool.on {
@@ -229,7 +229,7 @@ page {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(15, 23, 42, 0.45);
+  background: var(--overlay-mask);
 }
 
 .modal {
@@ -237,7 +237,7 @@ page {
   padding: 30rpx;
   border-radius: 20rpx;
   background: var(--bg-card);
-  box-shadow: 0 20rpx 60rpx rgba(15, 23, 42, 0.18);
+  box-shadow: var(--app-shadow-dialog);
 }
 
 .modal-title {

@@ -30,7 +30,7 @@ page {
 }
 
 .required {
-  color: var(--color-danger);
+  color: var(--color-danger-text);
 }
 
 /* [D-03] 租约前置态：加载中提示与单租约只读展示 */
@@ -110,7 +110,7 @@ page {
   right: 4rpx;
   padding: 6rpx;
   border-radius: 999rpx;
-  background: rgba(0, 0, 0, 0.45);
+  background: var(--overlay-mask);
   color: var(--bg-card);
   font-size: 24rpx;
 }

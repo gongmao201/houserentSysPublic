@@ -1,12 +1,6 @@
 <template>
   <div class="picManage">
-    <!-- 统一页面头：标题 + 一句话说明（样式在 App.vue 全局 .page-head） -->
-    <div class="page-head">
-      <div>
-        <div class="page-title">图片管理</div>
-        <div class="page-sub">房源图、头像与合同附件的统一管理入口</div>
-      </div>
-    </div>
+    <PageHeader eyebrow="系统与权限" title="图片管理" sub="房源图、头像与合同附件的统一管理入口" />
 
     <el-form :inline="true" size="small" :model="findPic" class="findPic">
       <el-form-item label="图片类型">
@@ -107,11 +101,12 @@
 import {base} from "../config";
 import { applyPage } from "../utils/page";
 import ListState from "../components/ListState";
+import PageHeader from "../components/common/PageHeader";
 import axios from "axios";
 
 export default {
   name: "PicManage",
-  components: { ListState },
+  components: { ListState, PageHeader },
   data(){
     return{
       picName:'',

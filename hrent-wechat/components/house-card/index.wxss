@@ -64,17 +64,17 @@
   flex-wrap: wrap;
   gap: 8rpx;
   margin-top: 8rpx;
-  max-height: 40rpx;
+  max-height: 48rpx;
   overflow: hidden;
 }
 
 .hc-tag {
   padding: 2rpx 12rpx;
-  font-size: 20rpx;
-  line-height: 1.6;
-  color: var(--brand-primary);
+  font-size: var(--app-font-caption);
+  line-height: 1.5;
+  color: var(--brand-primary-ink);
   background: var(--brand-primary-soft);
-  border-radius: 999rpx;
+  border-radius: var(--app-radius-tag);
 }
 
 .hc-foot {
@@ -90,7 +90,7 @@
   font-size: 40rpx;
   font-weight: 600;
   line-height: 1;
-  color: var(--brand-primary);
+  color: var(--color-price);
   /* 原先 nowrap 且无收缩空间：带上「xx 元/㎡/月 + 已核验」后会溢出卡片 */
   display: flex;
   align-items: baseline;
@@ -121,11 +121,12 @@
 .hc-verified {
   margin-left: 12rpx;
   padding: 2rpx 10rpx;
-  font-size: 20rpx;
+  font-size: var(--app-font-caption);
+  line-height: 1.5;
   font-weight: 400;
-  color: #1A7F37;
-  background: rgba(26, 127, 55, 0.08);
-  border: 1rpx solid rgba(26, 127, 55, 0.35);
+  color: var(--color-success-text);
+  background: var(--color-success-soft);
+  border: 1rpx solid var(--color-success-border);
   border-radius: 999rpx;
   flex-shrink: 0;
 }
@@ -139,10 +140,11 @@
 .hc-new {
   margin-left: auto;
   padding: 2rpx 10rpx;
-  font-size: 20rpx;
-  color: var(--brand-warm);
-  background: var(--brand-warm-soft);
-  border-radius: 999rpx;
+  font-size: var(--app-font-caption);
+  line-height: 1.5;
+  color: var(--brand-accent-ink);
+  background: var(--brand-accent-soft);
+  border-radius: var(--app-radius-tag);
 }
 
 /* 首页变体：大封面贴卡片左缘、正文 20/24 内边距、标题两行，保持首页原有版式 */
@@ -172,11 +174,11 @@
   line-height: 40rpx;
 }
 
-/* 首页沿用暖橙价格 + 描边标签，不改原有视觉语言 */
+/* 首页变体只保留字重差异：价格/标签/徽章全端同一套色 */
 .hc--home .hc-price {
   font-size: 40rpx;
   font-weight: 700;
-  color: var(--brand-warm);
+  color: var(--color-price);
 }
 
 .hc--home .hc-cur {
@@ -191,14 +193,38 @@
 
 .hc--home .hc-tag {
   padding: 0 12rpx;
-  background: transparent;
-  border: 1rpx solid var(--brand-primary);
-  border-radius: 8rpx;
-  line-height: 30rpx;
+  line-height: 38rpx;
 }
 
-.hc--home .hc-new {
-  color: var(--brand-accent);
-  background: var(--brand-accent-soft);
+
+/* 评分徽章：暖橙星标 + 弱化评价数，未评价不渲染；字号走 token（正文 ≥26rpx 适老化） */
+.hc-rating {
+  display: inline-flex;
+  align-items: center;
+  /* 父级 .hc-body 是 flex column，默认 align-items: stretch 会把 inline-flex 拉成整行浅橙条；
+     显式 align-self 让评分徽章保持内容宽度的小胶囊（模拟器实测发现）。 */
+  align-self: flex-start;
+  margin-top: 8rpx;
+  padding: 2rpx 12rpx;
   border-radius: 8rpx;
+  background: var(--brand-accent-soft);
+  line-height: 36rpx;
+}
+
+.hc-rating-star {
+  margin-right: 4rpx;
+  font-size: var(--app-font-caption);
+  color: var(--brand-accent);
+}
+
+.hc-rating-score {
+  font-size: var(--app-font-caption);
+  font-weight: 600;
+  color: var(--brand-accent-ink);
+}
+
+.hc-rating-count {
+  margin-left: 6rpx;
+  font-size: var(--app-font-caption);
+  color: var(--text-muted);
 }

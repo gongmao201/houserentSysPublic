@@ -1,16 +1,13 @@
 <template>
   <div class="houseManage">
     <!-- [UI-P1-4] 原来是本页私有的 .page-top（只在 HouseManage 出现），其余页面都用全局 .page-head，
-         两套结构让页头左边界和间距各自为政；这里统一迁到全局类 -->
-    <div class="page-head">
-      <div>
-        <div class="page-title">房源管理</div>
-        <div class="page-sub">发布、审核并维护房源信息</div>
-      </div>
-      <div class="page-actions">
+         两套结构让页头左边界和间距各自为政；这里统一迁到全局类。
+         [docs65-2.0.0] 再进一步改用 PageHeader 组件，页头结构与其它 24 页完全一致，并补 eyebrow 归属 -->
+    <PageHeader eyebrow="找房租房" title="房源管理" sub="发布、审核并维护房源信息">
+      <template v-slot:actions>
         <el-button type="primary" icon="el-icon-plus" @click="addHouse">发布房源</el-button>
-      </div>
-    </div>
+      </template>
+    </PageHeader>
 
     <div class="filter-card">
       <!-- [docs61-2.3] 下拉筛选改 chip：可选值一眼可见、点一下即生效；
@@ -91,7 +88,7 @@
           </el-table-column>
           <!-- 编号/地区/房东/创建时间并入「房源」列三行：
                10 列并排必然横向滚动，信息一条不删，只重排 -->
-          <el-table-column prop="createDate" label="房源" min-width="180" sortable>
+          <el-table-column prop="createDate" label="房源" min-width="210" sortable>
             <template v-slot="scope">
               <!-- [docs61-2.1 N1] 「新上」角标从评分列迁到这里，评分列只放星级 -->
               <div class="cell-main" :title="scope.row.address">
@@ -119,17 +116,17 @@
               <RatingBadge :house-id="scope.row.id" :preloaded="ratingMap[scope.row.id] || null"></RatingBadge>
             </template>
           </el-table-column>
-          <el-table-column label="标签" width="170">
+          <el-table-column label="标签" width="160">
             <template v-slot="scope">
               <!-- 标签窄列里会一字一行竖排叠在一起：改为「最多 2 个 + 溢出计数」，单行不换行 -->
-              <!-- 不用 el-tag：Element 的 tag 在 flex 里会被压扁且省略号不生效，改成自带省略号的小胶囊 -->
+              <!-- [docs65-2.0.0] 标签底色不再吃后端 tag.rgb：一张表里同时出现高饱和三色标签，
+                   会把「状态」「租金」这些真正要看的信息淹掉。统一用中性胶囊（ui.css .tag-chip），
+                   语义色只留给状态列。 -->
               <div class="tag-cell">
                 <span
                   v-for="tag in (scope.row.tagList || []).slice(0, 2)"
                   :key="tag.id"
                   class="tag-chip"
-                  :class="{ 'tag-chip--plain': !tag.rgb }"
-                  :style="tag.rgb ? { backgroundColor: tag.rgb } : null"
                   :title="tag.name"
                 >{{ tag.name }}</span>
                 <span v-if="(scope.row.tagList || []).length > 2" class="tag-more">+{{ scope.row.tagList.length - 2 }}</span>
@@ -137,15 +134,13 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column prop="state" label="状态" width="84" sortable>
+          <el-table-column prop="state" label="状态" width="96" sortable>
             <template v-slot="scope">
-              <el-tag v-if="scope.row.state == 0" type="warning">审核中</el-tag>
-              <el-tag v-if="scope.row.state == 1" type="success">已发布</el-tag>
-              <el-tag v-if="scope.row.state == 2" type="info">已出租</el-tag>
+              <StatusBadge type="house" :value="scope.row.state"></StatusBadge>
             </template>
           </el-table-column>
           <!-- 操作列固定右侧 + 图标化：1280 宽度下四类操作全部可见，不需要横向滚动 -->
-          <el-table-column label="操作" width="168">
+          <el-table-column label="操作" width="148">
             <template v-slot="scope">
               <div class="op-cell">
                 <el-button
@@ -161,6 +156,7 @@
                   class="op-btn"
                   size="mini"
                   type="success"
+                  plain
                   icon="el-icon-check"
                   title="通过审核"
                   aria-label="通过审核"
@@ -547,6 +543,8 @@ import ListState from "../../components/ListState";
 import RatingBadge from "../../components/RatingBadge";
 import AiSuggestionPanel from "../../components/AiSuggestionPanel";
 import MoneyText from "../../components/common/MoneyText";
+import PageHeader from "../../components/common/PageHeader";
+import StatusBadge from "../../components/common/StatusBadge";
 // 详情抽屉含雷达图（ECharts），单独分包，不进首屏
 const HouseDetailDrawer = resolve => {
   require.ensure(["../../components/HouseDetailDrawer"], () => {
@@ -627,7 +625,7 @@ function areaName(options, value) {
 
 export default {
   name: "HouseManage",
-  components: { ListState, RatingBadge, HouseDetailDrawer, AiSuggestionPanel, MoneyText },
+  components: { ListState, RatingBadge, HouseDetailDrawer, AiSuggestionPanel, MoneyText, PageHeader, StatusBadge },
   data() {
     return {
       // [P2-03] 批量评分快照：houseId -> {displayScore, reviewCount, isNew}
@@ -1711,35 +1709,34 @@ export default {
    避免同一套页头出现两份字号与间距（本地 .page-sub 用的是 --font-table 13px，
    全局用的是 --font-caption 12px）。 */
 
-.filter-card,
 .table-card {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-card);
+  padding: 8px 18px 16px;
 }
 
+/* [docs65-2.0.0] 筛选区不再是第二张白卡：改成贴在画布上的裸工具条。
+   原来「筛选卡 + 表格卡」两张同款白卡上下叠着，主次不分，还白占一段纵向高度；
+   现在一屏只有表格一张主卡，筛选退成工具条。 */
 .filter-card {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 18px;
-  padding: 12px 18px;
+  padding: 0 0 12px;
   margin-bottom: 12px;
 }
 
-.table-card {
-  padding: 8px 18px 16px;
-}
-
-/* [docs61-2.3] chip 筛选行：一组一行，标签固定宽度，chip 圆角胶囊 */
+/* [docs61-2.3] chip 筛选行：一组一行，标签固定宽度，chip 圆角胶囊。
+   chip 本体的尺寸/配色已收进 ui.css 的全局 .filter-chip，这里只留分组与按下反馈。 */
 .filter-chips {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
-
 
 .chip-label {
   width: 40px;
@@ -1748,43 +1745,8 @@ export default {
   color: var(--text-secondary);
 }
 
-.filter-chip {
-  min-height: 32px;
-  padding: 6px 14px;
-  font-size: var(--font-table);
-  line-height: 20px;
-  white-space: nowrap;
-  color: var(--text-secondary);
-  background: var(--bg-card);
-  border: 1px solid var(--border-base);
-  border-radius: 999px;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.filter-chip:hover {
-  color: var(--brand-primary);
-  border-color: var(--brand-primary);
-  background: var(--brand-primary-soft);
-}
-
 .filter-chip:active {
   transform: translateY(1px);
-}
-
-.filter-chip:focus-visible {
-  outline: 2px solid var(--brand-primary);
-  outline-offset: 2px;
-}
-
-/* 选中态：实心主色 + 白字 + 阴影，一眼可辨（原来浅底蓝字与未选中区分度不足） */
-.filter-chip.is-active,
-.filter-chip.is-active:hover {
-  color: var(--text-inverse);
-  background: var(--brand-primary);
-  border-color: var(--brand-primary);
-  font-weight: 600;
-  box-shadow: var(--shadow-glow);
 }
 
 .keyword-input {
@@ -1882,7 +1844,7 @@ export default {
   font-size: var(--font-h2);
 }
 
-/* 标签底色来自后端 tag.rgb，文字统一反白；窄列里必须单行 + 省略号，不能竖排 */
+/* 标签窄列：单行不换行，最多 2 个 + 溢出计数 */
 .tag-cell {
   display: flex;
   flex-wrap: nowrap;
@@ -1892,34 +1854,26 @@ export default {
   overflow: hidden;
 }
 
-/* 170px 列宽扣掉单元格左右 padding 后约 150px：62+62+4+20 刚好放下「2 个标签 + 计数」 */
-.tag-chip {
+/* [docs65-2.0.0] 底色/字色/圆角走 ui.css 的中性 .tag-chip（不再吃后端 tag.rgb 的高饱和色）；
+   这里只补窄列约束：170px 列宽扣掉单元格左右 padding 后约 150px，62+62+4+20 刚好放下
+   「2 个标签 + 计数」，超出部分用省略号截断。必须 display:inline-block，ellipsis 才生效。 */
+.tag-cell .tag-chip {
   display: inline-block;
   flex: 0 0 auto;
   box-sizing: border-box;
   max-width: 62px;
   height: 20px;
   padding: 0 6px;
-  overflow: hidden;
-  border-radius: 4px;
-  color: var(--text-inverse, #fff);
-  font-size: 12px;
   line-height: 20px;
-  white-space: nowrap;
+  overflow: hidden;
   text-overflow: ellipsis;
-  vertical-align: middle;
-}
-
-/* 后端没给 rgb 时不能留「白字透明底」——那样标签在页面上等于消失 */
-.tag-chip--plain {
-  background-color: var(--brand-primary-soft, #e8f1fe);
-  color: var(--brand-primary, #0b6ef8);
+  white-space: nowrap;
 }
 
 .tag-more {
   flex: 0 0 auto;
   color: var(--text-muted);
-  font-size: var(--font-caption, 12px);
+  font-size: var(--font-caption);
 }
 
 .tag-empty {

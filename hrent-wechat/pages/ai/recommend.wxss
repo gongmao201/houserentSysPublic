@@ -67,7 +67,7 @@ page {
 
 .chip-on {
   background: var(--brand-primary-soft);
-  color: var(--brand-primary);
+  color: var(--brand-primary-ink);
   border-color: var(--brand-primary);
   font-weight: 600;
 }
@@ -98,7 +98,7 @@ page {
   padding: 20rpx 24rpx;
   border-radius: 12rpx;
   background: var(--brand-accent-soft);
-  color: var(--brand-accent);
+  color: var(--brand-accent-ink);
   font-size: 26rpx;
   line-height: 1.5;
 }
@@ -195,7 +195,7 @@ page {
 .price {
   font-size: var(--app-font-price);
   font-weight: 700;
-  color: var(--brand-primary);
+  color: var(--color-price);
 }
 
 .price-sym {
@@ -210,8 +210,9 @@ page {
 }
 
 .score {
-  font-size: 22rpx;
-  color: var(--brand-primary);
+  font-size: var(--app-font-caption);
+  line-height: 36rpx;
+  color: var(--brand-primary-ink);
   background: var(--brand-primary-soft);
   border-radius: var(--app-radius-pill);
   padding: 4rpx 14rpx;
@@ -225,9 +226,10 @@ page {
   display: inline-block;
   margin: 0 12rpx 8rpx 0;
   padding: 2rpx 12rpx;
-  font-size: 20rpx;
-  border-radius: 8rpx;
-  color: var(--brand-primary);
+  font-size: var(--app-font-caption);
+  line-height: 1.5;
+  border-radius: var(--app-radius-tag);
+  color: var(--brand-primary-ink);
   background: var(--brand-primary-soft);
 }
 
@@ -254,7 +256,7 @@ page {
 /* [CMP-01] AI 合规角标：小号灰字，不遮挡内容 */
 .ai-badge {
   margin-left: 8rpx;
-  font-size: 24rpx;
+  font-size: var(--app-font-caption);
   color: var(--text-muted);
   white-space: nowrap;
 }

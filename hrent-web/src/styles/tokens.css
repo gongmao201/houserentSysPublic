@@ -1,6 +1,6 @@
 /**
  * 由 scripts/build-tokens.js 自动生成，请勿手改。
- * 来源：design/tokens.json（version 1.5.0）
+ * 来源：design/tokens.json（version 2.0.0）
  */
 :root {
   --brand-primary: #0B6EF8;
@@ -32,6 +32,9 @@
   --overlay-dark-strong: rgba(0, 0, 0, 0.7);
   --overlay-brand-veil: rgba(47, 124, 246, 0.92);
   --overlay-veil: rgba(15, 34, 58, 0.72);
+  --overlay-glow: rgba(255, 255, 255, 0.14);
+  --overlay-glass: rgba(255, 255, 255, 0.08);
+  --overlay-stroke: rgba(255, 255, 255, 0.18);
   --state-success-bg: #F0F9EB;
   --state-success-text: #25703A;
   --state-success-border: #D9F0D3;
@@ -61,9 +64,30 @@
   --rank-gold-shadow: rgba(212, 160, 23, 0.16);
   --rank-silver: #8C9BAA;
   --rank-bronze: #B87333;
-  --font-kpi: 30px;
-  --font-display: 24px;
-  --font-h1: 22px;
+  --sidebar-bg: #0B1F3A;
+  --sidebar-bg-deep: #07182D;
+  --sidebar-hover: #14305A;
+  --sidebar-active-bg: #0B6EF8;
+  --sidebar-text: #C7D2E5;
+  --sidebar-text-muted: #8EA2BF;
+  --sidebar-text-active: #FFFFFF;
+  --sidebar-border: #1C3355;
+  --chart-cat1: #0B6EF8;
+  --chart-cat2: #0D9488;
+  --chart-cat3: #7C5CFC;
+  --chart-cat4: #D97706;
+  --chart-cat5: #E5484D;
+  --chart-cat6: #64748B;
+  --chart-seq1: #06398C;
+  --chart-seq2: #0A4FB8;
+  --chart-seq3: #0B63E0;
+  --chart-seq4: #0B6EF8;
+  --chart-seq5: #2B80F5;
+  --chart-grid: #EEF2F6;
+  --chart-axis: #D0D7E2;
+  --font-kpi: 32px;
+  --font-display: 26px;
+  --font-h1: 24px;
   --font-xl: 20px;
   --font-h2: 18px;
   --font-body: 16px;
@@ -80,12 +104,13 @@
   --space-7: 32px;
   --space-8: 40px;
   --space-9: 48px;
-  --radius-card: 8px;
-  --radius-btn: 6px;
-  --radius-tag: 4px;
+  --radius-card: 12px;
+  --radius-btn: 8px;
+  --radius-tag: 6px;
+  --radius-section: 16px;
   --radius-xs: 2px;
   --radius-pill: 999px;
-  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.05);
   --shadow-floating: 0 8px 24px rgba(15, 23, 42, 0.12);
   --shadow-soft: 0 4px 16px rgba(31, 45, 61, 0.04);
   --shadow-lift: 0 10px 26px rgba(15, 34, 58, 0.12);
@@ -93,6 +118,8 @@
   --shadow-medal: 0 2px 6px rgba(0, 0, 0, 0.18);
   --shadow-glow: 0 1px 4px rgba(11, 110, 248, 0.28);
   --shadow-focusRing: 0 0 0 3px rgba(11, 110, 248, 0.24);
+  --shadow-sidebar: 2px 0 12px rgba(7, 24, 45, 0.18);
+  --shadow-header: 0 1px 2px rgba(15, 23, 42, 0.04);
   --sidebar-width: 220px;
   --sidebar-collapsed-width: 64px;
   --header-height: 56px;
@@ -105,9 +132,9 @@
 
 /* 适老模式：Header 的「适老/标准」切换写入 html[data-a11y="large"] */
 html[data-a11y="large"] {
-  --font-kpi: 32px;
-  --font-display: 26px;
-  --font-h1: 24px;
+  --font-kpi: 34px;
+  --font-display: 28px;
+  --font-h1: 26px;
   --font-xl: 22px;
   --font-h2: 20px;
   --font-body: 18px;

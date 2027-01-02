@@ -1,0 +1,19 @@
+/* 由 scripts/gen-wechat-theme.py 从 design/tokens.json 生成，请勿手工修改 */
+/* custom-tab-bar 是独立自定义组件（样式隔离），变量需自带一份同值副本；本文件由生成器产出 */
+/* :host 与 .tabbar 双写：部分基础库/开发者工具下 :host 上的自定义属性不会下传到组件内部 */
+:host {
+  --bg-card: #FFFFFF;
+  --border-base: #E5E7EB;
+  --text-muted: #667085;
+  --brand-primary: #0B6EF8;
+  --brand-primary-soft: rgba(11, 110, 248, 0.08);
+  --overlay-mask: rgba(15, 23, 42, 0.45);
+}
+.tabbar {
+  --bg-card: #FFFFFF;
+  --border-base: #E5E7EB;
+  --text-muted: #667085;
+  --brand-primary: #0B6EF8;
+  --brand-primary-soft: rgba(11, 110, 248, 0.08);
+  --overlay-mask: rgba(15, 23, 42, 0.45);
+}

@@ -1,0 +1,69 @@
+<!doctype html><html><head><meta charset='utf-8'><style>
+
+* { box-sizing: border-box; }
+body { margin: 0; background: #ffffff; font-family: "Microsoft YaHei", "SimHei", "PingFang SC", sans-serif; color: #1e293b; }
+
+.wrap{width:1280px;height:820px;padding:26px 30px;}
+.layer{display:flex;border-radius:12px;overflow:hidden;margin-bottom:14px;border:1.4px solid #cbd5e1;background:#fff;}
+.ltag{width:120px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#fff;writing-mode:vertical-rl;letter-spacing:4px;}
+.lbody{flex:1;padding:12px 16px;display:flex;gap:12px;align-items:stretch;flex-wrap:wrap;}
+.card{flex:1;min-width:150px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:9px 11px;font-size:13px;line-height:1.55;}
+.card b{display:block;font-size:14px;color:#0f172a;margin-bottom:2px;}
+.card.cli{background:#eff6ff;border-color:#93c5fd;}
+.card.svc{background:#f0fdf4;border-color:#86efac;}
+.card.data{background:#fefce8;border-color:#fde68a;}
+.arrow{text-align:center;color:#94a3b8;font-size:18px;line-height:.6;margin:-10px 0 4px;}
+.title{font-size:19px;font-weight:700;margin:0 0 16px;color:#0f172a;}
+.title span{float:right;font-size:12.5px;font-weight:400;color:#64748b;margin-top:6px;}
+</style></head><body><div class='wrap'>
+<div class='title'>房屋租赁管理系统总体架构（分层）<span>Spring Boot 2.5.5 + Vue 2 + WeChat Mini Program + MySQL 8 + Redis 7</span></div>
+
+<div class='layer'>
+  <div class='ltag' style='background:#2563eb'>表现层</div>
+  <div class='lbody'>
+    <div class='card cli'><b>Web 管理端（Vue 2 SPA）</b>Vue Router + Vuex + Element UI + ECharts；按角色（0 租客 / 1 房东 / 2 超管）动态菜单；40+ 页面覆盖房源、申请、合同、账单、报修、评价、热度榜、AI 配置</div>
+    <div class='card cli'><b>微信小程序（租客端）</b>原生 WXML/WXSS/JS + Vant Weapp；首页找房、搜索筛选、收藏、预约、合同签署、账单、报修、消息、AI 选房、评价</div>
+    <div class='card cli'><b>3D 户型沙盘（H5）</b>hrent-preview3d：户型 JSON 驱动，Web 与小程序 web-view 复用</div>
+  </div>
+</div>
+<div class='arrow'>▼ HTTP / JSON　·　Token 鉴权（JWT）</div>
+
+<div class='layer'>
+  <div class='ltag' style='background:#7c3aed'>接入层</div>
+  <div class='lbody'>
+    <div class='card'><b>Nginx / 静态资源</b>前端构建产物托管、/api 与 /uploads 反向代理、gzip 与缓存</div>
+    <div class='card'><b>横切组件</b>鉴权拦截器（Token → 用户/角色）、CORS、统一响应体 {code,message,data,traceId}、全局异常处理、操作/调用日志</div>
+    <div class='card'><b>OpenAPI / 探针</b>springdoc 接口文档、/health 健康检查、Prometheus 指标</div>
+  </div>
+</div>
+<div class='arrow'>▼</div>
+
+<div class='layer'>
+  <div class='ltag' style='background:#16a34a'>业务层</div>
+  <div class='lbody'>
+    <div class='card svc' style='flex:1.25'><b>存量 REST（/houseResource、/applyRent、/applyView…）</b>房源 CRUD 与审核、看房/租房申请、收藏、消息、用户、字典、菜单、统计</div>
+    <div class='card svc' style='flex:1.25'><b>v2 REST（/api/v2/*）</b>房源热度、租约状态机、电子合同、账单计费、押金、报修工单、评价与核验、聊天会话、AI 选房、文件上传</div>
+    <div class='card svc'><b>领域能力</b>状态机（租约 / 合同 / 报修）、乐观锁版本、幂等键、计费规则三级解析、AI 三级降级（模型 → 规则 → 兜底）</div>
+  </div>
+</div>
+<div class='arrow'>▼ MyBatis Mapper / RedisTemplate / 本地文件</div>
+
+<div class='layer'>
+  <div class='ltag' style='background:#d97706'>数据层</div>
+  <div class='lbody'>
+    <div class='card data'><b>MySQL 8.0（house_rent）</b>Flyway 30 个版本化迁移；核心 40+ 张表，覆盖用户、房源、申请、租约、合同、账单、押金、报修、评价、聊天、AI 日志</div>
+    <div class='card data'><b>Redis 7</b>会话/令牌吊销标记、热榜与筛选缓存、登录限流计数</div>
+    <div class='card data'><b>文件存储</b>/uploads 本地目录（可替换对象存储）；房源图片、报修图片、评价图片</div>
+  </div>
+</div>
+<div class='arrow'>▼</div>
+
+<div class='layer'>
+  <div class='ltag' style='background:#64748b'>外部服务</div>
+  <div class='lbody'>
+    <div class='card'><b>微信开放平台</b>wx.login code 换 openid、内容安全检测回调</div>
+    <div class='card'><b>大模型服务</b>Ollama（qwen2.5）或 OpenAI 兼容接口（DeepSeek）；不可用时降级为规则推荐</div>
+    <div class='card'><b>容器化部署（选做）</b>Docker Compose：mysql + redis + api + web 四服务；一键启动脚本与健康检查</div>
+  </div>
+</div>
+</div></body></html>

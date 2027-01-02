@@ -42,6 +42,8 @@ WHITELIST = {
 GATES = [
     (r'^hrent-web/src/', ['node', 'scripts/check-icons.js', '--scan'], '图标存在性'),
     (r'^hrent-web/src/', ['python', 'scripts/check-contrast.py', '--strict'], '对比度'),
+    # [docs65 §7.2] 图表规范：echarts.init 只许在 utils/chart.js；smooth:true / option.title 拦回归
+    (r'^hrent-web/src/', ['node', 'scripts/check-chart-style.js'], '图表规范'),
     (r'^(README\.md|docs/images/readme/)', ['python', 'scripts/check-ledger.py'], '截图台账对账'),
     (r'^(README\.md|docs/images/readme/)',
      ['python', 'scripts/check-readme-images.py', '--strict'], 'README 图片红线'),

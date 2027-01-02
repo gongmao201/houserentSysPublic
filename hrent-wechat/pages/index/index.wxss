@@ -151,7 +151,7 @@ page {
   border-color: var(--brand-primary);
   color: var(--text-inverse);
   font-weight: 600;
-  box-shadow: 0 4rpx 12rpx rgba(11, 110, 248, 0.28);
+  box-shadow: var(--app-shadow-brand);
 }
 
 .list {
@@ -227,9 +227,9 @@ page {
 .badge-new {
   flex-shrink: 0;
   margin-top: 4rpx;
-  font-size: 24rpx;
-  line-height: 32rpx;
-  color: var(--brand-accent);
+  font-size: var(--app-font-caption);
+  line-height: 36rpx;
+  color: var(--brand-accent-ink);
   background: var(--brand-accent-soft);
   padding: 0 12rpx;
   border-radius: 8rpx;
@@ -261,7 +261,7 @@ page {
   font-size: 40rpx;
   font-weight: 700;
   line-height: 48rpx;
-  color: var(--brand-warm);
+  color: var(--color-price);
   font-variant-numeric: tabular-nums;
 }
 
@@ -289,12 +289,12 @@ page {
 }
 
 .badge-verified {
-  font-size: 22rpx;
+  font-size: var(--app-font-caption);
   font-weight: 400;
-  line-height: 32rpx;
+  line-height: 36rpx;
   color: var(--color-success-text);
-  background: rgba(26, 127, 55, 0.08);
-  border: 1rpx solid rgba(26, 127, 55, 0.35);
+  background: var(--color-success-soft);
+  border: 1rpx solid var(--color-success-border);
   border-radius: 999rpx;
   padding: 0 12rpx;
   margin-left: 16rpx;

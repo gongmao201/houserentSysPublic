@@ -156,6 +156,13 @@ def main():
         print("  [WARN] project.config.json setting.urlCheck=false：本地联调可留，"
               "上传版本前必须在开发者工具里勾上「校验合法域名」")
 
+    # [docs66] 配色统一性门禁：生成物同步 / 全量硬编码色清零 / 令牌引用闭合 / app.json 与图标配色 / AA 对比度。
+    theme = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "check-wechat-theme.py")],
+                           capture_output=True, text=True, encoding="utf-8")
+    theme_tail = " | ".join([ln.strip() for ln in (theme.stdout or "").splitlines() if "[FAIL]" in ln or "THEME FAIL" in ln])
+    check("小程序主题一致性（配色/图标/对比度）", theme.returncode == 0,
+          theme_tail or (theme.stderr or "").strip()[:200])
+
     print("PASS %d" % len(PASSES))
     for p in PASSES:
         print("  [PASS] " + p)
@@ -164,7 +171,7 @@ def main():
         for f in FAILS:
             print("  [FAIL] " + f)
         return 1
-    print("ALL WECHAT STATIC CHECKS PASSED (DevTools CLI not installed)")
+    print("ALL WECHAT STATIC CHECKS PASSED (静态门禁 + 主题门禁；模拟器截图见 docs/66 专家 UI 测试记录)")
     return 0
 
 

@@ -21,9 +21,17 @@ function resolve(hosts) {
   }
 
   var table = hosts || {}
-  var host = override || table[env] || table.develop
+  override = String(override || '').trim()
+  var host = override || table[env]
+  // 仅 develop 环境允许显式回退到 hosts.develop；trial/release 缺地址必须 fail-fast，
+  // 否则会悄悄用 127.0.0.1 发起请求，真机上表现为「连不上后端」却没有任何配置提示。
+  if (!host && env === 'develop') host = table.develop
+  host = String(host || '').trim()
   if (!host) {
     throw new Error('后端地址未配置：请在 config/host.js 填写 ' + env + ' 环境地址')
+  }
+  if (!/^https?:\/\//i.test(host)) {
+    throw new Error('后端地址格式不正确（需以 http:// 或 https:// 开头）：' + host)
   }
 
   var baseUrl = host.charAt(host.length - 1) === '/' ? host : host + '/'

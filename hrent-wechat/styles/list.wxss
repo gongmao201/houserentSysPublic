@@ -11,7 +11,7 @@ page {
 .tabs {
   display: flex;
   background: var(--bg-card);
-  border-radius: 12rpx;
+  border-radius: var(--app-radius-card);
   overflow: hidden;
   margin-bottom: 20rpx;
 }
@@ -28,10 +28,10 @@ page {
 }
 .card {
   background: var(--bg-card);
-  border-radius: 14rpx;
+  border-radius: var(--app-radius-card);
   padding: 24rpx;
   margin-bottom: 20rpx;
-  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, .04);
+  box-shadow: var(--app-shadow-soft);
 }
 .card-title {
   font-size: 30rpx;
@@ -109,7 +109,8 @@ page {
 }
 .form {
   background: var(--bg-card);
-  border-radius: 14rpx;
+  border-radius: var(--app-radius-card);
+  box-shadow: var(--app-shadow-card);
   padding: 10rpx 28rpx;
 }
 .field {
@@ -176,7 +177,7 @@ page {
   margin-bottom: 8rpx;
 }
 .house-price {
-  color: var(--brand-primary);
+  color: var(--color-price);
   font-weight: 600;
 }
 
@@ -203,7 +204,7 @@ page {
   right: 0;
   top: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, .45);
+  background: var(--overlay-mask);
   z-index: 900;
 }
 .reject-box {
@@ -213,7 +214,8 @@ page {
   top: 50%;
   transform: translateY(-50%);
   background: var(--bg-card);
-  border-radius: 20rpx;
+  border-radius: var(--app-radius-card);
+  box-shadow: var(--app-shadow-floating);
   padding: 32rpx;
   z-index: 901;
 }
@@ -227,7 +229,8 @@ page {
   min-height: 160rpx;
   box-sizing: border-box;
   background: var(--bg-page);
-  border-radius: 12rpx;
+  border-radius: var(--app-radius-btn);
+  border: 1rpx solid var(--border-base);
   padding: 16rpx;
   font-size: 26rpx;
 }
@@ -246,7 +249,7 @@ page {
   flex: 1;
   text-align: center;
   padding: 18rpx 0;
-  border-radius: 12rpx;
+  border-radius: var(--app-radius-btn);
   font-size: 28rpx;
 }
 .reject-btn-ghost {

@@ -1,19 +1,19 @@
 <template>
   <div class="ai-settings">
-    <div class="page-head">
-      <div>
-        <div class="page-title">AI 配置中心</div>
-        <div class="page-sub">配置模型服务地址、Key 与控制参数；AI 能力已分散嵌入各业务页面，此处只负责配置与用量</div>
-      </div>
-      <div class="page-actions">
+    <PageHeader
+      eyebrow="系统与 AI"
+      title="AI 配置中心"
+      sub="配置模型服务地址、Key 与控制参数；AI 能力已分散嵌入各业务页面，此处只负责配置与用量"
+    >
+      <template v-slot:actions>
         <el-tag :type="runtime.configured ? 'success' : 'info'" size="small">
           {{ runtime.configured ? '服务已配置' : '服务未配置' }}
         </el-tag>
         <el-tag :type="runtime.active ? 'success' : 'warning'" size="small">
           {{ runtime.active ? '运行时已启用' : '使用 .env 默认配置' }}
         </el-tag>
-      </div>
-    </div>
+      </template>
+    </PageHeader>
 
     <el-alert
       type="info"
@@ -27,8 +27,8 @@
     <el-row :gutter="20">
       <!-- 连接配置 -->
       <el-col :span="12">
-        <div class="panel">
-          <div class="panel-title">连接配置</div>
+        <div class="panel surface">
+          <div class="section-head"><span class="section-head__title">连接配置</span></div>
           <el-form :model="conn" label-width="110px" size="small" class="panel-form">
             <el-form-item label="服务地址" required>
               <el-input
@@ -74,8 +74,8 @@
 
       <!-- 控制参数 -->
       <el-col :span="12">
-        <div class="panel">
-          <div class="panel-title">控制参数</div>
+        <div class="panel surface">
+          <div class="section-head"><span class="section-head__title">控制参数</span></div>
           <el-form label-width="110px" size="small" class="panel-form">
             <el-form-item label="启用 AI">
               <el-switch v-model="controls.enabled" active-text="开启" inactive-text="关闭"></el-switch>
@@ -121,13 +121,13 @@
     </el-row>
 
     <!-- 用量与数据 -->
-    <div class="group-title">用量与调用数据</div>
+    <div class="section-head"><span class="section-head__title">用量与调用数据</span></div>
     <el-row :gutter="20">
       <el-col :span="12">
-        <div class="panel">
-          <div class="panel-title">Token 账本</div>
+        <div class="panel surface">
+          <div class="section-head"><span class="section-head__title">Token 账本</span></div>
           <ListState :loading="usageLoading" :error="usageErr" :empty="emptyUsage" empty-text="暂无调用记录" :rows="4" @retry="loadUsage">
-            <el-table :data="usage.rows" size="mini" border>
+            <el-table :data="usage.rows" size="mini">
               <el-table-column prop="task" label="场景" width="140"></el-table-column>
               <el-table-column prop="calls" label="调用次数" width="90"></el-table-column>
               <el-table-column prop="tokens" label="Token 合计" width="110"></el-table-column>
@@ -141,10 +141,10 @@
         </div>
       </el-col>
       <el-col :span="12">
-        <div class="panel">
-          <div class="panel-title">各场景调用占比</div>
+        <div class="panel surface">
+          <div class="section-head"><span class="section-head__title">各场景调用占比</span></div>
           <ListState :loading="usageLoading" :error="usageErr" :empty="emptyUsage" empty-text="暂无调用记录" :rows="4" @retry="loadUsage">
-            <div id="aiUsageChart" class="chart"></div>
+            <div id="aiUsageChart" class="chart chart-fill"></div>
           </ListState>
         </div>
       </el-col>
@@ -153,9 +153,10 @@
 </template>
 
 <script>
-import echarts, { tokenColor } from '../../utils/echarts';
 import { v2 } from '../../network/v2';
 import ListState from '../../components/ListState';
+import PageHeader from '../../components/common/PageHeader';
+import { renderChart, resizeCharts, disposeCharts } from '../../utils/chart';
 
 /**
  * AI 配置中心（仅管理员）。
@@ -169,7 +170,7 @@ import ListState from '../../components/ListState';
  */
 export default {
   name: 'AiSettings',
-  components: { ListState },
+  components: { ListState, PageHeader },
   data() {
     return {
       runtime: {},
@@ -361,42 +362,38 @@ export default {
     renderUsage() {
       const dom = document.getElementById('aiUsageChart');
       if (!dom) { return; }
-      if (!this.charts.usage) {
-        this.charts.usage = echarts.init(dom);
-      }
       const rows = this.usage.rows;
-      this.charts.usage.setOption({
+      // [docs65-2.0.0] 走统一出口（主题 / 0 宽高重试 / DOM 重建 dispose 都在 renderChart 里）；
+      // 横向条形 + 数值直标，颜色与字号全部交给主题，页面不再写 tokenColor
+      renderChart(dom, {
         tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-        grid: { left: 100, right: 24, top: 16, bottom: 24 },
-        xAxis: { type: 'value', minInterval: 1, axisLabel: { color: tokenColor('--text-secondary') } },
+        grid: { left: 8, right: 32, top: 16, bottom: 8, containLabel: true },
+        xAxis: { type: 'value', minInterval: 1 },
         yAxis: {
           type: 'category',
-          data: rows.map(function (r) { return r.task; }),
-          axisLabel: { color: tokenColor('--text-secondary') }
+          data: rows.map(function (r) { return r.task; })
         },
         series: [{
           type: 'bar',
           barMaxWidth: 20,
           data: rows.map(function (r) { return r.calls; }),
-          itemStyle: { color: tokenColor('--brand-primary'), borderRadius: [0, 4, 4, 0] }
+          itemStyle: { borderRadius: [0, 6, 6, 0] },
+          label: { show: true, position: 'right' }
         }]
-      }, true);
+      }, this.charts, 'usage');
     },
-    resizeCharts() {
-      if (this.charts.usage) { this.charts.usage.resize(); }
+    onResize() {
+      resizeCharts(this.charts);
     }
   },
   mounted() {
     this.loadRuntime();
     this.loadUsage();
-    window.addEventListener('resize', this.resizeCharts);
+    window.addEventListener('resize', this.onResize);
   },
   beforeDestroy() {
-    window.removeEventListener('resize', this.resizeCharts);
-    Object.keys(this.charts).forEach(function (id) {
-      if (this.charts[id]) { this.charts[id].dispose(); }
-    }.bind(this));
-    this.charts = {};
+    window.removeEventListener('resize', this.onResize);
+    disposeCharts(this.charts);
   }
 };
 </script>
@@ -408,56 +405,17 @@ export default {
   box-sizing: border-box;
 }
 
-.page-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: var(--space-4);
-}
-
-.page-title {
-  font-size: var(--font-h1);
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.page-sub {
-  margin-top: var(--space-1);
-  font-size: var(--font-caption);
-  color: var(--text-muted);
-}
-
-.page-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
+/* [docs65-2.0.0] 本地 .page-head / .page-title / .page-sub / .page-actions 已删除：页头改用 PageHeader。
+   .group-title / .panel-title 也已删除：分组标题与卡内标题统一用 ui.css 的 .section-head。 */
 
 .top-alert {
   margin-bottom: var(--space-4);
 }
 
-.group-title {
-  margin: var(--space-5) 0 var(--space-3);
-  font-size: var(--font-h2);
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
+/* 卡片表面交给全局 .surface（背景/边框/圆角/投影），这里只留内边距与外边距 */
 .panel {
   padding: var(--space-4) var(--space-5);
   margin-bottom: var(--space-4);
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-base);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-}
-
-.panel-title {
-  margin-bottom: var(--space-3);
-  font-size: var(--font-h2);
-  font-weight: 600;
-  color: var(--text-primary);
 }
 
 .panel-form {

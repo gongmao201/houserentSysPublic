@@ -1,12 +1,6 @@
 <template>
   <div class="dictManage">
-    <!-- 统一页面头：标题 + 一句话说明（样式在 App.vue 全局 .page-head） -->
-    <div class="page-head">
-      <div>
-        <div class="page-title">字典管理</div>
-        <div class="page-sub">维护房源类型、标签等下拉选项的取值</div>
-      </div>
-    </div>
+    <PageHeader eyebrow="系统与权限" title="字典管理" sub="维护房源类型、标签等下拉选项的取值" />
 
     <el-tabs type="card" @edit="handleTabsEdit" v-model="tableTabsValue">
       <el-tab-pane label="字典列表" name="dictList">
@@ -122,6 +116,7 @@
 <script>
 import { applyPage } from "../../utils/page";
 import ListState from "../../components/ListState";
+import PageHeader from "../../components/common/PageHeader";
 
 //字典表单的空值：每次返回新对象，避免多个表单共用同一引用
 function emptyDict() {
@@ -137,7 +132,7 @@ function emptyDict() {
 
 export default {
   name: "DictManage",
-  components: { ListState },
+  components: { ListState, PageHeader },
   data(){
     return{
       loading:false,

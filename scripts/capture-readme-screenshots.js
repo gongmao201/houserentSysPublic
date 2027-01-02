@@ -43,7 +43,9 @@ const SETTLE = Number(arg('settle', 2600)); // 首屏渲染稳定等待（毫秒
 // 管理端 8 张：文件名 / 路由 / 视口 / 稳定判据（页面特有，防止拍到空白图表）
 const SHOTS = [
   { file: 'admin-login', route: '/login', w: 1440, h: 900, auth: false, wait: '.login-card, .login-box, form' },
-  { file: 'admin-workbench', route: '/workbench', w: 1440, h: 900, auth: true, wait: '.task-card', canvas: 1 },
+  // [docs65-2.0.0] 工作台改用 StatCard（.stat-card）；趋势图在单点/全 0 时会降级成
+  // 「累计数字 + 点阵」（.trend-degraded）不画 canvas，所以这里不再强制要求 canvas=1
+  { file: 'admin-workbench', route: '/workbench', w: 1440, h: 900, auth: true, wait: '.stat-card, .trend-degraded', canvas: 0 },
   { file: 'admin-dashboard-1440', route: '/showData', w: 1440, h: 900, auth: true, wait: null, canvas: 3 },
   { file: 'admin-dashboard-1024', route: '/showData', w: 1024, h: 768, auth: true, wait: null, canvas: 3 },
   { file: 'admin-house-manage', route: '/houseManage', w: 1440, h: 900, auth: true, wait: '.el-table__row' },

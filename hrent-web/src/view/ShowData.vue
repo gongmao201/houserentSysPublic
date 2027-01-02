@@ -1,51 +1,64 @@
 <template>
   <div class="showData">
-    <div class="page-head">
-      <div>
-        <div class="page-title">数据洞察</div>
-        <div class="page-sub">房源、成交、报修与消息的趋势总览；趋势图可按小时 / 日 / 月 / 年切换</div>
-      </div>
-      <div class="page-actions">
+    <PageHeader
+      eyebrow="数据与系统"
+      title="数据洞察"
+      sub="房源、成交、报修与消息的趋势总览；趋势图可按小时 / 日 / 月 / 年切换"
+    >
+      <template v-slot:actions>
         <span class="updated-at">数据更新时间：{{ lastUpdated || '—' }}</span>
         <el-button size="small" icon="el-icon-refresh" :loading="loading" @click="reloadAll">刷新</el-button>
-      </div>
-    </div>
+      </template>
+    </PageHeader>
 
     <!-- KPI 行 -->
     <el-row :gutter="16" class="kpi-row">
       <el-col :span="6">
-        <div class="kpi-card">
-          <div class="kpi-label">房源总数</div>
-          <div class="kpi-value tabular-nums">{{ kpi.houseTotal }}</div>
-          <div class="kpi-foot">已审核在售房源，服务端聚合</div>
-        </div>
+        <StatCard
+          label="房源总数"
+          :value="kpi.houseTotal"
+          icon="el-icon-house"
+          tone="brand"
+          hint="已审核在售房源，服务端聚合"
+        />
       </el-col>
       <el-col :span="6">
-        <div class="kpi-card">
-          <div class="kpi-label">当前空置率</div>
-          <div class="kpi-value tabular-nums">{{ kpi.vacancy }}</div>
-          <div class="kpi-foot">无生效租约 / 已审核房源（按租约反查）</div>
-        </div>
+        <StatCard
+          label="当前空置率"
+          :value="kpi.vacancy"
+          icon="el-icon-data-analysis"
+          tone="info"
+          hint="无生效租约 / 已审核房源（按租约反查）"
+        />
       </el-col>
       <el-col :span="6">
-        <div class="kpi-card">
-          <div class="kpi-label">{{ periodApplyLabel }}</div>
-          <div class="kpi-value tabular-nums">{{ kpi.periodApply }}</div>
-          <div class="kpi-foot">{{ applyMomText }}</div>
-        </div>
+        <StatCard
+          :label="periodApplyLabel"
+          :value="kpi.periodApply"
+          icon="el-icon-s-data"
+          tone="brand"
+          :hint="applyMomText"
+        />
       </el-col>
       <el-col :span="6">
-        <div class="kpi-card">
-          <div class="kpi-label">平均服务评分</div>
-          <div class="kpi-value tabular-nums">{{ kpi.avgScore }}</div>
-          <div class="kpi-foot">全部租客评价的平均分</div>
-        </div>
+        <StatCard
+          label="平均服务评分"
+          :value="kpi.avgScore"
+          icon="el-icon-star-on"
+          tone="warning"
+          hint="全部租客评价的平均分"
+        />
       </el-col>
     </el-row>
 
     <!-- AI 洞察：直接嵌在看板里，不再单独开一个演示页 -->
-    <div class="group-title">AI 经营洞察</div>
-    <div class="chart-card insight-card">
+    <div class="section-head">
+      <div>
+        <h2 class="section-head__title">AI 经营洞察</h2>
+        <p class="section-head__sub">只读取聚合数字，不涉及租客明细</p>
+      </div>
+    </div>
+    <div class="insight-card surface">
       <div class="insight-head">
         <span class="insight-title">用一句话看懂当前经营状况</span>
         <el-tag size="mini" type="warning">AI 建议 · 不自动执行</el-tag>
@@ -59,7 +72,7 @@
           @click="runInsight"
         >生成洞察</el-button>
         <span v-if="insightErr" class="insight-error">{{ insightErr }} <el-button type="text" size="mini" @click="runInsight">重试</el-button></span>
-        <span v-else-if="!insightResult" class="insight-muted">只读取聚合数字，不涉及租客明细</span>
+        <span v-else-if="!insightResult" class="insight-muted">点一次生成，结果不会自动执行</span>
       </div>
       <div v-if="insightResult" class="insight-result">
         <div class="insight-cols">
@@ -80,114 +93,212 @@
       </div>
     </div>
 
-    <!-- 趋势：多粒度 -->
-    <div class="group-title">
-      趋势分析
-      <el-radio-group v-model="granularity" size="mini" class="granularity-switch">
-        <el-radio-button v-for="g in granularities" :key="g.value" :label="g.value">{{ g.label }}</el-radio-button>
-      </el-radio-group>
-      <el-select v-model="metric" size="mini" class="metric-select">
-        <el-option v-for="m in metrics" :key="m.value" :label="m.label" :value="m.value"></el-option>
-      </el-select>
+    <!-- 趋势：多粒度。同一份数据只画一张图（原来柱状 + 折线两张重复），改成整行一张宽图 -->
+    <div class="section-head">
+      <div>
+        <h2 class="section-head__title">趋势分析</h2>
+        <p class="section-head__sub">{{ metricLabel() }}按当前粒度汇总</p>
+      </div>
+      <div class="section-head__actions">
+        <el-radio-group v-model="granularity" size="mini" class="granularity-switch">
+          <el-radio-button v-for="g in granularities" :key="g.value" :label="g.value">{{ g.label }}</el-radio-button>
+        </el-radio-group>
+        <el-select v-model="metric" size="mini" class="metric-select">
+          <el-option v-for="m in metrics" :key="m.value" :label="m.label" :value="m.value"></el-option>
+        </el-select>
+      </div>
+    </div>
+    <el-row :gutter="20" class="chart-row">
+      <el-col :span="24">
+        <ChartCard
+          :title="metricLabel() + '趋势'"
+          sub="纵轴为数量，柱高即该时间段内的合计"
+          :height="300"
+          :loading="trendLoading"
+          :error="trendErr"
+          :empty="!trendLoading && !trendErr && !trendLabels.length"
+          empty-text="暂无趋势数据"
+          :rows="4"
+          compact
+          @retry="loadTrend"
+        >
+          <div id="trendColumn" class="chart-fill"></div>
+        </ChartCard>
+      </el-col>
+    </el-row>
+
+    <div class="section-head">
+      <div>
+        <h2 class="section-head__title">房源基本信息</h2>
+        <p class="section-head__sub">地址 / 价格 / 面积三个维度的房源数量分布</p>
+      </div>
+    </div>
+    <el-row :gutter="20" class="chart-row">
+      <el-col :span="8">
+        <ChartCard
+          title="房源地址占比"
+          sub="按行政区统计房源套数"
+          :height="260"
+          :loading="loading"
+          :error="loadErr"
+          :empty="empty"
+          empty-text="暂无统计数据"
+          :rows="4"
+          compact
+          @retry="getDataCount"
+        >
+          <div id="houseAddress" class="chart-fill"></div>
+        </ChartCard>
+      </el-col>
+      <el-col :span="8">
+        <ChartCard
+          title="房源价格占比"
+          sub="按月租区间统计（元/月）"
+          :height="260"
+          :loading="loading"
+          :error="loadErr"
+          :empty="empty"
+          empty-text="暂无统计数据"
+          :rows="4"
+          compact
+          @retry="getDataCount"
+        >
+          <div id="housePrice" class="chart-fill"></div>
+        </ChartCard>
+      </el-col>
+      <el-col :span="8">
+        <ChartCard
+          title="房源面积占比"
+          sub="按面积区间统计（㎡）"
+          :height="260"
+          :loading="loading"
+          :error="loadErr"
+          :empty="empty"
+          empty-text="暂无统计数据"
+          :rows="4"
+          compact
+          @retry="getDataCount"
+        >
+          <div id="houseSize" class="chart-fill"></div>
+        </ChartCard>
+      </el-col>
+    </el-row>
+
+    <div class="section-head">
+      <div>
+        <h2 class="section-head__title">小区热度榜</h2>
+        <p class="section-head__sub">按在售套数排序，含均价与平均核验分</p>
+      </div>
     </div>
     <el-row :gutter="20" class="chart-row">
       <el-col :span="12">
-        <div class="chart-card">
-          <ListState :loading="trendLoading" :error="trendErr" :empty="!trendLoading && !trendErr && !trendLabels.length" empty-text="暂无趋势数据" :rows="4" compact @retry="loadTrend">
-            <div id="trendColumn" class="chart"></div>
-          </ListState>
-        </div>
+        <ChartCard
+          title="在售套数 Top 10"
+          sub="横条越长表示在售套数越多"
+          :height="320"
+          :loading="areaLoading"
+          :error="areaErr"
+          :empty="!areaLoading && !areaErr && !areaList.length"
+          empty-text="暂无小区维度数据"
+          :rows="4"
+          compact
+          @retry="loadAreas"
+        >
+          <div id="areaBar" class="chart-fill"></div>
+        </ChartCard>
       </el-col>
       <el-col :span="12">
-        <div class="chart-card">
-          <ListState :loading="trendLoading" :error="trendErr" :empty="!trendLoading && !trendErr && !trendLabels.length" empty-text="暂无趋势数据" :rows="4" compact @retry="loadTrend">
-            <div id="trendLine" class="chart"></div>
-          </ListState>
-        </div>
+        <ChartCard
+          title="小区明细"
+          sub="与左图同一批数据，补充均价与核验分"
+          height="auto"
+          table
+          :loading="areaLoading"
+          :error="areaErr"
+          :empty="!areaLoading && !areaErr && !areaList.length"
+          empty-text="暂无小区维度数据"
+          :rows="4"
+          compact
+          @retry="loadAreas"
+        >
+          <table class="area-table">
+            <thead><tr><th>排名</th><th>小区</th><th>区位</th><th class="num">套数</th><th class="num">均价(元/月)</th><th class="num">平均核验分</th></tr></thead>
+            <tbody>
+              <tr v-for="a in areaList" :key="a.bizArea">
+                <td class="num">{{ a.rank }}</td>
+                <td>{{ a.bizArea }}</td>
+                <td>{{ a.region || '—' }}</td>
+                <td class="num tabular-nums">{{ a.houseCount }}</td>
+                <td class="num tabular-nums">{{ a.avgRent }}</td>
+                <td class="num tabular-nums">{{ a.avgAudit == null ? '—' : Number(a.avgAudit).toFixed(2) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </ChartCard>
       </el-col>
     </el-row>
 
-    <div class="group-title">房源基本信息</div>
-    <el-row :gutter="20" class="chart-row">
-      <el-col :span="8">
-        <div class="chart-card">
-          <ListState :loading="loading" :error="loadErr" :empty="empty" empty-text="暂无统计数据" :rows="4" compact @retry="getDataCount">
-            <div id="houseAddress" class="chart"></div>
-          </ListState>
-        </div>
-      </el-col>
-      <el-col :span="8">
-        <div class="chart-card">
-          <ListState :loading="loading" :error="loadErr" :empty="empty" empty-text="暂无统计数据" :rows="4" compact @retry="getDataCount">
-            <div id="housePrice" class="chart"></div>
-          </ListState>
-        </div>
-      </el-col>
-      <el-col :span="8">
-        <div class="chart-card">
-          <ListState :loading="loading" :error="loadErr" :empty="empty" empty-text="暂无统计数据" :rows="4" compact @retry="getDataCount">
-            <div id="houseSize" class="chart"></div>
-          </ListState>
-        </div>
-      </el-col>
-    </el-row>
-
-    <div class="group-title">小区热度榜 <span class="group-sub">按在售套数排序，含均价与平均核验分</span></div>
+    <div class="section-head">
+      <div>
+        <h2 class="section-head__title">报修工单转化</h2>
+        <p class="section-head__sub">5 个流转状态（不含已取消）；右侧列出每一阶段相对上一阶段的留存</p>
+      </div>
+    </div>
     <el-row :gutter="20" class="chart-row">
       <el-col :span="12">
-        <div class="chart-card">
-          <ListState :loading="areaLoading" :error="areaErr" :empty="!areaLoading && !areaErr && !areaList.length" empty-text="暂无小区维度数据" :rows="4" compact @retry="loadAreas">
-            <div id="areaBar" class="chart"></div>
-          </ListState>
-        </div>
+        <ChartCard
+          title="报修工单转化漏斗"
+          sub="按流程顺序排列，不按数量重排"
+          :height="300"
+          :loading="funnelLoading"
+          :error="funnelErr"
+          :empty="!funnelLoading && !funnelErr && funnelEmpty"
+          empty-text="暂无报修工单"
+          :rows="4"
+          compact
+          @retry="loadFunnel"
+        >
+          <div id="repairFunnel" class="chart-fill"></div>
+        </ChartCard>
       </el-col>
       <el-col :span="12">
-        <div class="chart-card">
-          <ListState :loading="areaLoading" :error="areaErr" :empty="!areaLoading && !areaErr && !areaList.length" empty-text="暂无小区维度数据" :rows="4" compact @retry="loadAreas">
-            <table class="area-table">
-              <thead><tr><th>排名</th><th>小区</th><th>区位</th><th class="num">套数</th><th class="num">均价(元/月)</th><th class="num">平均核验分</th></tr></thead>
-              <tbody>
-                <tr v-for="a in areaList" :key="a.bizArea">
-                  <td class="num">{{ a.rank }}</td>
-                  <td>{{ a.bizArea }}</td>
-                  <td>{{ a.region || '—' }}</td>
-                  <td class="num tabular-nums">{{ a.houseCount }}</td>
-                  <td class="num tabular-nums">{{ a.avgRent }}</td>
-                  <td class="num tabular-nums">{{ a.avgAudit == null ? '—' : Number(a.avgAudit).toFixed(2) }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </ListState>
-        </div>
-      </el-col>
-    </el-row>
-
-    <div class="group-title">报修工单转化</div>
-    <el-row :gutter="20" class="chart-row">
-      <el-col :span="8">
-        <div class="chart-card">
-          <ListState
-            :loading="funnelLoading"
-            :error="funnelErr"
-            :empty="!funnelLoading && !funnelErr && funnelEmpty"
-            empty-text="暂无报修工单"
-            :rows="4"
-            @retry="loadFunnel"
-          >
-            <div id="repairFunnel" class="chart"></div>
-          </ListState>
-        </div>
+        <ChartCard
+          title="各阶段转化率"
+          sub="相对上一阶段的留存比例"
+          height="auto"
+          table
+          :loading="funnelLoading"
+          :error="funnelErr"
+          :empty="!funnelLoading && !funnelErr && funnelEmpty"
+          empty-text="暂无报修工单"
+          :rows="4"
+          compact
+          @retry="loadFunnel"
+        >
+          <table class="rate-table">
+            <thead><tr><th>阶段</th><th class="num">工单数</th><th class="num">相对上一阶段</th></tr></thead>
+            <tbody>
+              <tr v-for="r in funnelRows" :key="r.status">
+                <td>{{ r.label }}</td>
+                <td class="num tabular-nums">{{ r.value }}</td>
+                <td class="num tabular-nums">{{ r.isFirst ? '起点' : r.rateText }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </ChartCard>
       </el-col>
     </el-row>
   </div>
 </template>
 
 <script>
-import echarts, { tokenColor } from "../utils/echarts";
 import { v2 } from "../network/v2";
 import { REPAIR_STATUSES } from "../constants/enums";
 import { GRANULARITIES, METRICS, defaultRange, formatBucketLabel } from "../utils/stats";
-import ListState from "../components/ListState";
+import { renderChart, resizeCharts, disposeCharts } from "../utils/chart";
+import ChartCard from "../components/common/ChartCard";
+import PageHeader from "../components/common/PageHeader";
+import StatCard from "../components/common/StatCard";
 
 /**漏斗只取 5 个流转状态（不含已取消） */
 const FUNNEL_STATUSES = ["CREATED", "ACCEPTED", "ON_SITE", "COMPLETED", "ACCEPTED_BY_TENANT"];
@@ -199,10 +310,16 @@ const FUNNEL_STATUSES = ["CREATED", "ACCEPTED", "ON_SITE", "COMPLETED", "ACCEPTE
  *   1. 原来的交易量图固定「最近一年按月」，现在改成按 小时/日/月/年 切换（后端 /api/v2/stats/trend）；
  *   2. 指标可在 成交申请 / 消息 / 报修工单 之间切换；
  *   3. AI 洞察从独立演示页搬到这里，作为看板的一张卡片。
+ *
+ * [docs65-2.0.0] 视觉与图表体系：
+ *   - KPI 卡换成 StatCard；分组标题换成全局 .section-head；每张图换成 ChartCard（HTML 卡头）；
+ *   - 同一份趋势数据原来画了柱状 + 折线两张图，删掉折线，改成整行一张宽图（7 图 → 6 图）；
+ *   - 漏斗旁补一张「各阶段转化率」表（数字比图形更适合读比例）；
+ *   - 图表 option 不再写 title / smooth / 硬编码色，颜色与字号全部来自 chartTheme（tokens）。
  */
 export default {
   name: "ShowData",
-  components: { ListState },
+  components: { ChartCard, PageHeader, StatCard },
   data() {
     return {
       loading: false,
@@ -246,6 +363,29 @@ export default {
   computed: {
     funnelEmpty() {
       return this.funnelCounts.every(function (item) { return !item.value; });
+    },
+    /**漏斗各阶段 + 相对上一阶段的留存率（数字表比图形好读比例） */
+    funnelRows() {
+      const labels = {};
+      REPAIR_STATUSES.forEach(function (item) { labels[item.value] = item.label; });
+      const rows = [];
+      let prev = null;
+      this.funnelCounts.forEach(function (item) {
+        const value = Number(item.value) || 0;
+        let rateText = "—";
+        if (prev !== null) {
+          rateText = prev > 0 ? (value / prev * 100).toFixed(1) + "%" : "—";
+        }
+        rows.push({
+          status: item.status,
+          label: labels[item.status] || item.status,
+          value: value,
+          rateText: rateText,
+          isFirst: prev === null
+        });
+        prev = value;
+      });
+      return rows;
     },
     periodApplyLabel() {
       if (this.granularity === "hour") { return "近 24 小时成交"; }
@@ -311,8 +451,8 @@ export default {
         })
         .then(() => {
           // 先撤骨架屏，再等 DOM 建好后才渲染：
-          // ListState 用 v-if 显示骨架、slot 在 v-else，loading 期间图表容器并不存在，
-          // 此时 renderCharts 会 getElementById 拿到 null 直接 return（5 张图全空白）。
+          // ChartCard 内部的 ListState 用 v-if 显示骨架、slot 在 v-else，loading 期间图表容器并不存在，
+          // 此时 renderChart 会 getElementById 拿到 null 直接 return（3 张图全空白）。
           this.loading = false;
           if (!this.loadErr && !this.empty) {
             this.$nextTick(this.renderCharts);
@@ -393,8 +533,7 @@ export default {
     },
     renderArea() {
       const rows = this.areaList.slice(0, 10);
-      this.render("areaBar", {
-        title: { text: "小区在售套数", textStyle: this.titleStyle() },
+      renderChart("areaBar", {
         tooltip: {
           trigger: "axis",
           axisPointer: { type: "shadow" },
@@ -405,23 +544,22 @@ export default {
             return p.name + "：" + p.value + " 套<br/>均价 " + hit.avgRent + " 元/月<br/>平均核验分 " + (hit.avgAudit == null ? "—" : hit.avgAudit);
           }
         },
-        grid: { left: 90, right: 24, top: 44, bottom: 28 },
-        xAxis: { type: "value", minInterval: 1, axisLabel: { color: tokenColor("--text-secondary") } },
+        grid: { left: 8, right: 32, top: 8, bottom: 8, containLabel: true },
+        xAxis: { type: "value", minInterval: 1 },
         yAxis: {
           type: "category",
           inverse: true,
-          data: rows.map(function (r) { return r.bizArea; }),
-          axisLabel: { color: tokenColor("--text-secondary") }
+          data: rows.map(function (r) { return r.bizArea; })
         },
         series: [{
           name: "套数",
           type: "bar",
-          barMaxWidth: 18,
-          data: rows.map(function (r) { return r.houseCount; }),
-          itemStyle: { color: tokenColor("--brand-primary"), borderRadius: [0, 4, 4, 0] },
-          label: { show: true, position: "right", color: tokenColor("--text-secondary") }
+          // 横向条形：圆角在右侧（主题默认给的是竖向柱的顶部圆角）
+          itemStyle: { borderRadius: [0, 6, 6, 0] },
+          label: { show: true, position: "right" },
+          data: rows.map(function (r) { return r.houseCount; })
         }]
-      });
+      }, this.charts, "areaBar");
     },
     /**多粒度趋势 */
     loadTrend() {
@@ -448,7 +586,7 @@ export default {
           // [FIX-trend-blank] 必须与 getDataCount / loadFunnel 同序：先撤骨架屏，
           // 等 DOM 建好后再渲染。原先 $nextTick(renderTrend) 注册在 trendLoading=false 之前，
           // 回调执行时 ListState 仍走 v-if 骨架分支，slot 里的 #trendColumn 不存在，
-          // render() 取到 null 直接 return，且再无第二次渲染机会 → 两张趋势图永久空白。
+          // renderChart 取到 null 直接 return，且再无第二次渲染机会 → 趋势图永久空白。
           self.trendLoading = false;
           if (!self.trendErr && self.trendLabels.length) {
             self.$nextTick(self.renderTrend);
@@ -471,48 +609,16 @@ export default {
         })
         .then(function () { self.insightLoading = false; });
     },
-    /**统一 init/setOption，实例缓存到 this.charts，便于 resize 与销毁 */
-    render(id, option) {
-      const dom = document.getElementById(id);
-      if (!dom) {
-        return;
-      }
-      // [FIX-trend-blank] 容器还没拿到尺寸（骨架屏刚撤、样式未生效）时直接 init 会画出
-      // 0 高画布且不会自愈，这里延后一帧重试一次，避免「DOM 在但没高度」的静默失败
-      if (!dom.clientWidth || !dom.clientHeight) {
-        if (dom.dataset.hrentRetried) { return; }
-        dom.dataset.hrentRetried = "1";
-        const vm = this;
-        window.requestAnimationFrame(function () { vm.render(id, option); });
-        return;
-      }
-      // 刷新时 ListState 会先卸载图表 DOM 再重建，旧实例绑在已移除的节点上，
-      // 直接 setOption 不会有任何可见效果，必须丢弃重建
-      const old = this.charts[id];
-      if (old && old.getDom() !== dom) {
-        old.dispose();
-        delete this.charts[id];
-      }
-      if (!this.charts[id]) {
-        this.charts[id] = echarts.init(dom);
-      }
-      this.charts[id].setOption(option, true);
-      this.charts[id].resize();
-    },
-    titleStyle() {
-      return { fontSize: 14, fontWeight: 600, color: tokenColor("--text-primary") };
-    },
     renderCharts() {
-      this.render("houseAddress", this.categoryOption("房源地址占比", this.dataCount.addResultList));
-      this.render("housePrice", this.categoryOption("房源价格占比(元/月/人)", this.dataCount.priceResultList));
-      this.render("houseSize", this.categoryOption("房源面积占比", this.dataCount.areaResultList));
+      this.renderCategory("houseAddress", this.dataCount.addResultList);
+      this.renderCategory("housePrice", this.dataCount.priceResultList);
+      this.renderCategory("houseSize", this.dataCount.areaResultList);
     },
-    /**占比类数据：保留「名称 + 数量 + 占比」信息，图形由饼图改为柱状图（按需注册范围内） */
-    categoryOption(title, list) {
+    /**占比类数据：保留「名称 + 数量 + 占比」信息，图形用柱状图（饼图未按需注册） */
+    renderCategory(id, list) {
       const rows = list || [];
       const total = rows.reduce(function (sum, item) { return sum + (Number(item.value) || 0); }, 0);
-      return {
-        title: { text: title, textStyle: this.titleStyle() },
+      renderChart(id, {
         tooltip: {
           trigger: "axis",
           axisPointer: { type: "shadow" },
@@ -523,23 +629,21 @@ export default {
             return p.name + "：" + p.value + "（" + pct + "%）";
           }
         },
-        grid: { left: 40, right: 16, top: 44, bottom: 48 },
+        grid: { left: 8, right: 16, top: 16, bottom: 8, containLabel: true },
         xAxis: {
           type: "category",
           data: rows.map(function (item) { return item.name; }),
           // [FIX-1024-axis] 原先 interval:0 强制全显，1024 三列布局下 31-50/51-70/… 会压字，
           // 交给 ECharts 按容器宽度自动抽样，仅在类目多时补一次倾斜
-          axisLabel: { interval: "auto", rotate: rows.length > 6 ? 30 : 0, hideOverlap: true, color: tokenColor("--text-secondary") }
+          axisLabel: { interval: "auto", rotate: rows.length > 6 ? 30 : 0, hideOverlap: true }
         },
-        yAxis: { type: "value", axisLabel: { color: tokenColor("--text-secondary") } },
+        yAxis: { type: "value", minInterval: 1 },
         series: [{
-          name: title,
+          name: "房源数",
           type: "bar",
-          barMaxWidth: 28,
-          data: rows.map(function (item) { return item.value; }),
-          itemStyle: { color: tokenColor("--brand-primary"), borderRadius: [4, 4, 0, 0] }
+          data: rows.map(function (item) { return item.value; })
         }]
-      };
+      }, this.charts, id);
     },
     metricLabel() {
       const hit = this.metrics.filter(function (m) { return m.value === this.metric; }.bind(this))[0];
@@ -548,75 +652,49 @@ export default {
     renderTrend() {
       const self = this;
       const axisData = this.trendLabels.map(function (x) { return formatBucketLabel(x, self.granularity); });
-      const title = this.metricLabel() + "趋势";
-      this.render("trendColumn", {
-        title: { text: title + "（柱状）", textStyle: this.titleStyle() },
+      const name = this.metricLabel() + "趋势";
+      renderChart("trendColumn", {
         tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
-        grid: { left: 40, right: 16, top: 44, bottom: 48 },
+        grid: { left: 8, right: 16, top: 16, bottom: 8, containLabel: true },
         xAxis: {
           type: "category",
           data: axisData,
-          axisLabel: { color: tokenColor("--text-secondary"), rotate: this.granularity === "hour" ? 0 : 30 }
+          axisLabel: { rotate: this.granularity === "hour" ? 0 : 30, hideOverlap: true }
         },
-        yAxis: { type: "value", minInterval: 1, axisLabel: { color: tokenColor("--text-secondary") } },
+        yAxis: { type: "value", minInterval: 1 },
         series: [{
-          name: title,
+          name: name,
           type: "bar",
-          barMaxWidth: 24,
-          data: this.trendValues,
-          itemStyle: { color: tokenColor("--brand-primary"), borderRadius: [4, 4, 0, 0] }
+          data: this.trendValues
         }]
-      });
-      this.render("trendLine", {
-        title: { text: title + "（折线）", textStyle: this.titleStyle() },
-        tooltip: { trigger: "axis" },
-        grid: { left: 40, right: 16, top: 44, bottom: 48 },
-        xAxis: {
-          type: "category",
-          data: axisData,
-          axisLabel: { color: tokenColor("--text-secondary"), rotate: this.granularity === "hour" ? 0 : 30 }
-        },
-        yAxis: { type: "value", minInterval: 1, axisLabel: { color: tokenColor("--text-secondary") } },
-        series: [{
-          name: title,
-          type: "line",
-          smooth: true,
-          data: this.trendValues,
-          itemStyle: { color: tokenColor("--brand-primary") },
-          lineStyle: { color: tokenColor("--brand-primary") }
-        }]
-      });
+      }, this.charts, "trendColumn");
     },
     renderFunnel() {
       if (this.funnelEmpty) { return; }
       const labels = {};
       REPAIR_STATUSES.forEach(function (item) { labels[item.value] = item.label; });
-      this.render("repairFunnel", {
-        title: { text: "报修工单转化漏斗", textStyle: this.titleStyle() },
+      renderChart("repairFunnel", {
         tooltip: { trigger: "item", formatter: "{b}：{c}" },
-        legend: { bottom: 0, textStyle: { color: tokenColor("--text-secondary") } },
+        legend: { bottom: 0, left: "center" },
         series: [{
           name: "报修工单",
           type: "funnel",
-          sort: "descending",
-          left: "10%",
-          top: 44,
+          // sort:none = 按流程顺序排列。原来用 descending（按数量重排），
+          // 会把「已受理」排到「已上门」前面，漏斗读起来就不是流程了。
+          sort: "none",
+          left: "8%",
+          top: 8,
           bottom: 32,
-          width: "80%",
+          width: "60%",
           label: { show: true, formatter: "{b} {c}" },
           data: this.funnelCounts.map(function (item) {
             return { name: labels[item.status] || item.status, value: item.value };
-          }),
-          itemStyle: { borderColor: tokenColor("--bg-card"), borderWidth: 1 }
+          })
         }]
-      });
+      }, this.charts, "repairFunnel");
     },
-    resizeCharts() {
-      Object.keys(this.charts).forEach(id => {
-        if (this.charts[id]) {
-          this.charts[id].resize();
-        }
-      });
+    onResize() {
+      resizeCharts(this.charts);
     }
   },
   watch: {
@@ -630,16 +708,11 @@ export default {
   mounted() {
     this.reloadAll();
     // 窗口尺寸变化时重算，否则图表在缩放后会错位/留白
-    window.addEventListener("resize", this.resizeCharts);
+    window.addEventListener("resize", this.onResize);
   },
   beforeDestroy() {
-    window.removeEventListener("resize", this.resizeCharts);
-    Object.keys(this.charts).forEach(id => {
-      if (this.charts[id]) {
-        this.charts[id].dispose();
-      }
-    });
-    this.charts = {};
+    window.removeEventListener("resize", this.onResize);
+    disposeCharts(this.charts);
   }
 };
 </script>
@@ -652,77 +725,33 @@ export default {
   box-sizing: border-box;
 }
 
-.page-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: var(--space-4);
-}
-
-.page-title {
-  font-size: var(--font-h1);
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.page-sub {
-  margin-top: var(--space-1);
-  font-size: var(--font-caption);
-  color: var(--text-muted);
-}
-
-.page-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
 .updated-at {
   font-size: var(--font-caption);
   color: var(--text-muted);
 }
 
 .kpi-row {
+  display: flex;
+  flex-wrap: wrap;
   margin-bottom: var(--space-5);
 }
 
-.kpi-card {
-  height: 104px;
-  padding: var(--space-5);
-  box-sizing: border-box;
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-base);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+/* el-row 默认是浮动 + clearfix 伪元素；改 flex 后必须清掉伪元素，否则多出一行高度。
+   不给 .el-row 设 flex 时，el-col 上的 display:flex 只是让列内卡片撑满自身，行内各列仍按内容高度，
+   「当前空置率」hint 两行就会比同排其他卡高一截（12-31 复评截图发现） */
+.kpi-row::before,
+.kpi-row::after {
+  display: none;
 }
 
-.kpi-label {
-  font-size: var(--font-caption);
-  color: var(--text-secondary);
-}
-
-.kpi-value {
-  margin-top: var(--space-1);
-  font-size: var(--font-kpi);
-  font-weight: 700;
-  line-height: 36px;
-  color: var(--text-primary);
-}
-
-.kpi-foot {
-  font-size: var(--font-caption);
-  color: var(--text-muted);
-}
-
-.group-title {
+/* 同一行里的卡片等高（提示文案长短不一，否则会参差） */
+.kpi-row .el-col {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
-  font-size: var(--font-h2);
-  font-weight: 600;
-  color: var(--text-primary);
+}
+
+.kpi-row .stat-card {
+  flex: 1 1 auto;
+  width: 100%;
 }
 
 .granularity-switch,
@@ -735,53 +764,45 @@ export default {
 }
 
 .chart-row {
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-2);
 }
 
-.chart-card {
+.insight-card {
   padding: var(--space-4);
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-base);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  margin-bottom: var(--space-2);
 }
 
-.group-sub {
-  font-size: var(--font-caption);
-  font-weight: 400;
-  color: var(--text-muted);
-}
-
-.area-table {
+.area-table,
+.rate-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--font-body);
+  font-size: var(--font-sm);
 }
 
 .area-table th,
-.area-table td {
+.area-table td,
+.rate-table th,
+.rate-table td {
   padding: 6px 8px;
-  border-bottom: 1px solid var(--border-base);
+  border-bottom: 1px solid var(--border-light);
   text-align: left;
   color: var(--text-secondary);
 }
 
-.area-table th {
+.area-table th,
+.rate-table th {
   color: var(--text-muted);
   font-weight: 600;
 }
 
-.area-table .num {
+.area-table .num,
+.rate-table .num {
   text-align: right;
 }
 
-.area-table tbody tr:hover {
-  background-color: var(--bg-hover, rgba(0, 0, 0, 0.02));
-}
-
-.chart {
-  width: 100%;
-  height: 252px;
+.area-table tbody tr:hover,
+.rate-table tbody tr:hover {
+  background-color: var(--bg-hover);
 }
 
 .insight-head {
@@ -812,7 +833,7 @@ export default {
 
 .insight-error {
   font-size: var(--font-caption);
-  color: var(--color-danger);
+  color: var(--state-danger-text);
 }
 
 .insight-result {
@@ -861,12 +882,11 @@ export default {
 /*
  * [FIX-trend-blank] 非 scoped 兜底，仅限定在本页根类下。
  * Vue 2 的静态插槽内容在「子组件自身更新」时被 patch，节点会拿到子组件的 scopeId
- * 而丢掉父组件的 scopeId，于是 scoped 的 `.chart { height: 252px }` 命中不了
- * ListState slot 里的 #trendColumn / #trendLine，容器塌成 0 高，ECharts 画布空白。
- * 实测证据：同一模板下的 #houseAddress（父组件渲染路径）带 data-v-父，#trendColumn 只带 data-v-ListState。
+ * 而丢掉父组件的 scopeId，于是 scoped 的高度规则命中不了 slot 里的图表容器，容器塌成 0 高。
+ * 现在高度由 ChartCard 的行内 style + 全局 .chart-fill 承担；这条兜底在 B1 目视验收通过前
+ * 保留（docs/65 §6.2 明确要求不得先删），验收后再清理。
  */
-.showData .chart-card .chart {
-  height: 252px;
-  min-height: 252px;
+.showData .chart-card__body .chart-fill {
+  min-height: 220px;
 }
 </style>

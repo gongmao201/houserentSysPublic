@@ -4,9 +4,6 @@
       class="sidebar-el-menu"
       :default-active="$route.path"
       :collapse="collapse"
-      background-color="var(--bg-card)"
-      text-color="var(--text-secondary)"
-      active-text-color="var(--brand-primary)"
       unique-opened
       :router="true"
       :collapse-transition="false"
@@ -396,12 +393,20 @@ export default {
 </script>
 
 <style scoped>
+/*
+ * [docs65-2.0.0] 深墨蓝侧栏：颜色全部交给 element-overrides.css（CSS 变量接管）。
+ * 这里不再传 background-color / text-color / active-text-color —— Element 会把它们
+ * 写成菜单项的内联样式，压过任何 CSS 变量；也不再有 .el-submenu .el-menu-item 硬编码
+ * （Element 自带 .el-submenu .el-menu-item{height:50px;padding:0 45px;min-width:200px}，
+ * 旧写法 48px/170px/30px 已经和它打架）。
+ */
 .myMenu {
   height: 100%;
-  background-color: var(--bg-card);
+  background-color: transparent;
 }
 
-.sidebar-el-menu {
+.sidebar-el-menu,
+.sidebar-el-menu:not(.el-menu--collapse) {
   width: var(--sidebar-width);
 }
 
@@ -410,30 +415,6 @@ export default {
 }
 
 ul {
-  height: 100%;
-}
-
-.sidebar-el-menu:not(.el-menu--collapse) {
-  width: var(--sidebar-width);
-}
-
-.sidebar > ul {
-  height: 100%;
-}
-
-.el-submenu .el-menu-item {
-  height: 48px;
-  line-height: 48px;
-  padding: 0;
-  min-width: 170px;
-  margin-left: 30px;
-}
-
-.el-menu {
-  border: 0;
-}
-
-.el-container {
   height: 100%;
 }
 </style>

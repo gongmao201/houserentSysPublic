@@ -9,7 +9,11 @@
       </el-aside>
       <el-main>
         <div class="page-container">
-          <router-view/>
+          <!-- [docs65-2.0.0] 路由切换统一淡入（motion.css 已定义 .page-fade-*，并带 reduced-motion 降级）；
+               key 用 $route.path，保证切页面时旧页先淡出、新页再淡入，不会两个页面同时在屏上 -->
+          <transition name="page-fade" mode="out-in">
+            <router-view :key="$route.path" />
+          </transition>
         </div>
         <el-dialog title="个人信息" :visible.sync="personInfoVisible" width="50%" :close-on-click-modal="false" :close-on-press-escape="false">
           <div class="personInfo">
@@ -291,7 +295,7 @@ export default {
 
 @media (max-width: 1024px) {
   .el-main{
-    padding: 12px;
+    padding: var(--space-4);
   }
 }
 
@@ -313,19 +317,24 @@ export default {
 }
 
 .el-aside{
-  background-color: var(--bg-card);
+  /* [docs65-2.0.0] 深墨蓝侧栏：底色交给 element-overrides.css 的菜单变量，这里只做外壳 */
+  background: linear-gradient(180deg, var(--sidebar-bg) 0%, var(--sidebar-bg-deep) 100%);
   margin: 0;
   padding: 0;
-  border-right: solid 1px var(--border-base);
+  border-right: 0;
+  box-shadow: var(--shadow-sidebar);
   height: 100% !important;
   /* 菜单超长时只在侧栏内滚动，不把整页顶高 */
   overflow-y: auto;
   overflow-x: hidden;
+  scrollbar-width: thin;
 }
 
 .el-main{
   background-color: var(--bg-page);
   height: 100%;
+  /* [docs65-2.0.0] 画布内边距从 Element 默认 20px 抬到 24px，与卡片 12px 圆角成套 */
+  padding: var(--space-6);
   /* 页面唯一滚动容器：纵向 auto、横向隐藏（内容按 1280 下限排布，不该横向滚） */
   overflow-y: auto;
   overflow-x: hidden;

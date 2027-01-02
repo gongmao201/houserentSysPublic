@@ -68,7 +68,9 @@ Page({
     viewSubmitting: false,
     rentSubmitting: false,
     // [D-01] 是否在地图上显示用户当前位置：默认关，授权后（或历史上已授权）再开
-    showMyLocation: false
+    showMyLocation: false,
+    // [rating] 评分摘要：{ score, count, _stars, reviews[] }，未加载/失败为 null
+    rating: null
   },
 
   /**
@@ -148,6 +150,8 @@ Page({
         })
       }
       // 未登录时不要读 loginData.id：storage 为空串会抛 TypeError，后面整段（含收藏态）都被 catch 吃掉
+      // [rating] 评分与评价对匿名也尽力展示：接口 600 时在 loadRating 内静默降级
+      this.loadRating(h.id)
       let userId = login && login.id
       if (!userId) return
       //查询这个房源有没有被用户收藏
@@ -182,6 +186,43 @@ Page({
       viewDateEnd: this.formatDate(plus90),
       rentDateStart: today,
       rentDateEnd: this.formatDate(plus5y)
+    })
+  },
+
+  // [rating] 房源评分与最新评价（GET /api/v2/rating/house/{id}）；接口不可用时 rating 保持 null，卡片不渲染
+  loadRating(id) {
+    if (!id) return
+    const stars = (n) => '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n)
+    api.get(path.path.ratingHousePrefix + encodeURIComponent(id), {}).then((res) => {
+      const r = (res && res.data) || null
+      if (!r) {
+        this.setData({ rating: null })
+        return
+      }
+      const score = Number(r.displayScore)
+      const safeScore = isFinite(score) ? score : 0
+      const count = Number(r.reviewCount) || 0
+      const reviews = (r.reviews || []).map((rv) => {
+        const s = Math.max(1, Math.min(5, Math.round(Number(rv.score) || 0)))
+        return {
+          _id: rv.id,
+          userName: rv.userName || '匿名',
+          content: rv.content || '',
+          reply: rv.reply || '',
+          day: String(rv.createdAt || '').slice(0, 10),
+          _stars: stars(s)
+        }
+      })
+      this.setData({
+        rating: {
+          score: count > 0 ? safeScore.toFixed(1) : '--',
+          count: count,
+          _stars: count > 0 ? stars(Math.round(safeScore)) : '',
+          reviews: reviews.slice(0, 3)
+        }
+      })
+    }).catch(() => {
+      this.setData({ rating: null })
     })
   },
 

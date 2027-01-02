@@ -13,7 +13,7 @@
         ></el-rate>
         <span class="rating-badge__num tabular-nums">{{ displayScore.toFixed(1) }}</span>
       </span>
-      <span class="rating-badge__count tabular-nums">{{ reviewCount }} 评</span>
+      <span class="rating-badge__count tabular-nums">{{ reviewCount }} 条评价</span>
     </span>
   </span>
 </template>
@@ -91,7 +91,9 @@ export default {
 .rating-badge__none {
   color: var(--text-muted);
 }
-/* 两行结构：星级+分数一行，评数单独一行；避免窄列里被拆成「3.（1 / 0 9评）」 */
+/* 两行结构：星级+分数一行，评数单独一行；避免窄列里被拆成「3.（1 / 0 9评）」
+   [docs65-2.0.0] 评分列固定 104px：第一行 5 星(12px) + 分数必须一行放下，
+   所以去掉 el-rate__item 的默认外边距，并禁止任何折行。 */
 .rating-badge__score {
   display: inline-flex;
   flex-direction: column;
@@ -102,6 +104,7 @@ export default {
 .rating-badge__line {
   display: inline-flex;
   align-items: center;
+  flex-wrap: nowrap;
   white-space: nowrap;
 }
 .rating-badge__stars {
@@ -109,12 +112,16 @@ export default {
   line-height: 1;
   flex-shrink: 0;
 }
+.rating-badge__stars /deep/ .el-rate__item {
+  margin-right: 0;
+}
 .rating-badge__stars /deep/ .el-rate__icon {
   font-size: 12px;
   margin-right: 1px;
 }
 .rating-badge__num {
   margin-left: 4px;
+  flex-shrink: 0;
   font-size: var(--font-caption);
   font-weight: 600;
   color: var(--text-primary);

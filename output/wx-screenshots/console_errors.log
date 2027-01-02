@@ -1,0 +1,120 @@
+===== [0] pages/index/index =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "" } 
+
+===== [1] pages/ai/recommend =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "" } 
+
+===== [2] pages/userInfo/myInfo =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "[\"[error]\",\"[Error] Error: MiniProgramError\\n{\\\"errMsg\\\":\\\"request:fail\\\"}\\n    at Object.errorReport (http://127.0.0.1:48675/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:214303)\\n    at thirdErrorReport (http://127.0.0.1:48675/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:213256)\\n    at Object.thirdErrorReport (http://127.0.0.1:48675/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:217830)\\n    at i (http://127.0.0.1:48675/__dev__/WASubContext.js?t=wechat&v=3.18.2:1:160413)\\n    at Object.cb (http://127.0.0.1:48675/__dev__/WASubContext.js?t=wechat&v=3.18.2:1:156978)\\n    at ee._privEmit (http://127.0.0.1:48675/__dev__/WASubContext.js?t=wechat&v=3.18.2:1:102451)\\n    at ee.emit (http://127.0.0.1:48675/__dev__/WASubContext.js?t=wechat&v=3.18.2:1:102742)\\n    at http://127.0.0.1:48675/__dev__/WASubContext.js?t=wechat&v=3.18.2:1:103524\\n    at o (http://127.0.0.1:48675/__dev__/WASubContext.js?t=wechat&v=3.18.2:1:110929)\\n    at Qe (http://127.0.0.1:48675/__dev__/WASubContext.js?t=wechat&v=3.18.2:1:111005)\"]\n[\"[error]\",\"[app:onUnhandledRejection]\",{\"errMsg\":\"request:fail\"}]" } 
+
+===== [3] pages/index/search/search =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "" } 
+
+===== [4] pages/index/houseInfo/houseInfo =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "" } 
+
+===== [5] pages/apply/apply =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "" } 
+
+===== [6] pages/userInfo/changeMyInfo =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "" } 
+
+===== [7] pages/apply/handle/handleViewApply =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "" } 
+
+===== [8] pages/userInfo/message/message =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "" } 
+
+===== [9] pages/userInfo/manageLogin/login =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "" } 
+
+===== [10] pages/apply/handle/handleRentApply =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "" } 
+
+===== [11] pages/userInfo/collection/collection =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "" } 
+
+===== [12] pages/userInfo/renting/renting =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "" } 
+
+===== [13] pages/userInfo/viewed/viewed =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "" } 
+
+===== [14] pages/index/hotRank/hotRank =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "" } 
+
+===== [15] pages/userInfo/agreement =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "" } 
+
+===== [16] pages/preview3d/webview =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "" } 
+
+DONE main pages: 17

@@ -86,6 +86,8 @@ Component({
           money,
           unit,
           verified: h.officialScore != null,
+          // 评分徽章：首页/搜索批量回填 _rating = { score:'4.6', count:12 }
+          rating: h._rating || null,
           buildTime: h.buildTime || '',
           isNew: !!h._isNew
         }

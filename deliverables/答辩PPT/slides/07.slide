@@ -1,0 +1,38 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', padding: 0 }}>
+  <Box style={{ height: 8, background: '#1E4FA8' }} />
+  <Box style={{ padding: '22px 40px 0 40px', gap: 12 }}>
+    <Box style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 44 }}>
+      <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#0E3F8C' }}>数据库设计：E-R 模型与数据口径</Text>
+      <Text style={{ fontSize: 16, color: '#4A5568' }}>03 · 数据库设计</Text>
+    </Box>
+    <Box style={{ height: 1, background: '#D6DCE5' }} />
+  </Box>
+  <Box style={{ padding: '14px 40px 0 40px', flexDirection: 'row', gap: 26, height: 540 }}>
+    <Box style={{ width: 560, flexDirection: 'column' }}>
+      <Image src="assets/er.png" style={{ width: 560, height: 399, objectFit: 'contain' }} />
+      <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 8 }}>图 4　系统 E-R 图：用户、房源、申请、合同、租约、账单、报修与评价</Text>
+      <Box style={{ marginTop: 12, background: '#F0F5FC', borderRadius: 10, padding: '10px 16px', border: '1px solid #D6DCE5' }}>
+        <Text style={{ fontSize: 17, color: '#0E3F8C', lineHeight: 1.45 }}>核心表 12 张：用户、房源、申请、在租、合同、账单、押金台账、支付订单、报修、评价与评分汇总。</Text>
+      </Box>
+    </Box>
+    <Box style={{ flex: 1, flexDirection: 'column', gap: 10 }}>
+      {[
+        { t: '金额以“分”为单位', d: '数据库与接口一律使用整数分，月租 1800 元存为 180000，展示层再除以 100，避免浮点误差导致对账不平。' },
+        { t: '唯一键防重，资金只追加流水', d: '评价按租约、对象类型与对象编号联合唯一；账单按租约与账期唯一；支付回调按事件编号唯一，重放只入账一次；押金扣减与退还写入流水而不覆盖历史。' },
+        { t: '评分读汇总表', d: 'rating_summary 缓存平均分与条数，列表页一次批量读取最多 50 个房源，详情页再读明细与最近三条评价，避免按卡片逐个请求。' },
+      ].map((x) => (
+        <Box style={{ background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 10, padding: '12px 16px' }}>
+          <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1E4FA8' }}>{x.t}</Text>
+          <Text style={{ fontSize: 18, color: '#4A5568', lineHeight: 1.5, marginTop: 6 }}>{x.d}</Text>
+        </Box>
+      ))}
+      <Box style={{ background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 10, padding: '12px 18px' }}>
+        <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.5 }}>索引按查询建：房源按状态与创建时间，账单按租约、账期与状态，评价按对象与状态，支撑分页与详情查询。</Text>
+      </Box>
+    </Box>
+  </Box>
+  <Box style={{ position: 'absolute', left: 40, right: 40, bottom: 16, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>房屋租赁管理系统 · 软件工程课程设计答辩</Text>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>07</Text>
+  </Box>
+</Slide>

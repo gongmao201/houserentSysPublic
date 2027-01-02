@@ -1,6 +1,7 @@
 const model = require('./layout-model')
 const api = require('./api')
 const auth = require('../../../utils/auth')
+const themeColors = require('../../../utils/theme-colors')
 const app = getApp()
 
 const MODE_LABEL = {
@@ -487,13 +488,13 @@ Page({
     const w = this.canvasW
     const h = this.canvasH
     ctx.clearRect(0, 0, w, h)
-    ctx.fillStyle = '#f7f8fa'
+    ctx.fillStyle = themeColors.bgPage
     ctx.fillRect(0, 0, w, h)
     this.drawGrid(ctx)
 
     const layout = this.data.layout
     if (!layout) {
-      ctx.fillStyle = '#9CA3AF'
+      ctx.fillStyle = themeColors.textMuted
       ctx.font = '14px sans-serif'
       ctx.textAlign = 'center'
       ctx.fillText('输入房源 ID 并加载后开始编辑', w / 2, h / 2)
@@ -506,7 +507,7 @@ Page({
     this.drawComments(ctx, layout)
     this.drawPreview(ctx)
     ctx.textAlign = 'left'
-    ctx.fillStyle = '#9CA3AF'
+    ctx.fillStyle = themeColors.textMuted
     ctx.font = '11px sans-serif'
     ctx.fillText(`0.5m 网格 · ${layout.walls.length} 墙 / ${layout.rooms.length} 房间`, 12, h - 12)
   },
@@ -519,7 +520,7 @@ Page({
     for (let x = 0; x <= maxX; x += step) {
       const p = this.toCanvas([x, 0])
       const q = this.toCanvas([x, maxY])
-      ctx.strokeStyle = x % 100 === 0 ? '#e2e8f0' : '#eef2f7'
+      ctx.strokeStyle = x % 100 === 0 ? themeColors.borderBase : themeColors.borderHairline
       ctx.beginPath()
       ctx.moveTo(p[0], p[1])
       ctx.lineTo(q[0], q[1])
@@ -528,7 +529,7 @@ Page({
     for (let y = 0; y <= maxY; y += step) {
       const p = this.toCanvas([0, y])
       const q = this.toCanvas([maxX, y])
-      ctx.strokeStyle = y % 100 === 0 ? '#e2e8f0' : '#eef2f7'
+      ctx.strokeStyle = y % 100 === 0 ? themeColors.borderBase : themeColors.borderHairline
       ctx.beginPath()
       ctx.moveTo(p[0], p[1])
       ctx.lineTo(q[0], q[1])
@@ -547,17 +548,17 @@ Page({
         else ctx.lineTo(p[0], p[1])
       })
       ctx.closePath()
-      ctx.fillStyle = selected ? 'rgba(11,110,248,0.16)' : 'rgba(11,110,248,0.06)'
+      ctx.fillStyle = selected ? themeColors.rgba(themeColors.brandPrimary, 0.16) : themeColors.rgba(themeColors.brandPrimary, 0.06)
       ctx.fill()
       if (selected) {
-        ctx.strokeStyle = '#0B6EF8'
+        ctx.strokeStyle = themeColors.brandPrimary
         ctx.lineWidth = 2
         ctx.stroke()
       }
       const cx = room.polygon.reduce((sum, pt) => sum + pt[0], 0) / room.polygon.length
       const cy = room.polygon.reduce((sum, pt) => sum + pt[1], 0) / room.polygon.length
       const center = this.toCanvas([cx, cy])
-      ctx.fillStyle = '#64748b'
+      ctx.fillStyle = themeColors.colorInfo
       ctx.font = '11px sans-serif'
       ctx.textAlign = 'center'
       ctx.fillText(room.name || '房间', center[0], center[1])
@@ -571,7 +572,7 @@ Page({
       const selected = this.selected && this.selected.type === 'wall' && this.selected.id === wall.id
       ctx.lineCap = 'round'
       ctx.lineWidth = selected ? 8 : 5
-      ctx.strokeStyle = selected ? '#0B6EF8' : '#334155'
+      ctx.strokeStyle = selected ? themeColors.brandPrimary : themeColors.textBody
       ctx.beginPath()
       ctx.moveTo(a[0], a[1])
       ctx.lineTo(b[0], b[1])
@@ -591,14 +592,14 @@ Page({
       const gap = Math.max(8, (wall.thickness || 24) * this.scale + 4)
       ctx.lineCap = 'butt'
       ctx.lineWidth = gap
-      ctx.strokeStyle = '#f7f8fa'
+      ctx.strokeStyle = themeColors.bgPage
       ctx.beginPath()
       ctx.moveTo(a[0], a[1])
       ctx.lineTo(b[0], b[1])
       ctx.stroke()
 
       ctx.lineWidth = selected ? 6 : 4
-      ctx.strokeStyle = type === 'door' ? '#F59E0B' : '#0B6EF8'
+      ctx.strokeStyle = type === 'door' ? themeColors.colorWarning : themeColors.brandPrimary
       ctx.beginPath()
       ctx.moveTo(a[0], a[1])
       ctx.lineTo(b[0], b[1])
@@ -609,7 +610,7 @@ Page({
         const dy = b[1] - a[1]
         const radius = Math.max(8, Math.hypot(dx, dy))
         const angle = Math.atan2(dy, dx)
-        ctx.strokeStyle = '#F59E0B'
+        ctx.strokeStyle = themeColors.colorWarning
         ctx.lineWidth = 1
         ctx.beginPath()
         ctx.arc(a[0], a[1], radius, angle, angle + Math.PI / 2)
@@ -626,12 +627,12 @@ Page({
       const selected = this.selected && this.selected.type === 'comment' && this.selected.id === comment.id
       ctx.beginPath()
       ctx.arc(p[0], p[1], selected ? 10 : 8, 0, Math.PI * 2)
-      ctx.fillStyle = selected ? '#0B6EF8' : '#F59E0B'
+      ctx.fillStyle = selected ? themeColors.brandPrimary : themeColors.colorWarning
       ctx.fill()
-      ctx.strokeStyle = '#ffffff'
+      ctx.strokeStyle = themeColors.textInverse
       ctx.lineWidth = 2
       ctx.stroke()
-      ctx.fillStyle = '#ffffff'
+      ctx.fillStyle = themeColors.textInverse
       ctx.font = 'bold 10px sans-serif'
       ctx.textAlign = 'center'
       ctx.fillText('C', p[0], p[1] + 3)
@@ -646,10 +647,10 @@ Page({
     const top = Math.min(a[1], b[1])
     const width = Math.abs(b[0] - a[0])
     const height = Math.abs(b[1] - a[1])
-    ctx.fillStyle = 'rgba(11,110,248,0.10)'
+    ctx.fillStyle = themeColors.rgba(themeColors.brandPrimary, 0.10)
     ctx.fillRect(left, top, width, height)
     ctx.setLineDash([6, 4])
-    ctx.strokeStyle = '#0B6EF8'
+    ctx.strokeStyle = themeColors.brandPrimary
     ctx.lineWidth = 2
     ctx.strokeRect(left, top, width, height)
     ctx.setLineDash([])

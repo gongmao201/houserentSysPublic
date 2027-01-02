@@ -1,0 +1,48 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', padding: 0 }}>
+  <Box style={{ height: 8, background: '#1E4FA8' }} />
+  <Box style={{ padding: '22px 40px 0 40px', gap: 12 }}>
+    <Box style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 44 }}>
+      <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#0E3F8C' }}>选题背景与项目定位</Text>
+      <Text style={{ fontSize: 16, color: '#4A5568' }}>01 · 选题背景</Text>
+    </Box>
+    <Box style={{ height: 1, background: '#D6DCE5' }} />
+  </Box>
+  <Box style={{ padding: '18px 40px 0 40px', gap: 18 }}>
+    <Box style={{ flexDirection: 'row', gap: 16, height: 142 }}>
+      {[
+        { n: '203', u: '个', t: '后端 Java 文件，约 2.0 万行代码' },
+        { n: '222', u: '个', t: '路由映射，按九个业务域组织' },
+        { n: '103', u: '个', t: '存量接口零改动，独立 /api/v2 前缀' },
+        { n: '35', u: '个', t: 'Web 端 Vue 文件，约 1.65 万行' },
+      ].map((k) => (
+        <Box style={{ flex: 1, background: '#F0F5FC', borderRadius: 10, border: '1px solid #D6DCE5', padding: '14px 20px', justifyContent: 'space-between' }}>
+          <Box style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
+            <Text style={{ fontSize: 46, fontWeight: 'bold', color: '#1E4FA8', lineHeight: 1 }}>{k.n}</Text>
+            <Text style={{ fontSize: 18, color: '#1E4FA8' }}>{k.u}</Text>
+          </Box>
+          <Text style={{ fontSize: 16, color: '#4A5568', lineHeight: 1.35 }}>{k.t}</Text>
+        </Box>
+      ))}
+    </Box>
+    <Box style={{ flexDirection: 'row', gap: 20, height: 300, marginTop: 4 }}>
+      <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 12, padding: '20px 24px' }}>
+        <Text style={{ fontSize: 26, fontWeight: 'bold', color: '#1A2230' }}>只解决“找到房”，不管租后</Text>
+        <Text style={{ fontSize: 19, color: '#4A5568', lineHeight: 1.5, marginTop: 12 }}>房源信息分散在多个平台，租客反复比价、线下签约；账单靠手记容易漏记与重复记账，押金扣减没有凭证难以追溯，评价可以随意删除或刷分，评分逐渐失去参考价值。</Text>
+        <Box style={{ marginTop: 16, padding: '10px 16px', background: '#F7F9FC', borderRadius: 8 }}>
+          <Text style={{ fontSize: 18, color: '#1E4FA8', lineHeight: 1.4 }}>问题集中在租后：账单、押金、维修与评价缺少统一记录</Text>
+        </Box>
+      </Box>
+      <Box style={{ flex: 1, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: '20px 24px' }}>
+        <Text style={{ fontSize: 26, fontWeight: 'bold', color: '#0E3F8C' }}>一套系统覆盖租房全生命周期</Text>
+        <Text style={{ fontSize: 19, color: '#4A5568', lineHeight: 1.5, marginTop: 12 }}>把房源发布审核、预约看房、申请审批、电子合同、按月账单、押金托管、报修工单与租后评价纳入同一闭环，每个节点都对应明确的状态与责任人，任何一笔租金与押金都可追溯到租约与操作人。</Text>
+        <Box style={{ marginTop: 16, padding: '10px 16px', background: '#FFFFFF', borderRadius: 8 }}>
+          <Text style={{ fontSize: 18, color: '#1E4FA8', lineHeight: 1.4 }}>本次迭代补齐评价闭环：从评价入口到评分展示全程可查</Text>
+        </Box>
+      </Box>
+    </Box>
+  </Box>
+  <Box style={{ position: 'absolute', left: 40, right: 40, bottom: 16, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>房屋租赁管理系统 · 软件工程课程设计答辩</Text>
+    <Text style={{ fontSize: 14, color: '#1E4FA8' }}>03</Text>
+  </Box>
+</Slide>

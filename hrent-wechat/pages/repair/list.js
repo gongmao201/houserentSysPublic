@@ -2,6 +2,7 @@
 const api = require('../../config/api')
 const path = require('../../config/path')
 const auth = require('../../utils/auth')
+const themeColors = require('../../utils/theme-colors')
 
 const STATUS = {
   // [UI-D6] 状态 tag 面性小图标，颜色跟随 tag 文字色
@@ -34,6 +35,7 @@ const dt = (s) => String(s || '').replace('T', ' ').slice(0, 16)
 
 Page({
   data: {
+    inverseColor: themeColors.textInverse,
     tabs: TABS,
     active: '',
     // [UI-05] 后端 mine 接口仅支持单状态；多状态 tab 拉全量后本地过滤

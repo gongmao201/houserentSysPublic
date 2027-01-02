@@ -64,7 +64,7 @@ page {
 }
 
 .required {
-  color: var(--color-danger);
+  color: var(--color-danger-text);
 }
 
 /* 明细行 72rpx */
@@ -125,7 +125,7 @@ page {
   right: 4rpx;
   padding: 6rpx;
   border-radius: 999rpx;
-  background: rgba(0, 0, 0, 0.45);
+  background: var(--overlay-mask);
   color: var(--bg-card);
   font-size: 24rpx;
 }

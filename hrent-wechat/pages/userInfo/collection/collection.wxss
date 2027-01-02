@@ -100,11 +100,11 @@ page {
 
 .tag-mini {
   padding: 2rpx 12rpx;
-  border-radius: 999rpx;
+  border-radius: var(--app-radius-tag);
   background: var(--brand-primary-soft);
-  color: var(--brand-primary);
-  font-size: 20rpx;
-  line-height: 1.6;
+  color: var(--brand-primary-ink);
+  font-size: var(--app-font-caption);
+  line-height: 1.5;
 }
 
 .card-foot {
@@ -117,7 +117,7 @@ page {
 .price {
   font-size: 40rpx;
   font-weight: 600;
-  color: var(--brand-primary);
+  color: var(--color-price);
   line-height: 1;
 }
 
@@ -139,10 +139,11 @@ page {
 }
 
 .badge-verified {
-  font-size: 20rpx;
+  font-size: var(--app-font-caption);
+  line-height: 36rpx;
   color: var(--color-success-text);
-  background: rgba(26, 127, 55, 0.08);
-  border: 1rpx solid rgba(26, 127, 55, 0.35);
+  background: var(--color-success-soft);
+  border: 1rpx solid var(--color-success-border);
   border-radius: 999rpx;
   padding: 2rpx 10rpx;
   margin-left: 14rpx;

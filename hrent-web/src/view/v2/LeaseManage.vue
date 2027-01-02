@@ -1,15 +1,14 @@
 <template>
   <div class="v2-page">
-    <div class="page-head">
-      <div>
-        <div class="page-title">租约管理</div>
-        <div class="page-sub">
-          租约状态机：生效中 → 已到期 / 已退租 / 已解约；退租确认会开启 30 天评价窗口。
-          列表默认「生效中优先、最快到期在前」，30 天内到期会标红
-        </div>
-      </div>
-      <el-button size="small" icon="el-icon-refresh" :loading="loading" @click="reload">刷新</el-button>
-    </div>
+    <PageHeader
+      eyebrow="房源与租约"
+      title="租约管理"
+      sub="租约状态机：生效中 → 已到期 / 已退租 / 已解约；退租确认会开启 30 天评价窗口。列表默认「生效中优先、最快到期在前」，30 天内到期会标红"
+    >
+      <template v-slot:actions>
+        <el-button size="small" icon="el-icon-refresh" :loading="loading" @click="reload">刷新</el-button>
+      </template>
+    </PageHeader>
 
     <el-form :inline="true" size="small" class="filter-bar">
       <el-form-item label="状态">
@@ -31,7 +30,7 @@
       empty-text="暂无租约"
       @retry="loadList"
     >
-      <el-table :data="pagedList" border size="small" style="width: 100%">
+      <el-table :data="pagedList" size="small" style="width: 100%">
       <el-table-column label="租约号" width="100" show-overflow-tooltip>
         <template slot-scope="scope">{{ shortId(scope.row.id) }}</template>
       </el-table-column>
@@ -57,7 +56,8 @@
       <el-table-column label="状态" width="100">
         <template slot-scope="scope">
           <!-- 未知状态不能渲染成无字空色块（原 el-tag 内容为空，只有一个浅蓝胶囊） -->
-          <el-tag v-if="statusKnown(scope.row.status)" :type="tagType(scope.row.status)">{{ statusLabel(scope.row.status) }}</el-tag>
+          <!-- [docs65-2.0.0] 状态列改用统一的 StatusBadge（圆点胶囊，配色取 constants/enums 的语义色调） -->
+          <StatusBadge v-if="statusKnown(scope.row.status)" type="lease" :value="scope.row.status" />
           <span v-else class="cell-sub" :title="'未知租约状态：' + scope.row.status">未知状态</span>
           <!-- [SORT-01] 生效中且 30 天内到期：续租沟通窗口，值得在列表里就被看见 -->
           <el-tag
@@ -134,7 +134,7 @@
         <el-descriptions :column="2" border size="small">
           <el-descriptions-item label="租约号">{{ detail.id }}</el-descriptions-item>
           <el-descriptions-item label="状态">
-            <el-tag v-if="statusKnown(detail.status)" :type="tagType(detail.status)">{{ statusLabel(detail.status) }}</el-tag>
+            <StatusBadge v-if="statusKnown(detail.status)" type="lease" :value="detail.status" />
             <span v-else>未知状态</span>
           </el-descriptions-item>
           <el-descriptions-item label="房源">{{ detail.houseTitle || detail.houseId }}</el-descriptions-item>
@@ -203,6 +203,8 @@ import { onErr, enumLabel } from './common';
 import { base } from '../../config';
 import ListState from '../../components/ListState';
 import MoneyText from '../../components/common/MoneyText';
+import PageHeader from '../../components/common/PageHeader';
+import StatusBadge from '../../components/common/StatusBadge';
 import { LEASE_STATUSES, hasEnum } from '../../constants/enums';
 
 /**把今天格式化成 yyyy-MM-dd（后端 terminate 要求 ≤ 今天） */
@@ -215,7 +217,7 @@ function today() {
 
 export default {
   name: 'LeaseManage',
-  components: { ListState, MoneyText },
+  components: { ListState, MoneyText, PageHeader, StatusBadge },
   data() {
     return {
       loading: false,
@@ -520,22 +522,8 @@ export default {
   padding-left: 6px;
   padding-right: 6px;
 }
-.page-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: var(--space-3);
-}
-.page-title {
-  font-size: var(--font-h1);
-  font-weight: 700;
-  color: var(--text-primary);
-}
-.page-sub {
-  margin-top: var(--space-1);
-  font-size: var(--font-caption);
-  color: var(--text-muted);
-}
+/* [docs65-2.0.0] 本地 .page-head / .page-title / .page-sub 已删除：页头改用 PageHeader 组件，
+   样式统一由 App.vue 全局类 + ui.css 提供（PageHeader 根节点会带父组件 scopeId，本地同名规则会盖掉全局的）。 */
 .filter-bar {
   margin-bottom: var(--space-2);
 }

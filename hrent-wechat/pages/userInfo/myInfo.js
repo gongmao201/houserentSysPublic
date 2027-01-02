@@ -270,6 +270,10 @@ Page({
   toContract(){
     this.nav('/pages/contract/list/list')
   },
+  // [rating] 我的评价：已退租租约列表，租客可评价房源/房东
+  toRating(){
+    this.nav('/pages/rating/list/list')
+  },
   toRepair(){
     this.nav('/pages/repair/list')
   },

@@ -1,6 +1,6 @@
 <template>
   <div class="message-center">
-    <PageHeader title="消息中心" sub="系统通知、业务提醒与未读消息都在这里，可按时间粒度查看消息量变化">
+    <PageHeader eyebrow="站内消息" title="消息中心" sub="系统通知、业务提醒与未读消息都在这里，可按时间粒度查看消息量变化">
       <template v-slot:actions>
         <el-button size="small" icon="el-icon-refresh" :loading="loading" @click="loadAll">刷新</el-button>
       </template>
@@ -9,29 +9,44 @@
     <!-- 概览：未读 + 总量 + 分类 -->
     <el-row :gutter="16" class="kpi-row">
       <el-col :span="6">
-        <div class="kpi-card">
-          <div class="kpi-label">未读消息</div>
-          <div class="kpi-value tabular-nums">{{ unreadCount }}</div>
-          <div class="kpi-foot">点击未读即可标记为已读</div>
-        </div>
+        <StatCard
+          label="未读消息"
+          :value="unreadCount"
+          unit="条"
+          icon="el-icon-bell"
+          tone="warning"
+          hint="点击未读即可标记为已读"
+        />
       </el-col>
       <el-col :span="6">
-        <div class="kpi-card">
-          <div class="kpi-label">消息总量</div>
-          <div class="kpi-value tabular-nums">{{ categoryTotal }}</div>
-          <div class="kpi-foot">按类型统计的全部消息</div>
-        </div>
+        <StatCard
+          label="消息总量"
+          :value="categoryTotal"
+          unit="条"
+          icon="el-icon-message"
+          tone="brand"
+          hint="按类型统计的全部消息"
+        />
       </el-col>
       <el-col :span="12">
-        <div class="kpi-card kpi-card--wide">
+        <div class="kpi-card surface">
           <div class="kpi-label">消息类型分布</div>
-          <div class="category-row">
+          <!-- 100% 堆叠横条：每段用 --chart-cat1..6，图例带数量（数据来自既有 stats/message/categories，不新增接口） -->
+          <div v-if="categories.length" class="cat-bar" role="img" :aria-label="catBarLabel">
             <span
-              v-for="c in categories"
+              v-for="(c, i) in categories"
+              v-if="Number(c.total) > 0"
               :key="c.category"
-              class="category-chip"
-              :title="c.category"
-            >{{ categoryLabel(c.category) }} <b class="tabular-nums">{{ c.total }}</b></span>
+              class="cat-bar__seg"
+              :style="{ width: catPercent(c) + '%', backgroundColor: 'var(--chart-cat' + (i % 6 + 1) + ')' }"
+              :title="categoryLabel(c.category) + '：' + c.total + ' 条（' + catPercent(c).toFixed(1) + '%）'"
+            ></span>
+          </div>
+          <div class="cat-legend">
+            <span v-for="(c, i) in categories" :key="c.category" class="cat-legend__item" :title="c.category">
+              <i class="cat-legend__dot" :style="{ backgroundColor: 'var(--chart-cat' + (i % 6 + 1) + ')' }"></i>
+              {{ categoryLabel(c.category) }} <b class="tabular-nums">{{ c.total }}</b>
+            </span>
             <span v-if="!categories.length" class="muted">暂无数据</span>
           </div>
         </div>
@@ -39,29 +54,46 @@
     </el-row>
 
     <!-- 消息趋势 -->
-    <div class="group-title">
-      消息趋势
-      <el-radio-group v-model="granularity" size="mini" class="granularity-switch">
-        <el-radio-button v-for="g in granularities" :key="g.value" :label="g.value">{{ g.label }}</el-radio-button>
-      </el-radio-group>
-    </div>
-    <div class="chart-card">
-      <ListState
-        :loading="trendLoading"
-        :error="trendErr"
-        :empty="!trendLoading && !trendErr && !trendLabels.length"
-        empty-text="暂无消息数据"
-        :rows="3"
-        keep-content
-        compact
-        @retry="loadTrend"
-      >
-        <div id="messageTrend" class="chart"></div>
-      </ListState>
-    </div>
+    <ChartCard
+      title="消息趋势"
+      sub="按所选时间粒度统计的消息条数"
+      :height="260"
+      :loading="trendLoading"
+      :error="trendErr"
+      :empty="!trendLoading && !trendErr && !trendLabels.length"
+      empty-text="暂无消息数据"
+      :rows="3"
+      keep-content
+      compact
+      @retry="loadTrend"
+    >
+      <template v-slot:actions>
+        <el-radio-group v-model="granularity" size="mini">
+          <el-radio-button v-for="g in granularities" :key="g.value" :label="g.value">{{ g.label }}</el-radio-button>
+        </el-radio-group>
+      </template>
+      <!-- 单点或全 0 的时间序列画折线没有意义（只有一根柱子 / 一条平线），降级成累计数字 + 点阵 -->
+      <div v-if="trendDegraded" class="trend-degraded surface--inset">
+        <div class="trend-degraded__main">
+          <span class="trend-degraded__num tabular-nums">{{ trendTotal }}</span>
+          <span class="trend-degraded__unit">条</span>
+        </div>
+        <p class="trend-degraded__label">所选区间累计消息</p>
+        <div class="trend-degraded__dots" aria-hidden="true">
+          <span
+            v-for="(v, i) in trendValues"
+            :key="i"
+            class="trend-degraded__dot"
+            :class="{ 'is-empty': !v }"
+          ></span>
+        </div>
+        <p class="trend-degraded__hint">{{ trendDegradedHint }}</p>
+      </div>
+      <div v-else id="messageTrend" class="chart-fill"></div>
+    </ChartCard>
 
     <!-- 消息列表 -->
-    <div class="group-title">消息列表</div>
+    <div class="section-head"><span class="section-head__title">消息列表</span></div>
     <el-card class="list-card" shadow="never">
       <el-radio-group v-model="state" size="small" class="state-switch" @change="loadList">
         <el-radio-button :label="0">未读</el-radio-button>
@@ -109,11 +141,14 @@
 </template>
 
 <script>
-import echarts, { tokenColor } from '../utils/echarts';
+import { tokenColor } from '../utils/echarts';
+import { renderChart, resizeCharts, disposeCharts } from '../utils/chart';
 import { v2 } from '../network/v2';
 import { GRANULARITIES, defaultRange, formatBucketLabel, messageCategoryLabel } from '../utils/stats';
 import ListState from '../components/ListState';
 import PageHeader from '../components/common/PageHeader';
+import StatCard from '../components/common/StatCard';
+import ChartCard from '../components/common/ChartCard';
 
 /**
  * 消息中心（独立页面）。
@@ -123,7 +158,7 @@ import PageHeader from '../components/common/PageHeader';
  */
 export default {
   name: 'MessageCenter',
-  components: { ListState, PageHeader },
+  components: { ListState, PageHeader, StatCard, ChartCard },
   data() {
     return {
       loading: false,
@@ -144,8 +179,40 @@ export default {
       charts: {}
     };
   },
+  computed: {
+    /** 只有一根柱子或一条平线时不做折线图，降级成数字卡 */
+    trendDegraded() {
+      if (this.trendLabels.length === 1) { return true; }
+      return this.trendValues.length > 0 && this.trendValues.every(function (v) { return !v; });
+    },
+    trendTotal() {
+      return this.trendValues.reduce(function (sum, v) { return sum + (Number(v) || 0); }, 0);
+    },
+    trendDegradedHint() {
+      if (this.trendLabels.length === 1) {
+        return '所选区间只有 1 个时间点，画不出趋势，这里给累计值。';
+      }
+      return '所选区间没有新增消息，点阵为空表示该时间点为 0。';
+    },
+    /** 分类占比用「各类之和」做分母，避免后端 total 与明细口径不一致时算出超过 100% */
+    catSum() {
+      return this.categories.reduce(function (sum, c) { return sum + (Number(c.total) || 0); }, 0);
+    },
+    catBarLabel() {
+      const self = this;
+      return this.categories
+        .filter(function (c) { return Number(c.total) > 0; })
+        .map(function (c) { return self.categoryLabel(c.category) + ' ' + c.total + ' 条'; })
+        .join('，');
+    }
+  },
   methods: {
     categoryLabel: messageCategoryLabel,
+    /** 分类占比（%）：分母用各类之和，接口 total 只用于「消息总量」卡 */
+    catPercent(c) {
+      if (!this.catSum) { return 0; }
+      return Math.max(0, (Number(c.total) || 0) / this.catSum * 100);
+    },
     loadAll() {
       this.loadCategories();
       this.loadTrend();
@@ -286,19 +353,13 @@ export default {
         });
     },
     renderTrend() {
+      if (this.trendDegraded) { return; }
       const dom = document.getElementById('messageTrend');
       if (!dom) { return; }
-      // 错误态/空态会把容器整块卸载再重建：旧实例仍指向已脱离文档的节点，
-      // 继续 setOption 页面看起来就是空白图。DOM 变了就重建实例。
-      if (this.charts.trend && this.charts.trend.getDom() !== dom) {
-        this.charts.trend.dispose();
-        this.charts.trend = null;
-      }
-      if (!this.charts.trend) {
-        this.charts.trend = echarts.init(dom);
-      }
       const self = this;
-      this.charts.trend.setOption({
+      // [docs65-2.0.0] 走统一出口：主题、0 宽高重试、DOM 重建后先 dispose 都在 renderChart 里；
+      // 不再启用平滑曲线（稀疏数据上的平滑曲线会画出并不存在的趋势），颜色交给主题
+      renderChart(dom, {
         tooltip: {
           trigger: 'axis',
           formatter: function (params) {
@@ -307,26 +368,24 @@ export default {
             return p.name + '：' + p.value + ' 条';
           }
         },
-        grid: { left: 40, right: 16, top: 24, bottom: 40 },
+        grid: { left: 8, right: 16, top: 16, bottom: 8, containLabel: true },
         xAxis: {
           type: 'category',
+          boundaryGap: false,
           data: this.trendLabels.map(function (x) { return formatBucketLabel(x, self.granularity); }),
-          axisLabel: { color: tokenColor('--text-secondary'), rotate: this.granularity === 'hour' ? 0 : 30 }
+          axisLabel: { rotate: this.granularity === 'hour' ? 0 : 30 }
         },
-        yAxis: { type: 'value', minInterval: 1, axisLabel: { color: tokenColor('--text-secondary') } },
+        yAxis: { type: 'value', minInterval: 1 },
         series: [{
           name: '消息量',
           type: 'line',
-          smooth: true,
           areaStyle: { color: tokenColor('--brand-primary-soft') },
-          data: this.trendValues,
-          itemStyle: { color: tokenColor('--brand-primary') },
-          lineStyle: { color: tokenColor('--brand-primary') }
+          data: this.trendValues
         }]
-      }, true);
+      }, this.charts, 'trend');
     },
-    resizeCharts() {
-      if (this.charts.trend) { this.charts.trend.resize(); }
+    onResize() {
+      resizeCharts(this.charts);
     }
   },
   created() {
@@ -343,14 +402,11 @@ export default {
   },
   mounted() {
     this.loadAll();
-    window.addEventListener('resize', this.resizeCharts);
+    window.addEventListener('resize', this.onResize);
   },
   beforeDestroy() {
-    window.removeEventListener('resize', this.resizeCharts);
-    Object.keys(this.charts).forEach(function (id) {
-      if (this.charts[id]) { this.charts[id].dispose(); }
-    }.bind(this));
-    this.charts = {};
+    window.removeEventListener('resize', this.onResize);
+    disposeCharts(this.charts);
   }
 };
 </script>
@@ -364,32 +420,19 @@ export default {
 
 /* 页头样式复用 App.vue 全局类（由 PageHeader 承载），这里不再重复定义 */
 
-.group-title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
-  font-size: var(--font-h2);
-  font-weight: 600;
-  color: var(--text-primary);
-}
+/* [docs65-2.0.0] 本地 .group-title / .kpi-value / .kpi-foot / .category-row / .category-chip /
+   .chart-card / .chart 已删除：分组标题用 ui.css 的 .section-head，指标卡用 StatCard，
+   趋势图用 ChartCard（画布高度由组件行内 style 设定，slot 内容拿不到本页 scopeId）。 */
 
 .kpi-row {
   margin-bottom: var(--space-5);
 }
 
+/* 类型分布卡：表面交给全局 .surface，这里只留内边距与最小高度（与 StatCard 等高） */
 .kpi-card {
   min-height: 104px;
   padding: var(--space-5);
   box-sizing: border-box;
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-base);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-}
-
-.kpi-card--wide {
-  min-height: 104px;
 }
 
 .kpi-label {
@@ -397,47 +440,99 @@ export default {
   color: var(--text-secondary);
 }
 
-.kpi-value {
-  margin-top: var(--space-1);
-  font-size: var(--font-kpi);
-  font-weight: 700;
-  line-height: 36px;
-  color: var(--text-primary);
+/* 100% 堆叠横条：每段颜色由行内 var(--chart-catN) 给，不写色值字面量 */
+.cat-bar {
+  display: flex;
+  height: 10px;
+  margin-top: var(--space-3);
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-subtle);
+  overflow: hidden;
 }
 
-.kpi-foot {
+.cat-bar__seg {
+  height: 100%;
+  min-width: 2px;
+}
+
+.cat-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.cat-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-caption);
+  color: var(--text-secondary);
+}
+
+.cat-legend__dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+}
+
+/* 单点 / 全 0 趋势降级块（与 Workbench 同一套样式） */
+.trend-degraded {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 100%;
+  padding: var(--space-4);
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.trend-degraded__main {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+.trend-degraded__num {
+  font-size: var(--font-kpi);
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.trend-degraded__unit {
   font-size: var(--font-caption);
   color: var(--text-muted);
 }
 
-.category-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-}
-
-.category-chip {
-  padding: 4px 10px;
-  font-size: var(--font-caption);
+.trend-degraded__label {
+  font-size: var(--font-sm);
   color: var(--text-secondary);
-  background-color: var(--bg-subtle);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-tag);
 }
 
-.chart-card {
-  padding: var(--space-4);
-  margin-bottom: var(--space-5);
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-base);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+.trend-degraded__dots {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
-.chart {
-  width: 100%;
-  height: 240px;
+.trend-degraded__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background-color: var(--brand-primary);
+}
+
+.trend-degraded__dot.is-empty {
+  background-color: var(--border-base);
+}
+
+.trend-degraded__hint {
+  font-size: var(--font-caption);
+  color: var(--text-muted);
 }
 
 .list-card {

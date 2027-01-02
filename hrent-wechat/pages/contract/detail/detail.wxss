@@ -83,7 +83,7 @@ page {
 }
 
 .money {
-  color: var(--brand-warm);
+  color: var(--color-price);
   font-weight: 500;
 }
 
@@ -191,7 +191,7 @@ page {
   gap: 16rpx;
   padding: 20rpx 32rpx calc(20rpx + env(safe-area-inset-bottom));
   background: var(--bg-card);
-  box-shadow: 0 -2rpx 12rpx rgba(15, 23, 42, 0.06);
+  box-shadow: var(--app-shadow-up);
 }
 
 .action-btn {

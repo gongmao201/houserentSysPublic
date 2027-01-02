@@ -44,6 +44,6 @@
   padding: 16rpx 48rpx;
   border-radius: var(--app-radius-btn);
   background: var(--brand-primary);
-  color: #FFFFFF;
+  color: var(--text-inverse);
   font-size: 28rpx;
 }

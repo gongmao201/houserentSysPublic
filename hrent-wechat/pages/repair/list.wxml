@@ -68,6 +68,6 @@
 
   <!-- [UI-D7] FAB：96rpx 圆形主题色 + 44rpx 白色面性图标 -->
   <view class="fab" bindtap="toSubmit">
-    <van-icon name="add-o" size="44rpx" color="#FFFFFF" />
+    <van-icon name="add-o" size="44rpx" color="{{inverseColor}}" />
   </view>
 </view>

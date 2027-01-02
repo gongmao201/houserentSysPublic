@@ -1,0 +1,49 @@
+<!--pages/rating/rate/rate.wxml · 评价提交：1~5 星 + 文字-->
+<i-toast id="toast" />
+<view class="page">
+  <view wx:if="{{needLogin}}" class="pad">
+    <empty-state
+      image="house"
+      title="登录后评价"
+      desc="评价需登录并校验租约归属"
+      action-text="去登录"
+      bind:action="goLogin"
+    />
+  </view>
+
+  <block wx:else>
+    <view class="card">
+      <view class="target-label">评价对象</view>
+      <view class="target-name">{{isHouse ? '房源' : '房东'}} · {{targetName}}</view>
+      <view class="target-tip">租约退租后 30 天内可评价一次，提交后不可修改</view>
+    </view>
+
+    <view class="card">
+      <view class="block-label">综合评分</view>
+      <view class="stars">
+        <text
+          class="star {{item <= score ? 'star-on' : ''}}"
+          wx:for="{{stars}}"
+          wx:key="*this"
+          data-v="{{item}}"
+          bindtap="onStar"
+        >★</text>
+        <text class="score-num">{{score}} 分</text>
+      </view>
+
+      <view class="block-label">评价内容</view>
+      <textarea
+        class="content-input"
+        value="{{content}}"
+        placeholder="说说房源或房东的真实情况（选填，最多 500 字）"
+        maxlength="{{maxLen}}"
+        bindinput="onContent"
+      />
+      <view class="counter">{{content.length}}/{{maxLen}}</view>
+    </view>
+
+    <view class="footer">
+      <van-button type="primary" block loading="{{submitting}}" disabled="{{submitting}}" bind:click="submit">提交评价</van-button>
+    </view>
+  </block>
+</view>

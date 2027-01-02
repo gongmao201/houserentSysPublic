@@ -469,11 +469,15 @@ export default {
 
 /* ---------- 左侧品牌区 ---------- */
 .brand-panel {
+  position: relative;
   flex: 0 0 50%;
   padding: var(--space-9) var(--space-8);
   color: var(--text-inverse);
-  /* 深色端点走 design/tokens.json 的 brand.deep，组件里不写十六进制 */
-  background-image: linear-gradient(150deg, var(--brand-deep) 0%, var(--brand-primary) 100%);
+  /* 深色端点走 design/tokens.json 的 brand.deep，组件里不写十六进制；
+     [docs65-2.0.0] 叠一层左上角的柔光（--overlay-glow），让渐变不再是死板的斜向过渡 */
+  background-image:
+    radial-gradient(120% 90% at 18% 0%, var(--overlay-glow) 0%, transparent 62%),
+    linear-gradient(150deg, var(--brand-deep) 0%, var(--brand-primary) 100%);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -535,12 +539,17 @@ export default {
   text-align: center;
 }
 
+/* [docs65-2.0.0] 功能点收进一块玻璃卡：左栏原本是「文字直接压在渐变上」，
+   加一层 --overlay-glass + --overlay-stroke 后与右侧表单卡形成呼应 */
 .brand-points {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: var(--space-4) var(--space-5);
   font-size: var(--font-h2);
   line-height: 40px;
+  background-color: var(--overlay-glass);
+  border: 1px solid var(--overlay-stroke);
+  border-radius: var(--radius-card);
 }
 
 .brand-points i {
@@ -571,7 +580,8 @@ export default {
   background-color: var(--bg-card);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-soft);
+  /* [docs65-2.0.0] 登录页只有这一张卡，用浮动投影把它从画布上托起来 */
+  box-shadow: var(--shadow-floating);
 }
 
 /* 登录 / 注册二选一：页签居中，切换只切面板，不清空已填账号 */
@@ -633,7 +643,7 @@ export default {
 
 .newUser:focus-visible {
   outline: none;
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--shadow-focusRing);
 }
 
 .registerTitle h2 {

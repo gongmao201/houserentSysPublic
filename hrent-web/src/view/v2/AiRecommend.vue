@@ -1,11 +1,6 @@
 <template>
   <div class="v2-page">
-    <div class="page-head">
-      <div>
-        <div class="page-title">AI 推荐</div>
-        <div class="page-sub">自然语言 → 结构化意图 → 推荐房源与理由</div>
-      </div>
-    </div>
+    <PageHeader eyebrow="找房租房" title="AI 推荐" sub="自然语言 → 结构化意图 → 推荐房源与理由" />
 
     <el-card class="search-card" shadow="never">
       <div class="search-bar">
@@ -131,11 +126,12 @@
 import { v2, fen2yuan, yuan2fen } from '../../network/v2';
 import { onErr } from './common';
 import TypewriterText from '../../components/TypewriterText';
+import PageHeader from '../../components/common/PageHeader';
 import { AI_TAG_LABELS } from '../../constants/enums';
 
 export default {
   name: 'AiRecommend',
-  components: { TypewriterText },
+  components: { TypewriterText, PageHeader },
   data() {
     return {
       loading: false,
@@ -279,19 +275,7 @@ export default {
 
 <style scoped>
 .v2-page { padding: 0; }
-.page-head {
-  margin-bottom: var(--space-3);
-}
-.page-title {
-  font-size: var(--font-h1);
-  font-weight: 700;
-  color: var(--text-primary);
-}
-.page-sub {
-  margin-top: var(--space-1);
-  font-size: var(--font-caption);
-  color: var(--text-muted);
-}
+/* [docs65-2.0.0] 本地 .page-head / .page-title / .page-sub 已删除：页头改用 PageHeader 组件。 */
 .search-card {
   border-color: var(--border-light);
   margin-bottom: var(--space-3);

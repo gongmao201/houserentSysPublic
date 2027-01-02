@@ -1,4 +1,11 @@
-const app = getApp()
+// 注意：不要在模块顶层缓存 getApp()。本模块会在 app.js 的 onLaunch 内被首次 require
+// （订阅鉴权失效事件），此时 App 实例可能尚未就绪，顶层 getApp() 得到 undefined，
+// 之后所有请求读 app.globalData.baseUrl 都会抛 TypeError（模拟器实测：首页「房源加载失败」）。
+// 统一在每次调用时惰性获取 baseUrl。
+const getBaseUrl = () => {
+  const app = typeof getApp === 'function' ? getApp() : null
+  return (app && app.globalData && app.globalData.baseUrl) || ''
+}
 
 // 登录失效判定：新统一鉴权 600 / 标准 401 / 历史 50000（历史上只比较了字符串 '50000'，
 // 而接口返回的是 {code:'50000'}，宽松比较对象与字符串永远 false，等于这条分支从未生效）
@@ -36,6 +43,20 @@ const newAuthError = (data, fallbackMessage) => new AuthError(
   (data && data.message) || fallbackMessage,
   data && data.code
 )
+
+// 自动重登失败时，把 wx.login / wechat/login 的真实原因带出来（例如服务端未配置
+// WECHAT_APP_ID / WECHAT_APP_SECRET 返回 500），否则页面只会看到笼统的「请先登录」。
+const explainLoginError = (authErr, loginErr) => {
+  const reason = (loginErr && (loginErr.message || loginErr.errMsg)) || ''
+  if (!reason) return authErr
+  authErr.loginError = reason
+  if (/微信登录未配置/.test(reason)) {
+    authErr.message = '微信登录未配置：请在服务器 .env 填写 WECHAT_APP_ID / WECHAT_APP_SECRET 后重启；本地可先用账号密码登录'
+  } else if (/^request:fail/i.test(reason)) {
+    authErr.message = '连不上后端（' + reason + '），请检查后端是否启动、baseUrl 是否可从当前设备访问'
+  }
+  return authErr
+}
 
 // 鉴权失效事件总线（同一次请求风暴内只广播一次）
 const unauthorizedListeners = []
@@ -85,7 +106,7 @@ const loginWithWxCode = () => {
         const cached = wx.getStorageSync('loginData') || {}
         const name = cached.name || (cached.loginUser && cached.loginUser.name) || ''
         wx.request({
-          url: `${app.globalData.baseUrl}wechat/login`,
+          url: `${getBaseUrl()}wechat/login`,
           method: 'POST',
           data: JSON.stringify({ code: loginRes.code, name: name }),
           header: {
@@ -123,7 +144,7 @@ const request = (url, options) => {
   return new Promise((resolve, reject) => {
     const doRequest = (token, isRetry) => {
       wx.request({
-        url: `${app.globalData.baseUrl}${url}`,
+        url: `${getBaseUrl()}${url}`,
         method: method,
         data: JSON.stringify(options.data),
         header: Object.assign({
@@ -136,11 +157,11 @@ const request = (url, options) => {
           if (isUnauthorized(data, statusCode)) {
             // 非幂等请求不重放：重新登录只为让用户下次点击可用，本次明确告知失败
             if (!IDEMPOTENT_METHODS[method]) {
-              loginWithWxCode().catch(() => {
-                clearLogin()
-              })
               const err = newAuthError(data, '登录已过期，请重试')
-              broadcastUnauthorized(err)
+              loginWithWxCode().catch((loginErr) => {
+                clearLogin()
+                broadcastUnauthorized(explainLoginError(err, loginErr))
+              })
               reject(err)
               return
             }
@@ -154,11 +175,11 @@ const request = (url, options) => {
             }
             loginWithWxCode().then((newToken) => {
               doRequest(newToken, true)
-            }).catch(() => {
+            }).catch((loginErr) => {
               clearLogin()
               // 不再强制跳「我的」（会把当前页面直接卸载掉），也不再 resolve 假数据：
               // reject 给页面登录态错误，由页面渲染 needLogin 引导卡（utils/auth.isAuthError）
-              const err = newAuthError(data, '请先登录')
+              const err = explainLoginError(newAuthError(data, '请先登录'), loginErr)
               broadcastUnauthorized(err)
               reject(err)
             })
@@ -227,7 +248,7 @@ const remove = (url, options) => {
 const upload = (filePath) => {
   const doUpload = (token, isRetry) => new Promise((resolve, reject) => {
     wx.uploadFile({
-      url: `${app.globalData.baseUrl}api/v2/file/upload`,
+      url: `${getBaseUrl()}api/v2/file/upload`,
       filePath: filePath,
       name: 'file',
       header: { 'token': token || '' },

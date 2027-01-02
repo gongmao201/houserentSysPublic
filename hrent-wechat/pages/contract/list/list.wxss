@@ -90,7 +90,7 @@ page {
 }
 
 .row-money {
-  color: var(--brand-warm);
+  color: var(--color-price);
   font-weight: 500;
 }
 
@@ -111,8 +111,8 @@ page {
   padding: 4rpx 12rpx;
   border-radius: 999rpx;
   background: var(--brand-primary-soft);
-  color: var(--brand-primary);
-  font-size: 20rpx;
+  color: var(--brand-primary-ink);
+  font-size: var(--app-font-caption);
 }
 
 .go-detail {

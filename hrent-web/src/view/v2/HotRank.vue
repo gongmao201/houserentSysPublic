@@ -1,6 +1,6 @@
 <template>
   <div class="page">
-    <PageHeader title="房源热度榜" sub="热度 = 收藏×3 + 看房申请×2 + 租房申请×5，只统计已上架房源">
+    <PageHeader eyebrow="找房租房" title="房源热度榜" sub="热度 = 收藏×3 + 看房申请×2 + 租房申请×5，只统计已上架房源">
       <template v-slot:actions>
         <el-button size="small" icon="el-icon-refresh" @click="load">刷新</el-button>
       </template>

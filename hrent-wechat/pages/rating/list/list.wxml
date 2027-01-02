@@ -1,0 +1,53 @@
+<!--pages/rating/list/list.wxml · 我的评价：已退租租约 + 评价入口-->
+<i-toast id="toast" />
+<view class="page">
+  <view wx:if="{{loading && !list.length}}" class="list-tip">加载中…</view>
+
+  <!-- 未登录：独立引导态，不冒充「暂无记录」 -->
+  <view wx:elif="{{needLogin}}" class="pad">
+    <empty-state
+      image="house"
+      title="登录后查看可评价的租约"
+      desc="评价需登录并校验租约归属"
+      action-text="去登录"
+      bind:action="goLogin"
+    />
+  </view>
+
+  <view wx:elif="{{error}}" class="list-tip list-error">
+    加载失败，<text class="retry" bindtap="retry">点此重试</text>
+  </view>
+
+  <block wx:else>
+    <view class="head-tip" wx:if="{{list.length}}">
+      <text>租约退租后 30 天内可评价一次，评价结果会影响房东信用与房源展示评分</text>
+    </view>
+
+    <view class="rate-card" wx:for="{{list}}" wx:key="id">
+      <view class="rate-head">
+        <text class="rate-title">{{item._title}}</text>
+        <text class="rate-status">已退租</text>
+      </view>
+      <view class="rate-line">房东：{{item._landlord}}</view>
+      <view class="rate-line">租期：{{item._period}}</view>
+      <view class="rate-line" wx:if="{{item._actualEnd}}">实际退租：{{item._actualEnd}}</view>
+
+      <view class="rate-actions" wx:if="{{item._canRate}}">
+        <van-button size="small" plain type="info" data-index="{{index}}" data-type="HOUSE" bind:click="goRate">评价房源</van-button>
+        <van-button size="small" type="primary" data-index="{{index}}" data-type="LANDLORD" bind:click="goRate">评价房东</van-button>
+      </view>
+      <view class="rate-tip" wx:else>
+        <text wx:if="{{!item._isTenant}}">仅租客可评价</text>
+        <text wx:elif="{{!item._actualEnd}}">完成退租确认后可评价</text>
+        <text wx:else>评价窗口已过（退租后 30 天内）</text>
+      </view>
+    </view>
+
+    <empty-state
+      wx:if="{{!list.length}}"
+      image="house"
+      title="暂无可评价的租约"
+      desc="租约退租确认后，会出现在这里供你评价"
+    />
+  </block>
+</view>

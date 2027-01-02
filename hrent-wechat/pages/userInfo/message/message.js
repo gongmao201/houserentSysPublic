@@ -1,5 +1,6 @@
 import api from '../../../config/api'
 import path from '../../../config/path'
+import themeColors from '../../../utils/theme-colors'
 
 // 站内信中心（设计文档 §4.8）：逾期提醒 / 报修状态变更 / 退租确认
 // 房东（role=1）额外展示待处理的看房申请、租房申请，可直接通过/拒绝
@@ -230,7 +231,7 @@ Page({
       title: '删除消息',
       content: '这条消息删除后不找回',
       confirmText: '删除',
-      confirmColor: '#EF4444',
+      confirmColor: themeColors.colorDangerText,
       success(res) {
         if (!res.confirm) return
         api.remove('message/delete?id=' + id).then(res2 => {

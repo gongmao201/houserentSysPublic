@@ -1,15 +1,11 @@
 <template>
   <div class="v2-page">
-    <div class="page-head">
-      <div>
-        <div class="page-title">报修工单</div>
-        <div class="page-sub">状态流转：待接单 → 已接单 → 上门中 → 已完成 → 已验收</div>
-      </div>
-      <div class="page-actions">
+    <PageHeader eyebrow="工单与评价" title="报修工单" sub="状态流转：待接单 → 已接单 → 上门中 → 已完成 → 已验收">
+      <template v-slot:actions>
         <el-button size="small" icon="el-icon-refresh" :loading="loading" @click="refresh">刷新列表</el-button>
         <el-button size="small" type="primary" icon="el-icon-plus" v-if="canCreate()" @click="openCreate">新建报修</el-button>
-      </div>
-    </div>
+      </template>
+    </PageHeader>
 
     <!-- 状态 Tab：计数用 pageSize=1 的轻请求懒取，不阻塞主列表 -->
     <el-tabs v-model="statusTab" class="status-tabs" @tab-click="onTabChange">
@@ -32,7 +28,7 @@
         <template slot="empty-action">
           <el-button size="small" v-if="canCreate()" @click="openCreate">新建报修</el-button>
         </template>
-        <el-table :data="list" border size="small" style="width: 100%">
+        <el-table :data="list" size="small" style="width: 100%">
           <el-table-column prop="id" label="工单号" width="150" show-overflow-tooltip></el-table-column>
           <el-table-column prop="houseId" label="房源 ID" width="150" show-overflow-tooltip></el-table-column>
           <el-table-column label="类型" width="110">
@@ -42,7 +38,8 @@
           <el-table-column label="状态" width="120">
             <template slot-scope="scope">
               <!-- 未知状态原来是空 tag：只剩一个无字色块，看起来像渲染坏了 -->
-              <el-tag v-if="statusKnown(scope.row.status)" :type="tagType(scope.row.status)">{{ statusLabel(scope.row.status) }}</el-tag>
+              <!-- [docs65-2.0.0] 状态列改用统一的 StatusBadge（圆点胶囊，配色取 constants/enums 的语义色调） -->
+              <StatusBadge v-if="statusKnown(scope.row.status)" type="repair" :value="scope.row.status" />
               <span v-else class="muted" :title="String(scope.row.status)">未知状态</span>
             </template>
           </el-table-column>
@@ -109,7 +106,10 @@
         ></el-alert>
 
         <el-descriptions :column="2" border size="small">
-          <el-descriptions-item label="状态">{{ statusKnown(detail.status) ? statusLabel(detail.status) : '未知状态' }}</el-descriptions-item>
+          <el-descriptions-item label="状态">
+            <StatusBadge v-if="statusKnown(detail.status)" type="repair" :value="detail.status" />
+            <span v-else>未知状态</span>
+          </el-descriptions-item>
           <el-descriptions-item label="类型">{{ typeLabel(detail.type) }}</el-descriptions-item>
           <el-descriptions-item label="房源">{{ detail.houseId }}</el-descriptions-item>
           <el-descriptions-item label="租约">{{ detail.leaseId || '—' }}</el-descriptions-item>
@@ -262,6 +262,8 @@ import { onErr, enumLabel, fetchList } from './common';
 import { base } from '../../config';
 import ListState from '../../components/ListState';
 import AiSuggestionPanel from '../../components/AiSuggestionPanel';
+import PageHeader from '../../components/common/PageHeader';
+import StatusBadge from '../../components/common/StatusBadge';
 import {
   REPAIR_STATUSES,
   REPAIR_TYPES,
@@ -275,7 +277,7 @@ const TAB_ALL = 'ALL';
 
 export default {
   name: 'RepairManage',
-  components: { ListState, AiSuggestionPanel },
+  components: { ListState, AiSuggestionPanel, PageHeader, StatusBadge },
   data() {
     return {
       loading: false,
@@ -630,26 +632,8 @@ export default {
 
 <style scoped>
 .v2-page { padding: 0; }
-.page-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: var(--space-3);
-}
-.page-title {
-  font-size: var(--font-h1);
-  font-weight: 700;
-  color: var(--text-primary);
-}
-.page-sub {
-  margin-top: var(--space-1);
-  font-size: var(--font-caption);
-  color: var(--text-muted);
-}
-.page-actions {
-  display: flex;
-  gap: var(--space-2);
-}
+/* [docs65-2.0.0] 本地 .page-head / .page-title / .page-sub / .page-actions 已删除：
+   页头改用 PageHeader 组件，样式统一由 App.vue 全局类 + ui.css 提供。 */
 .status-tabs {
   margin-bottom: var(--space-3);
 }

@@ -139,7 +139,7 @@ page {
 }
 
 .rank-top .rank-num {
-  color: var(--brand-accent);
+  color: var(--brand-accent-ink);
 }
 
 .rank-cover {
@@ -183,7 +183,7 @@ page {
   display: flex;
   align-items: baseline;
   gap: 2rpx;
-  color: var(--brand-warm);
+  color: var(--color-price);
 }
 
 .currency {
@@ -221,12 +221,12 @@ page {
 }
 
 .heat-label {
-  font-size: 20rpx;
+  font-size: var(--app-font-caption);
   color: var(--text-muted);
 }
 
 .heat-detail {
-  font-size: 18rpx;
+  font-size: 22rpx;
   color: var(--text-muted);
 }
 

@@ -1,12 +1,6 @@
 <template>
   <div class="rentApply">
-    <!-- 统一页面头：标题 + 一句话说明（样式在 App.vue 全局 .page-head） -->
-    <div class="page-head">
-      <div>
-        <div class="page-title">租房申请</div>
-        <div class="page-sub">租客提交的租房申请，通过时押金由系统按房源自动计算</div>
-      </div>
-    </div>
+    <PageHeader eyebrow="找房租房" title="租房申请" sub="租客提交的租房申请，通过时押金由系统按房源自动计算" />
 
     <el-tabs type="card" @edit="handleTabsEdit" v-model="tableTabsValue">
       <el-tab-pane label="租房申请列表" name="rentApplyList">
@@ -190,11 +184,12 @@ import { baseMessage } from "../../network/message";
 import { applyLocalPage, FULL_FETCH_SIZE } from "../../utils/page";
 import { submitOnce } from "../../utils/submit";
 import ListState from "../../components/ListState";
+import PageHeader from "../../components/common/PageHeader";
 import ApplyDetailPanel from "./ApplyDetailPanel";
 
 export default {
   name: "RentHouseApply",
-  components: { ListState, ApplyDetailPanel },
+  components: { ListState, ApplyDetailPanel, PageHeader },
   data() {
     return {
       picLocal: base.picLocal,

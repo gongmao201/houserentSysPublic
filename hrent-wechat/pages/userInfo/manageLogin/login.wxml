@@ -2,7 +2,7 @@
   <view class="form">
     <view class="field">
       <text class="label">账号</text>
-      <input value="{{loginName}}" data-field="loginName" bindinput="onInput" placeholder="请输入房东/管理员账号" />
+      <input value="{{loginName}}" data-field="loginName" bindinput="onInput" placeholder="请输入账号" />
     </view>
     <view class="field">
       <text class="label">密码</text>
@@ -10,5 +10,5 @@
     </view>
   </view>
   <button class="btn-primary" bindtap="submit" disabled="{{saving}}">{{saving ? '登录中…' : '登录'}}</button>
-  <view class="addr" style="margin-top: 20rpx; text-align: center;">登录后可处理名下的看房/租房申请</view>
+  <view class="addr" style="margin-top: 20rpx; text-align: center;">登录后可查看名下租约、账单、报修与申请</view>
 </view>

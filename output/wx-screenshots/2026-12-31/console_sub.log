@@ -1,0 +1,73 @@
+
+===== [100] pages/contract/list/list q= =====
+    "success": true,
+    "page": "pages/contract/list/list",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": "[\"[log]\",\"[myInfo] 统计数量加载失败\",\"[Error] AuthError: 未登录或登录已过期\\n    at newAuthError (weapp:///http://127.0.0.1:26593/appservice/getmainpackagebundle.js?t=wechat&s=&v=1874c93d9fb3cc0cd13d4ef46574e53d:1163:12)\\n    at success (weapp:///http://127.0.0.1:26593/appservice/getmainpackagebundle.js?t=wechat&s=&v=1874c93d9fb3cc0cd13d4ef46574e53d:1276:39)\\n    at Object.success (http://127.0.0.1:26593/__dev__/WASubContext.js?t=wechat&v=3.18.2:1:144333)\\n    at Object.success (http://127.0.0.1:26593/__dev__/WASubContext.js?t=wechat&v=3.18.2:1:144674)\\n    at S.forEach.f.<computed> (http://127.0.0.1:26593/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:1618248)\\n    at h (http://127.0.0.1:26593/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:178945)\\n    at http://127.0.0.1:26593/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:179388\\n    at u (http://127.0.0.1:26593/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:1347868)\\n    at Function.<anonymous> (http://127.0.0.1:26593/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:952667)\\n    at h (http://127.0.0.1:26593/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:178945)\"]\n[\"[log]\",\"[Error] AuthError: 未登录或登录已过期\\n    at newAuthError (weapp:///http://127.0.0.1:26593/appservice/getmainpackagebundle.js?t=wechat&s=&v=1874c93d9fb3cc0cd13d4ef46574e53d:1163:12)\\n    at success (weapp:///http://127.0.0.1:26593/appservice/getmainpackagebundle.js?t=wechat&s=&v=1874c93d9fb3cc0cd13d4ef46574e53d:1276:39)\\n    at Object.success (http://127.0.0.1:26593/__dev__/WASubContext.js?t=wechat&v=3.18.2:1:144333)\\n    at Object.success (http://127.0.0.1:26593/__dev__/WASubContext.js?t=wechat&v=3.18.2:1:144674)\\n    at S.forEach.f.<computed> (http://127.0.0.1:26593/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:1618248)\\n    at h (http://127.0.0.1:26593/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:178945)\\n    at http://127.0.0.1:26593/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:179388\\n    at u (http://127.0.0.1:26593/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:1347868)\\n    at Function.<anonymous> (http://127.0.0.1:26593/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:952667)\\n    at h (http://127.0.0.1:26593/__dev__/WAServiceMainContext.js?t=wechat&v=3.18.2:1:178945)\"]"
+
+===== [101] pages/contract/detail/detail q= =====
+    "success": true,
+    "page": "pages/contract/detail/detail",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": ""
+
+===== [102] pages/bill/list q= =====
+    "success": true,
+    "page": "pages/bill/list",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": ""
+
+===== [103] pages/bill/detail q= =====
+    "success": true,
+    "page": "pages/bill/detail",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": ""
+
+===== [104] pages/repair/list q= =====
+    "success": true,
+    "page": "pages/repair/list",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": ""
+
+===== [105] pages/repair/submit q= =====
+    "success": true,
+    "page": "pages/repair/submit",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": ""
+
+===== [106] pages/chat/list q= =====
+    "success": true,
+    "page": "pages/chat/list",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": ""
+
+===== [107] pages/chat/room q= =====
+    "success": true,
+    "page": "pages/chat/room",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": ""
+
+===== [108] pages/layout/editor/editor q= =====
+    "success": true,
+    "page": "pages/layout/editor/editor",
+    "success": true,
+    "imageWidth": 407,
+    "imageHeight": 881
+CONSOLE_ERRORS: "result": ""
+

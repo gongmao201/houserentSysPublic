@@ -583,3 +583,49 @@
 - **校验脚本同步补强**：`check_wechat.py` 页面口径改为主包+分包（17+9=26，原 `>=20` 在分包落地后恒假）、`empty-state`/三件套检查覆盖分包（空态页 11→17 全通过）、新增 `show-location ↔ scope.userLocation` 守卫；`smoke-wechat-pages.js` 补齐 `wx` 桩（缺 `removeStorageSync` 会让 401 重登失败分支抛 `TypeError` 中断整轮）、页面加载支持 ESM `import` 写法、新增 12 条本轮断言。
 - **结果**：`check_wechat.py` 7 项 PASS、`check-wechat-imports.py` 110 条引用全解析、`smoke-wechat-pages.js` 退出码 0、12 个改动 JS `node --check` 通过、8 个改动 WXML 标签配对通过。深色模式与 3D 预览真机效果仍待拍板/待真机。
 
+---
+
+## B28 Web 前端美学升级落地：Token 2.0 + 壳层换肤 + 图表体系统一 + 页头收口（2026-12-31）
+
+依据 [`docs/65`](65_前端美学升级设计计划_MiniMaxM4.md) 的 B0–B5 批次执行；本轮完成 **B0–B4**，**B5 未做**（见末条）。
+
+- **B0 设计基座**：`design/tokens.json` 升 **v2.0.0**（新增 `color.sidebar` 8 键、`color.chart` cat1–6 / seq1–5 / grid / axis、`color.overlay`、`shadow.header`、`radius.section`；kpi 30→32、display 24→26、h1 22→24，适老档 34/28/26）；`scripts/build-tokens.js` 的 `buildOverridesCss` 扩表格 / 卡片 / 深墨蓝菜单（含折叠弹出层与触屏 media query）；`scripts/check-contrast.py` 新增 `resolve()` 并扩到 **26 组**，`--strict` 全绿。新增 `src/styles/ui.css`（表面三级 / 页头节奏 / 筛选工具条 / 中性标签 / 图表容器）、`src/utils/chartTheme.js`、`src/utils/chart.js`、`components/common/StatCard.vue`、`components/common/ChartCard.vue`；`PageHeader` 加 `eyebrow`；`Header` float→flex；`MyMenu` 去掉三个颜色 prop（Element 不再写内联色，CSS 变量可完全接管）；`Init` 深墨蓝侧栏 + 24px 内容留白 + `page-fade`；`ListState` / `RatingBadge` 换皮。
+- **B1 核心四页**：Workbench 整页重写（待办卡换 StatCard、常用操作降级为按钮卡、图表走 `renderChart` + ChartCard、单点/全 0 趋势降级为「累计数字 + 点阵」）；HouseManage 页头 / 状态胶囊 / 中性标签 / 裸筛选条；ShowData 整页重写（**同一份趋势数据由「柱状 + 折线」双图改为一张宽图，7 图→6 图**、漏斗 `sort:"none"`、新增「各阶段转化率」表）；Login 品牌区柔光 + 玻璃卡；BillManage 页头 + 状态胶囊 + 待确认队列改 `--state-warning-*`。
+- **B2 财务/工单**：FundManage（PageHeader + 5 个 StatCard + 修 `--radius-md` / `--radius-sm` 未定义变量）、LeaseManage / RepairManage 页头改 PageHeader 并删本地 `.page-head` / `.page-title` / `.page-sub`。
+- **B3 评价 / AI / 内容**：RatingManage（4 张指标卡换 StatCard、雷达走统一出口）、AiSettings（panel 统一 `.surface` + `.section-head`、用量图改横向条形 + 数值直标）、AiRecommend 页头、MessageCenter（KPI 换 StatCard、**类型分布由灰底 chips 改为 100% 堆叠横条 + 图例**、趋势套用单点降级）、HouseDetailDrawer 雷达走统一出口、HotRank / Collection 补 eyebrow。
+- **B4 长尾**：UserManage / MenuManage / PicManage / DictManage / RentRecord / HouseRenting / LookHouseApply / RentHouseApply / ChatModeration 九页页头统一改 `PageHeader` 并补 eyebrow。
+- **门禁（全部实测）**：`node scripts/check-icons.js --scan` 0 失效；`python scripts/check-contrast.py --strict` 26 组全绿；`bash scripts/check-web-colors.sh`（Git Bash）0 硬编码色；`npm run build` 四次均 `Build complete`、无 ERROR；`echarts.init(` 仅剩 `src/utils/chart.js` 2 处；`smooth: true` 0 处；`src/view` 下 `.page-head {` 本地定义 0 处、`class="page-head"` 标记 0 处、`PageHeader` 引用 15 处。
+- **未做 / 待确认（如实标注）**：
+  1. **B5 未执行**：8 张 `docs/images/readme/admin-*.png` 未重拍，`stamp-manifest.py` / `check-ledger.py` / `check-readme-images.py --strict` 未跑，`docs/60` 复评行与 README §3.2 未更新——本机 8888 后端与数据库未启动（`measure-ui --assert`、`probe-todo-deeplinks.js`、`probe-ai-controls.js` 同因无法运行）。
+  2. **视觉未目视验收**：本轮全部改动只做了静态门禁 + 生产构建，深色侧栏、图表主题、StatCard 密度等实际观感需起服务后截图确认。
+  3. **计划 §8 的 Q1–Q5 未逐条拍板**，按建议 A/A/A/A/A 执行（深墨蓝侧栏 / 字号抬档 / 允许新增 ui.css 与 2 个公共组件 / 登录页光晕玻璃卡 / 新增断言接门禁）。
+  4. **实施偏差**：菜单行高 40px（计划写 32px 胶囊）；房源评分列宽保持 112px（计划的 104px 会让评分首行重新折行）；未全局改 `el-dialog__body` 内边距；`view/apply/ApplyDetailPanel.vue`（13.5 KB 样式）本轮未改造。
+
+---
+
+## B29 Web 美学升级收口（B5 补做 + 视觉验收 + 门禁扩展 + 四处偏差处理）（2026-12-31）
+
+接 B28，把「未做 / 待确认」清单逐条清掉；Q1–Q5 经用户授权自行决定，按建议 **A/A/A/A/A** 全部落地（记录见 `docs/65` §9）。
+
+- **B5 重拍与台账**：起后端（`start.cmd --no-build --no-web`，8888 / 9090 / Redis 6379 就绪）→ 发现上一轮 build 未设 `HRENT_WEB_PUBLIC_PATH`、index.html 引用 `/static/...` 404 致页面空白，改以 `HRENT_WEB_PUBLIC_PATH=/hrent/web/` 重建（`dist` 12-31 17:06:47）→ `capture-readme-screenshots.js` 重拍 8 张（17:07:38–17:09:48；`admin-workbench` 稳定判据由旧 `.task-card` 改为 `.stat-card, .trend-degraded` + canvas 0）→ 7 张 `ffmpeg -pix_fmt rgb24 -compression_level 9 -pred sub` 无损压缩、登录页 `palettegen/paletteuse`（404 → 158.5 KB）→ `stamp-manifest.py` → 更新 README §2 导语 / §2.1 图注 / §2.4 台账（13 行合计 1,617 KB，单张最大 230 KB）/ §3.2 设计基线 v2.0.0 → `check-ledger.py` 通过、`check-readme-images.py --strict` 全部通过。
+- **视觉验收并修掉的 4 个问题**（逐张目视 8 图后）：① 数据洞察 KPI 第二张（空置率脚注两行）比同排高一截 → `.kpi-row` 加 `display:flex; flex-wrap:wrap` + 清除 el-row clearfix 伪元素，实测四卡等高 133px；② 工作台下半区未按 §4.5.2 → 改为左 span16 `ChartCard`（画布 150px、卡头/底距紧一档、`/deep/ .chart-fill{min-height:0}`）+ 右 span8 `.quick-panel`（4 行 × 48px），实测 `.chart-card` 237px（≤240）；③ 房源「新上」角标导致标题截断 → 房源列 180→210、标签 170→160、操作 168→148（合计仍 1134，行高 54、首屏 10 行不变），10 行标题完整显示；④ 登录页 404 KB 超限 → 调色板重编码 158.5 KB。
+- **偏差处理**：`el-dialog` 内边距按 §3.4.6 写入 `scripts/build-tokens.js`（头 20/24/12、体 8/24/20、脚 12/24/20）并 `npm run tokens` 重生成；`ApplyDetailPanel.vue` 改造（6 处 `.card` 挂 `.surface`、`.info-icon`/`.action-note` 挂 `.surface--inset`、按钮圆角回 `--radius-btn`、本地 `.section-head` 更名 `.detail-section-head`、页面撑满 `.el-main`、`.detail-grid` 左列 `minmax(0,1fr)`）；9 处 `el-table border` 删除（AiSettings / BillManage×2 / FundManage×3 / LeaseManage / RatingManage / RepairManage）；LeaseManage、RepairManage 状态列换 `StatusBadge type="lease|repair"`（详情弹窗同步）；保留：菜单行高 40px、评分列宽 112px（依据见 `docs/65` §9）。
+- **门禁扩展**：新增 `scripts/check-chart-style.js`（`echarts.init(` 只允许 `utils/chart.js`、`smooth:true` 即红、option 级 `title:{` 警告）并挂入 `scripts/pre-commit-check.py` `GATES`；`scripts/measure-ui.js`：`inViewport` 补 `width>0 && height>0 && left∈[0,1440)`（此前把弹窗内隐藏按钮计入首屏：房源 3、账单 6），新增 `visible`（与视口有交叠）、`heights`、`rowHeight`，SPECS 补 `/showData` 图表卡 `.chart-card:not(.chart-card--table)`（`ChartCard` 新增 `table` prop 供「小区明细」「各阶段转化率」两张表卡标注）、`#trendLine`、四页实心按钮；`--assert` 由 2 条扩到 **13 条**并全绿。
+- **实测结果**：`measure-ui --assert` 13/13（房源行高 54 / 首屏 10 行 / 四页首屏实心按钮 0·1·1·1 / ShowData 图表卡 6、canvas 6、首屏可见 1、KPI 4 张等高 [133×4] / 工作台卡 237、快捷入口 4×48）；`probe-ai-controls.js` 8/8；`probe-todo-deeplinks.js` 10/10；`check-icons --scan`、`check-contrast --strict`（26 组）、`check-web-colors.sh`、`check-chart-style.js` 全绿。
+- **docs 同步**：`docs/60` 新增「12-31 美学升级复评版」（8 维评分 + 锚点 + 仍扣分项，加权 **8.5**，较 7.5 +1.0，目标 ≥8.5 达标；保守不给 9）；`docs/65` 新增 §9 实施决策与偏差记录（10 条 + 复跑顺序）并回填 Q1–Q5 执行确认；本条目替代 B28 末「B5 未执行 / 未目视 / 未拍板 / 四处偏差」四项状态。
+- **未做 / 仍存**：1280 宽度下房源 9 列表格仍会横向滚动；弹窗内边距调整后未做逐弹窗键盘 Tab 巡检；数据洞察首屏趋势图底部仍略跨出 900px 线；租约页每行「退租确认」浅红 plain 按钮较密（已记入 `docs/60` 复评表「仍扣分」列，留待下批）。
+
+
+---
+
+## B30 小程序配色统一与四轮专家 UI 测试（2026-12-31）
+
+对应 `hrent-wechat` 用户三项诉求：连不上后端、tabBar 选中色不一致、专家级前端界面测试（问题 → 优化 → 测试 → 专家复评 3 轮 + 第 4 轮模拟器实拍补测）；详见 [`docs/66`](66_小程序配色统一与专家UI测试_2026-12-31.md)。
+
+- **连不上后端（根因）**：本机 8888 存活（`getBaseInfo` 200、`user/loginJson` 200），失败点在 `POST wechat/login` 返回 500「微信登录未配置」（`.env` 的 `WECHAT_APP_ID/SECRET` 为空），请求层自动重登失败又吞掉原因。修 `config/env.js`：trial/release 缺地址不再静默回退 `127.0.0.1`（fail-fast + 校验 `http(s)://` override）；修 `config/api.js`：`explainLoginError` 把「微信登录未配置 / 连不上后端」真实原因透传到全局 toast；login 页文案兼容种子租客账号。未伪造登录成功（尊重 `WechatService` 安全边界），真实 AppSecret 待用户填入 `.env`。**模拟器补测又发现** `api.js` 顶层 `const app = getApp()` 在 `onLaunch` 首次 `require` 时为 `undefined`，导致全站请求 `TypeError`（首页「房源加载失败」），改为惰性 `getBaseUrl()` 后首页正常加载 59 套。
+- **tabBar 配色统一**：实测首页/我的选中 `#D81E06` 红、AI/消息 `#0B6EF8` 蓝、未选三套灰、图标 200px 实心 vs 81px 线形；重绘 4 tab × 2 态统一线性图标（81×81，未选 `#667085` 4.97:1 / 选中 `#0B6EF8` 4.57:1），`location.png` 与遗留 `icon_apply*` 一并重着色；`custom-tab-bar` 改 `@import tokens.host.wxss`，`index.js` 加 `normalizePath` + `getCurrentPages()` 真实路由兜底；`app.json` 增补 tabBar `color/selectedColor/backgroundColor` 并对齐画布 `#F5F7FA`。**模拟器实测**：仅 `:host` 声明变量失效（底栏透明、选中文字不变蓝、顶部指示条消失），改为生成器在 `:host` 与 `.tabbar` 双写同值变量、底栏 `background-color: var(--bg-card)`；4 tab 逐击截图像素统计选中蓝仅出现在当前 tab 象限。
+- **单一色源**：新增 `scripts/gen-wechat-theme.py` 从 `design/tokens.json` 生成 `styles/tokens.wxss`（86 变量）、`custom-tab-bar/tokens.host.wxss`（`:host`+`.tabbar` 双块）、`app.vant-theme.js`、`scripts/platform-colors.json`、`utils/theme-colors.js`；对齐 Web 2.0.0（accent `#D97706`、bg `#F5F7FA`、state.success/warning/danger 文字色），新增 `--brand-primary-ink #0958D9`、`--brand-accent-ink / --color-price #C2410C`、`--color-danger-text / --brand-danger #C0392B`、`--overlay-mask`、阴影令牌与 `--app-font-mono`。
+- **迭代**：R1 清 37 行 WXSS + 19 行 WXML/JS 硬编码色 → 0、修 `myInfo .cell-value` 红色误用、价格 4 套→ `--color-price`、对比度 AA；R2 统一标签/徽章圆角与卡片阴影、`styles/list.wxss` 令牌化、消息租客类型底色；R3 标签/徽章字号统一 26rpx（小字号棘轮 96→80，`check-wxss-colors.sh` 基线同步收紧）、login 文案；**R4 模拟器实拍**修 3 个真实缺陷：`api.js getApp()`、`custom-tab-bar` 变量失效、`house-card .hc-rating` 被 flex 拉伸（加 `align-self: flex-start`）。
+- **门禁与测试**：新增 `scripts/check-wechat-theme.py`（**8 项**：生成物同步/全量硬编码色 0/`var()` 闭合/app.json 一致/8 图标配色/无 `#D81E06`/AA 对比度/**模拟器实测回归护栏**）并接入 `scripts/check_wechat.py`（11 项 PASS）；新增 `scripts/smoke-wechat-theme.js`（11 项 PASS）；`smoke-wechat-pages.js` 全过；`check-wechat-imports.py` 131/131；产出视觉验收板 `docs/images/66_wechat_theme_board.png` 与模拟器实拍图 `docs/images/66_wechat_tabbar_simulator.png`、`docs/images/66_wechat_simulator_pages.png`。
+- **模拟器验收（用户扫码登录后已完成）**：iPhone 17 模拟器（402×776）逐页实拍，原始截图/日志在 `output/wx-screenshots/2026-12-31/`，最终 19 张在 `final/`；未登录 26 页 + 登录态 13 页（`liuyang/123456`，`CONSOLE_ERRORS` 全为空、`error=false`）+ 真实合同/账单详情 2 页全部通过；3D 预览页可渲染（帧率偏低）。
+- **遗留**：`.env` 的 `WECHAT_APP_SECRET` 仍待用户填入；剩余 80 处 <26rpx 次级字号、深色模式、`layout/editor` 页内标题与原生导航重复（P2）、`bill` 金额保持深色粗体（有意保留）、真机局域网联调（可选）。

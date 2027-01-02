@@ -1,0 +1,91 @@
+/**pages/rating/list/list.wxss · 我的评价 · 令牌驱动（无硬编码色值，字号 ≥26rpx） */
+page {
+  background: var(--bg-page);
+}
+
+.page {
+  min-height: 100vh;
+  padding: 24rpx 24rpx 48rpx;
+  box-sizing: border-box;
+}
+
+.pad {
+  padding-top: 120rpx;
+}
+
+.list-tip {
+  padding: 80rpx 0;
+  text-align: center;
+  font-size: var(--app-font-caption);
+  color: var(--text-muted);
+}
+
+.list-error {
+  color: var(--color-danger-text);
+}
+
+.retry {
+  color: var(--brand-primary);
+  text-decoration: underline;
+}
+
+.head-tip {
+  margin: 0 4rpx 20rpx;
+  font-size: var(--app-font-caption);
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.rate-card {
+  margin-bottom: 20rpx;
+  padding: 24rpx;
+  border-radius: 20rpx;
+  background: var(--bg-card);
+  box-shadow: var(--app-shadow-card);
+}
+
+.rate-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12rpx;
+}
+
+.rate-title {
+  flex: 1;
+  margin-right: 16rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rate-status {
+  flex-shrink: 0;
+  padding: 2rpx 14rpx;
+  border-radius: 999rpx;
+  background: var(--brand-primary-soft);
+  font-size: var(--app-font-caption);
+  color: var(--brand-primary);
+}
+
+.rate-line {
+  margin-top: 6rpx;
+  font-size: var(--app-font-caption);
+  color: var(--text-secondary);
+}
+
+.rate-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 16rpx;
+  margin-top: 20rpx;
+}
+
+.rate-tip {
+  margin-top: 16rpx;
+  font-size: var(--app-font-caption);
+  color: var(--text-muted);
+}

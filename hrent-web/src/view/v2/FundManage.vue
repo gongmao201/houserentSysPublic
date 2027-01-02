@@ -1,12 +1,10 @@
 <template>
   <div class="v2-page fund-manage">
-    <div class="page-head">
-      <div>
-        <div class="page-title">押金与支付</div>
-        <div class="page-sub">平台代管押金 · Mock 支付走真实回调 · 电子签仅演示</div>
-      </div>
-      <el-tag size="small" type="warning">演示环境 · 未接真实商户号/CA</el-tag>
-    </div>
+    <PageHeader eyebrow="账单与资金" title="押金与支付" sub="平台代管押金 · Mock 支付走真实回调 · 电子签仅演示">
+      <template v-slot:actions>
+        <el-tag size="small" type="warning">演示环境 · 未接真实商户号/CA</el-tag>
+      </template>
+    </PageHeader>
 
     <el-alert
       type="warning"
@@ -27,11 +25,13 @@
 
         <div v-if="ledger" class="ledger-box">
           <div class="kpi-grid">
-            <div class="kpi"><div class="kpi-num">¥{{ fen2yuan(ledger.amountFen) }}</div><div class="kpi-label">应收押金</div></div>
-            <div class="kpi"><div class="kpi-num">¥{{ fen2yuan(ledger.receivedFen) }}</div><div class="kpi-label">已收</div></div>
-            <div class="kpi"><div class="kpi-num">¥{{ fen2yuan(ledger.deductedFen) }}</div><div class="kpi-label">已扣</div></div>
-            <div class="kpi"><div class="kpi-num">¥{{ fen2yuan(ledger.refundedFen) }}</div><div class="kpi-label">已退</div></div>
-            <div class="kpi"><div class="kpi-num">¥{{ fen2yuan(ledger.availableFen) }}</div><div class="kpi-label">可退</div></div>
+            <!-- [docs65-2.0.0] 5 个金额改用统一的 StatCard（dense：7 位以上金额用小一档字号，
+                 避免撑破 1/5 宽的格子）；语义色调只染图标底块，数字永远用正文色 -->
+            <StatCard dense label="应收押金" :value="'¥' + fen2yuan(ledger.amountFen)" tone="brand" />
+            <StatCard dense label="已收" :value="'¥' + fen2yuan(ledger.receivedFen)" tone="success" />
+            <StatCard dense label="已扣" :value="'¥' + fen2yuan(ledger.deductedFen)" tone="warning" />
+            <StatCard dense label="已退" :value="'¥' + fen2yuan(ledger.refundedFen)" tone="info" />
+            <StatCard dense label="可退" :value="'¥' + fen2yuan(ledger.availableFen)" tone="brand" />
           </div>
           <div class="status-row">
             <el-tag size="small">{{ ledger.status }}</el-tag>
@@ -46,7 +46,7 @@
           </div>
 
           <div class="sub-title">押金流水</div>
-          <el-table :data="ledger.transactions || []" size="mini" border>
+          <el-table :data="ledger.transactions || []" size="mini">
             <el-table-column prop="direction" label="方向" width="70"></el-table-column>
             <el-table-column prop="bizType" label="业务" width="100"></el-table-column>
             <el-table-column label="金额(元)" width="110">
@@ -57,7 +57,7 @@
           </el-table>
 
           <div class="sub-title">扣款申请</div>
-          <el-table :data="ledger.deductions || []" size="mini" border>
+          <el-table :data="ledger.deductions || []" size="mini">
             <el-table-column prop="reasonType" label="类型" width="100"></el-table-column>
             <el-table-column label="金额(元)" width="110">
               <template slot-scope="scope">¥{{ fen2yuan(scope.row.amountFen) }}</template>
@@ -123,7 +123,7 @@
           <div v-if="currentOrder.notice" class="notice">{{ currentOrder.notice }}</div>
         </div>
 
-        <el-table :data="orders" size="mini" border style="margin-top: 12px">
+        <el-table :data="orders" size="mini" style="margin-top: 12px">
           <el-table-column prop="outTradeNo" label="订单号" min-width="190"></el-table-column>
           <el-table-column prop="bizType" label="业务" width="90"></el-table-column>
           <el-table-column prop="bizId" label="业务 ID" width="150"></el-table-column>
@@ -170,9 +170,12 @@
 <script>
 import { v2, fen2yuan, yuan2fen } from '../../network/v2';
 import { onErr } from './common';
+import PageHeader from '../../components/common/PageHeader';
+import StatCard from '../../components/common/StatCard';
 
 export default {
   name: 'FundManage',
+  components: { PageHeader, StatCard },
   data() {
     return {
       activeTab: 'ledger',
@@ -338,26 +341,25 @@ export default {
 
 <style scoped>
 .fund-manage { padding: 0; }
-.page-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: var(--space-3); }
-.page-title { font-size: var(--font-h1); font-weight: 700; color: var(--text-primary); }
-.page-sub { margin-top: var(--space-1); font-size: var(--font-caption); color: var(--text-muted); }
+/* [docs65-2.0.0] 本地 .page-head / .page-title / .page-sub 已删除：页头改用 PageHeader 组件 */
 .guard-alert { margin-bottom: var(--space-3); }
 .toolbar { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); flex-wrap: wrap; }
+/* [docs65-2.0.0] 原来写的 --radius-md / --radius-sm 在 tokens 里不存在（圆角实际为 0），
+   统一改用 .surface 卡片圆角与 --radius-btn 内嵌圆角 */
 .ledger-box, .order-box {
-  padding: var(--space-3);
+  padding: var(--space-4);
   background: var(--bg-card);
   border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
   margin-bottom: var(--space-3);
 }
-.kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-2); }
-.kpi { padding: var(--space-2); background: var(--bg-page); border-radius: var(--radius-sm); text-align: center; }
-.kpi-num { font-size: var(--font-xl); font-weight: 700; color: var(--brand-primary); font-variant-numeric: tabular-nums; }
-.kpi-label { font-size: var(--font-caption); color: var(--text-muted); margin-top: 2px; }
+.kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-3); }
+.kpi-grid .stat-card { min-width: 0; }
 .status-row, .action-row, .order-actions { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); flex-wrap: wrap; }
 .sub-title { margin: var(--space-4) 0 var(--space-2); font-weight: 600; color: var(--text-primary); }
 .order-line { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-.amount { font-size: var(--font-xl); font-weight: 700; color: var(--color-danger); }
+.amount { font-size: var(--font-xl); font-weight: 700; color: var(--state-danger-text); }
 .muted { font-size: var(--font-caption); color: var(--text-muted); }
 .notice { margin-top: var(--space-2); font-size: var(--font-caption); color: var(--text-muted); }
 </style>

@@ -1,0 +1,10 @@
+{
+  "navigationBarTitleText": "发表评价",
+  "backgroundColor": "#F7F8FA",
+  "usingComponents": {
+    "i-toast": "../../../dist/toast/index",
+    "van-icon": "@vant/weapp/icon/index",
+    "van-button": "@vant/weapp/button/index",
+    "empty-state": "../../../components/empty-state/index"
+  }
+}

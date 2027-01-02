@@ -1,18 +1,14 @@
 <template>
   <div class="v2-page">
-    <div class="page-head">
-      <div>
-        <div class="page-title">账单管理</div>
-        <div class="page-sub">线下转账 → 租客标记已缴 → 房东核验确认到账</div>
-      </div>
-      <div class="page-actions">
+    <PageHeader eyebrow="账单与资金" title="账单管理" sub="线下转账 → 租客标记已缴 → 房东核验确认到账">
+      <template v-slot:actions>
         <el-button size="small" type="primary" v-if="isManagerUser()" @click="openGenerate">生成账单</el-button>
         <el-button size="small" icon="el-icon-refresh" :loading="loading" @click="search">刷新</el-button>
         <!-- [FIX-cta] 手动月结是低频管理员动作，原先用 type=warning 抢走全页唯一强调色，
              与「待确认队列」的橙色徽标互相干扰；降为普通按钮，强调色留给队列计数 -->
         <el-button size="small" v-if="isAdminUser()" @click="schedulerVisible = true">手动月结</el-button>
-      </div>
-    </div>
+      </template>
+    </PageHeader>
 
     <el-alert
       v-if="roleOf() === 0"
@@ -101,7 +97,7 @@
         empty-text="暂无账单"
         @retry="loadList"
       >
-        <el-table :data="list" border size="small" style="width: 100%">
+        <el-table :data="list" size="small" style="width: 100%">
           <el-table-column prop="period" label="账期" width="100"></el-table-column>
           <el-table-column prop="houseTitle" label="房源" show-overflow-tooltip></el-table-column>
           <el-table-column label="应收(元)" width="120" align="right">
@@ -112,8 +108,9 @@
           </el-table-column>
           <el-table-column label="状态" width="120">
             <template slot-scope="scope">
-              <!-- 未知账单状态不要渲染成无字空色块 -->
-              <el-tag v-if="statusKnown(scope.row.billStatus)" :type="tagType(scope.row.billStatus)">{{ statusLabel(scope.row.billStatus) }}</el-tag>
+              <!-- [docs65-2.0.0] 状态改用统一的 StatusBadge（文案与配色都取 constants/enums，
+                   不再在本页维护第二份 tagType 映射）；未知状态仍显式提示，不渲染成无字空色块 -->
+              <StatusBadge v-if="statusKnown(scope.row.billStatus)" type="bill" :value="scope.row.billStatus"></StatusBadge>
               <span v-else class="muted" :title="'未知账单状态：' + scope.row.billStatus">未知状态</span>
             </template>
           </el-table-column>
@@ -160,7 +157,7 @@
           ></el-image>
           <span class="muted">{{ detail.voucherPic }}</span>
         </div>
-        <el-table :data="detail.items || []" size="mini" border>
+        <el-table :data="detail.items || []" size="mini">
           <el-table-column label="项目" width="140">
             <template slot-scope="s">{{ itemTypeLabel(s.row.itemType) }}</template>
           </el-table-column>
@@ -301,11 +298,13 @@ import { base } from '../../config';
 import ListState from '../../components/ListState';
 import AiSuggestionPanel from '../../components/AiSuggestionPanel';
 import MoneyText from '../../components/common/MoneyText';
+import PageHeader from '../../components/common/PageHeader';
+import StatusBadge from '../../components/common/StatusBadge';
 import { BILL_STATUSES, BILL_ITEM_TYPES, BILL_ITEM_TYPES_ALL, BILL_CHANNELS, hasEnum } from '../../constants/enums';
 
 export default {
   name: 'BillManage',
-  components: { ListState, AiSuggestionPanel, MoneyText },
+  components: { ListState, AiSuggestionPanel, MoneyText, PageHeader, StatusBadge },
   data() {
     return {
       loading: false,
@@ -644,34 +643,21 @@ export default {
 
 <style scoped>
 .v2-page { padding: 0; }
-.page-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: var(--space-3);
-}
-.page-title {
-  font-size: var(--font-h1);
-  font-weight: 700;
-  color: var(--text-primary);
-}
-.page-sub {
-  margin-top: var(--space-1);
-  font-size: var(--font-caption);
-  color: var(--text-muted);
-}
-.page-actions {
-  display: flex;
-  gap: var(--space-2);
-}
+/* [docs65-2.0.0] 本地 .page-head / .page-title / .page-sub / .page-actions 已删除：
+   页头改用 PageHeader 组件，样式统一由 App.vue 全局类 + ui.css 提供。
+   （PageHeader 的根节点会带上父组件的 scopeId，本地同名规则会盖掉全局的间距与字号，
+   正是「25 个页头各写一份」的来源。） */
 .role-alert {
   margin-bottom: var(--space-3);
 }
-/* 待确认队列：浅橙警示边框 + 浅底（设计文档 3.6） */
+/* 待确认队列：浅橙警示边框 + 浅底（设计文档 3.6）。
+   [docs65-2.0.0] 原来用 --color-warning（高饱和橙）做整卡边框、底色是 8% 透明橙，
+   和状态标签用的 --state-warning-* 浅色系不是同一套；改成 --state-warning-border / -bg 后，
+   与 StatusBadge、el-alert 的警示色一致，一屏里也不会出现第二种橙。 */
 .pending-card {
   margin-bottom: var(--space-4);
-  border: 1px solid var(--color-warning);
-  background: var(--color-warning-soft);
+  border: 1px solid var(--state-warning-border);
+  background: var(--state-warning-bg);
 }
 .pending-head {
   display: flex;

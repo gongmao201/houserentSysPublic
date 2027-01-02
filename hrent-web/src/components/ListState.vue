@@ -128,8 +128,23 @@ export default {
 </script>
 
 <style scoped>
+/*
+ * [docs65-2.0.0] 三态统一「内嵌灰面」：骨架 / 空态都落在 --bg-subtle 灰面上，
+ * 而不是直接摊在白卡或画布上——原来空态是一大块纯白，页面看起来像没加载完。
+ * 错误态保留 el-alert 自带的语义红底，不套灰面。
+ */
 .list-state__skeleton {
-  padding: var(--space-4) 0;
+  padding: var(--space-4);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-btn);
+}
+
+.list-state__empty {
+  padding: var(--space-4);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-btn);
 }
 
 /* 紧凑空态：仅用于图表卡片，避免多个空图表把页面撑满 */

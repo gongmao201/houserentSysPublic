@@ -99,6 +99,14 @@
         <van-icon name="arrow" size="12px" class="chevron" />
       </view>
     </view>
+    <!-- [rating] 我的评价入口：已退租租约 → 评价房源 / 房东 -->
+    <view class="cell" bindtap="toRating">
+      <text class="cell-label">我的评价</text>
+      <view class="cell-right">
+        <text class="cell-value">退租后 30 天内可评价</text>
+        <van-icon name="arrow" size="12px" class="chevron" />
+      </view>
+    </view>
     <view class="cell" bindtap="toMessage">
       <text class="cell-label">消息中心</text>
       <view class="cell-right">

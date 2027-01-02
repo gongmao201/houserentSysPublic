@@ -1,6 +1,7 @@
 <template>
   <div class="page-head">
     <div class="page-head__main">
+      <div v-if="eyebrow" class="page-eyebrow">{{ eyebrow }}</div>
       <div class="page-title">{{ title }}</div>
       <div v-if="sub" class="page-sub">{{ sub }}</div>
     </div>
@@ -29,7 +30,12 @@ export default {
   name: 'PageHeader',
   props: {
     title: { type: String, required: true },
-    sub: { type: String, default: '' }
+    sub: { type: String, default: '' },
+    /**
+     * [docs65-2.0.0] 可选：标题上方的一行小字，用来说明「这是哪个模块」。
+     * 25 个页面共用一个壳，缺了它每页都只是一句光秃秃的标题，看不出归属。
+     */
+    eyebrow: { type: String, default: '' }
   }
 };
 </script>

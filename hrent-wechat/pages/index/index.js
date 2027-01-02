@@ -129,10 +129,35 @@ Page({
         noMore: noMore,
         loading: false
       })
+      // 评分徽章：列表渲染后再批量补，失败不影响列表
+      this.loadRatings(merged)
       if (done) done()
     }).catch(() => {
       this.setData({ loading: false, error: true })
       if (done) done()
+    })
+  },
+
+  // [rating] 批量拉取当前列表的房源评分徽章：一次 GET，最多 50 个 id；未评价（reviewCount=0）不挂徽章
+  loadRatings(list) {
+    const ids = (list || []).map((h) => h && h.id).filter(Boolean).slice(-50)
+    if (!ids.length) return
+    api.get(path.path.ratingHouses, { ids: ids.join(',') }).then((res) => {
+      const badges = (res && res.data) || []
+      const map = {}
+      badges.forEach((b) => { if (b && b.houseId) map[b.houseId] = b })
+      let changed = false
+      const houseList = this.data.houseList.map((h) => {
+        const b = map[h.id]
+        const count = Number(b && b.reviewCount) || 0
+        const score = Number(b && b.displayScore)
+        if (count <= 0 || !isFinite(score)) return h
+        changed = true
+        return Object.assign({}, h, { _rating: { score: score.toFixed(1), count: count } })
+      })
+      if (changed) this.setData({ houseList })
+    }).catch(() => {
+      // 未登录或接口不可用：仅不显示徽章，不打断首页
     })
   },
 

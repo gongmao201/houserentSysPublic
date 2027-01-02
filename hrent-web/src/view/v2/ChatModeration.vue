@@ -1,12 +1,14 @@
 <template>
   <div class="v2-page">
-    <div class="page-head">
-      <div>
-        <div class="page-title">聊天审核 · 纠纷队列</div>
-        <div class="page-sub">被标记消息 ±5 条上下文；支持警告 / 禁言 / 关闭与哈希链校验（append-only，无删改接口）</div>
-      </div>
-      <el-button type="primary" size="small" :loading="loading" @click="load(1)">刷新队列</el-button>
-    </div>
+    <PageHeader
+      eyebrow="内容与风控"
+      title="聊天审核 · 纠纷队列"
+      sub="被标记消息 ±5 条上下文；支持警告 / 禁言 / 关闭与哈希链校验（append-only，无删改接口）"
+    >
+      <template v-slot:actions>
+        <el-button type="primary" size="small" :loading="loading" @click="load(1)">刷新队列</el-button>
+      </template>
+    </PageHeader>
 
     <ListState
       :loading="loading"
@@ -104,10 +106,11 @@
 import { v2 } from '../../network/v2';
 import { onErr } from './common';
 import ListState from '../../components/ListState';
+import PageHeader from '../../components/common/PageHeader';
 
 export default {
   name: 'ChatModeration',
-  components: { ListState },
+  components: { ListState, PageHeader },
   data() {
     return {
       loading: false,

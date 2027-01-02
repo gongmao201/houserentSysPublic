@@ -1,0 +1,94 @@
+/**pages/rating/rate/rate.wxss · 评价提交 · 令牌驱动（无硬编码色值，字号 ≥26rpx） */
+page {
+  background: var(--bg-page);
+}
+
+.page {
+  min-height: 100vh;
+  padding: 24rpx 24rpx 48rpx;
+  box-sizing: border-box;
+}
+
+.pad {
+  padding-top: 120rpx;
+}
+
+.card {
+  margin-bottom: 20rpx;
+  padding: 28rpx;
+  border-radius: 20rpx;
+  background: var(--bg-card);
+  box-shadow: var(--app-shadow-card);
+}
+
+.target-label,
+.block-label {
+  font-size: var(--app-font-caption);
+  color: var(--text-muted);
+}
+
+.target-name {
+  margin-top: 8rpx;
+  font-size: 32rpx;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.target-tip {
+  margin-top: 10rpx;
+  font-size: var(--app-font-caption);
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.block-label {
+  margin-top: 8rpx;
+}
+
+.stars {
+  display: flex;
+  align-items: center;
+  margin: 12rpx 0 28rpx;
+}
+
+.star {
+  margin-right: 12rpx;
+  font-size: 64rpx;
+  line-height: 1;
+  color: var(--border-base);
+}
+
+.star-on {
+  color: var(--brand-accent);
+}
+
+.score-num {
+  margin-left: 12rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--brand-accent-ink);
+}
+
+.content-input {
+  margin-top: 12rpx;
+  width: 100%;
+  min-height: 200rpx;
+  padding: 20rpx;
+  box-sizing: border-box;
+  border-radius: 16rpx;
+  background: var(--bg-sunken);
+  font-size: 28rpx;
+  line-height: 1.6;
+  color: var(--text-primary);
+}
+
+.counter {
+  margin-top: 8rpx;
+  text-align: right;
+  font-size: var(--app-font-caption);
+  color: var(--text-subtle);
+}
+
+.footer {
+  padding: 12rpx 4rpx 0;
+}

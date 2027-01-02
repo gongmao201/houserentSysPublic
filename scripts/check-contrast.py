@@ -52,9 +52,28 @@ def find_color(node, key):
     return None
 
 
-# (展示名, 前景 key, 背景 key/字面色, 阈值, 阈值说明)
-# key 名取自 tokens.json 的真实字段（color.text.muted / color.state.warningText ...），
-# 用 find_color 递归查，避免写死层级后一改结构就查不到。
+def resolve(node, ref):
+    """把 CASES 里的颜色引用解析成 #RRGGBB。
+
+    支持三种写法：
+      1) 字面量  "#FFFFFF"
+      2) 点号路径 "color.sidebar.text"（[docs65-2.0.0] 新增，避免同名键歧义）
+      3) 单键名  "warningText"（沿用原有递归查找，兼容既有 10 组）
+    """
+    if ref.startswith("#"):
+        return ref
+    if "." in ref:
+        cur = node
+        for part in ref.split("."):
+            if not isinstance(cur, dict) or part not in cur:
+                return None
+            cur = cur[part]
+        return cur if isinstance(cur, str) and cur.startswith("#") else None
+    return find_color(node, ref)
+
+
+# (展示名, 前景 ref, 背景 ref, 阈值, 阈值说明)
+# ref 取自 tokens.json 的真实字段；带点号的是完整路径，单键名的走递归查找。
 CASES = [
     ("状态-警告", "warningText", "warningBg", 4.5, "正文"),
     ("状态-成功", "successText", "successBg", 4.5, "正文"),
@@ -66,6 +85,26 @@ CASES = [
     ("辅助文字-页面底", "muted", "#F5F7FA", 4.5, "正文"),
     ("正文-白底", "inkStrong", "#FFFFFF", 4.5, "正文"),
     ("主色-反白", "#FFFFFF", "primary", 4.5, "正文"),
+    # ---- [docs65-2.0.0] 深墨蓝侧栏 4 组 ----
+    ("侧栏-菜单文字", "color.sidebar.text", "color.sidebar.bg", 4.5, "正文"),
+    ("侧栏-次级文字", "color.sidebar.textMuted", "color.sidebar.bg", 4.5, "正文"),
+    ("侧栏-激活文字", "color.sidebar.textActive", "color.sidebar.activeBg", 4.5, "正文"),
+    ("侧栏-悬停文字", "color.sidebar.textActive", "color.sidebar.hover", 4.5, "正文"),
+    # ---- [docs65-2.0.0] 图表类别色 6 组（非文本，3:1）----
+    ("图表-cat1", "color.chart.cat1", "#FFFFFF", 3.0, "非文本 UI"),
+    ("图表-cat2", "color.chart.cat2", "#FFFFFF", 3.0, "非文本 UI"),
+    ("图表-cat3", "color.chart.cat3", "#FFFFFF", 3.0, "非文本 UI"),
+    ("图表-cat4", "color.chart.cat4", "#FFFFFF", 3.0, "非文本 UI"),
+    ("图表-cat5", "color.chart.cat5", "#FFFFFF", 3.0, "非文本 UI"),
+    ("图表-cat6", "color.chart.cat6", "#FFFFFF", 3.0, "非文本 UI"),
+    # ---- [docs65-2.0.0] 图表顺序色阶 5 组（非文本，3:1）----
+    ("图表-seq1", "color.chart.seq1", "#FFFFFF", 3.0, "非文本 UI"),
+    ("图表-seq2", "color.chart.seq2", "#FFFFFF", 3.0, "非文本 UI"),
+    ("图表-seq3", "color.chart.seq3", "#FFFFFF", 3.0, "非文本 UI"),
+    ("图表-seq4", "color.chart.seq4", "#FFFFFF", 3.0, "非文本 UI"),
+    ("图表-seq5", "color.chart.seq5", "#FFFFFF", 3.0, "非文本 UI"),
+    # ---- [docs65-2.0.0] 中性业务标签 1 组（复用现有 state 令牌）----
+    ("中性标签-文字", "color.state.bodyInk", "color.state.surfaceMuted", 4.5, "正文"),
 ]
 
 
@@ -79,8 +118,8 @@ def main():
     print("== tokens.json 对比度（WCAG 2.1 相对亮度公式）==")
     bad = []
     for name, fg_key, bg_key, need, note in CASES:
-        fg = fg_key if fg_key.startswith("#") else find_color(data, fg_key)
-        bg = bg_key if bg_key.startswith("#") else find_color(data, bg_key)
+        fg = resolve(data, fg_key)
+        bg = resolve(data, bg_key)
         if not fg or not bg:
             print("  ? %-18s 令牌缺失（%s / %s）" % (name, fg_key, bg_key))
             bad.append(name + " 令牌缺失")
@@ -93,7 +132,7 @@ def main():
         if not ok:
             bad.append("%s %.2f:1" % (name, ratio))
 
-    print("== 结论 ==")
+    print("== 结论（%d 组）==" % len(CASES))
     if bad:
         print("  %d 组低于 AA/AA-非文本阈值：%s" % (len(bad), ", ".join(bad)))
         return 1 if strict else 0

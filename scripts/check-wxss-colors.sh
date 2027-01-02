@@ -28,7 +28,7 @@ fi
 # 适老化字号棘轮：正文级样式禁止低于 26rpx。
 # 存量还很多，一次性清零不现实，所以记一个只许下降的基线：改坏（新增小字号）会被拦下，
 # 顺手修掉几处则把下面的数字同步调小。
-MAX_SMALL_FONT=96
+MAX_SMALL_FONT=80
 SMALL="$(grep -rnoE 'font-size:[[:space:]]*(1[0-9]|2[0-5])rpx' "$PAGES" --include='*.wxss' 2>/dev/null | wc -l | tr -d ' ')"
 
 if [ "${SMALL:-0}" -gt "$MAX_SMALL_FONT" ]; then

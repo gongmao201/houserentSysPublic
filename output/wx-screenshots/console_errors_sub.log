@@ -1,0 +1,64 @@
+===== [100] pages/contract/list/list =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "" } 
+
+===== [101] pages/contract/detail/detail =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "" } 
+
+===== [102] pages/bill/list =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "" } 
+
+===== [103] pages/bill/detail =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "" } 
+
+===== [104] pages/repair/list =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "" } 
+
+===== [105] pages/repair/submit =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "" } 
+
+===== [106] pages/chat/list =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "" } 
+
+===== [107] pages/chat/room =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "" } 
+
+===== [108] pages/layout/editor/editor =====
+    "success": true,
+    "success": true,
+    "imageWidth": 401,
+    "imageHeight": 867
+CONSOLE_ERRORS:   "result": "" } 
+
+DONE sub pages: 9

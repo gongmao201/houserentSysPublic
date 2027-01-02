@@ -1,12 +1,6 @@
 <template>
   <div class="houseRenting">
-    <!-- 统一页面头：标题 + 一句话说明（样式在 App.vue 全局 .page-head） -->
-    <div class="page-head">
-      <div>
-        <div class="page-title">在租列表</div>
-        <div class="page-sub">当前所有生效中的租约，可按房源编号筛选；合同可在行内直接打开</div>
-      </div>
-    </div>
+    <PageHeader eyebrow="资产与租金" title="在租列表" sub="当前所有生效中的租约，可按房源编号筛选；合同可在行内直接打开" />
 
     <el-form :inline="true" :model="searchRenting" class="searchRenting" size="small">
       <el-form-item label="房源编号">
@@ -63,10 +57,11 @@
 import { base } from "../../config";
 import { applyPage } from "../../utils/page";
 import ListState from "../../components/ListState";
+import PageHeader from "../../components/common/PageHeader";
 
 export default {
   name: "HouseRenting",
-  components: { ListState },
+  components: { ListState, PageHeader },
   data() {
     return {
       baseUrl: base.picLocal,

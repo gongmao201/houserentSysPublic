@@ -1,0 +1,252 @@
+/**
+ * 共享 UI 层（手写，只允许 var(--token)，禁止出现色值字面量）。
+ *
+ * 引入顺序：main.js 里排在 element-overrides.css 之后，因此这里的全局类
+ * 会压过 Element 的同级选择器；页面 scoped 样式因为带 [data-v-*] 属性，
+ * 优先级仍然高于这里，页面私有样式不会被意外改掉（除非页面自己删掉重复定义）。
+ *
+ * [docs65-2.0.0] 前端美学升级：把「表面三级 / 页头节奏 / 筛选工具条 / 中性标签 /
+ * 图表容器」这些跨页面重复的样式收成全局类，页面不再各写一份。
+ */
+
+/* ---------- 表面三级：外壳（侧栏）→ 画布（--bg-page）→ 卡片（.surface）/ 内嵌灰面（.surface--inset） ---------- */
+.surface {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.surface--inset {
+  background-color: var(--bg-subtle);
+  border: 0;
+  border-radius: var(--radius-btn);
+  box-shadow: none;
+}
+
+.surface--flat {
+  box-shadow: none;
+}
+
+.surface--hover,
+.stat-card {
+  transition: box-shadow var(--motion-base) var(--motion-ease),
+    transform var(--motion-base) var(--motion-ease);
+}
+
+.surface--hover:hover,
+.stat-card:hover {
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-2px);
+}
+
+/* 可点击表面：鼠标与键盘都要有反馈 */
+.surface--clickable {
+  cursor: pointer;
+}
+
+.surface--clickable:focus-visible,
+.stat-card:focus-visible,
+.filter-chip:focus-visible,
+.tag-chip:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focusRing);
+}
+
+/* ---------- 页面节奏 ---------- */
+.page-head {
+  margin-bottom: var(--space-5);
+}
+
+.page-title {
+  letter-spacing: -0.01em;
+}
+
+/* 标题上方的小字归属提示（PageHeader 的 eyebrow） */
+.page-eyebrow {
+  margin-bottom: var(--space-1);
+  font-size: var(--font-caption);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+/* 分组标题：标题 + 说明 + 右侧工具 */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-6) 0 var(--space-3);
+}
+
+.section-head:first-child {
+  margin-top: 0;
+}
+
+.section-head__title {
+  font-size: var(--font-h2);
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.section-head__sub {
+  font-size: var(--font-caption);
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.section-head__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+/* ---------- 筛选工具条 ---------- */
+.filter-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.filter-toolbar__label {
+  font-size: var(--font-caption);
+  color: var(--text-muted);
+}
+
+.filter-toolbar__spacer {
+  flex: 1 1 auto;
+}
+
+.filter-toolbar__count {
+  font-size: var(--font-caption);
+  color: var(--text-muted);
+}
+
+/* 筛选胶囊：默认中性灰，激活才用品牌蓝（一屏只有一个高饱和色块的原则） */
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: var(--font-caption);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--motion-ease),
+    border-color var(--motion-fast) var(--motion-ease),
+    color var(--motion-fast) var(--motion-ease);
+}
+
+.filter-chip:hover {
+  background-color: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.filter-chip.is-active {
+  background-color: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: var(--text-inverse);
+  font-weight: 600;
+}
+
+/* ---------- 中性业务标签（房源标签等；语义色只留给状态） ---------- */
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 22px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-tag);
+  background-color: var(--state-surface-muted);
+  color: var(--state-body-ink);
+  font-size: var(--font-caption);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.tag-chip__dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+/* ---------- 表格单元格两行结构 ---------- */
+.cell-main {
+  font-size: var(--font-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.cell-sub {
+  font-size: var(--font-caption);
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.cell-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 弹窗里的键值对详情 ---------- */
+.kv-grid {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: var(--space-2) var(--space-4);
+  align-items: baseline;
+}
+
+.kv-grid__k {
+  font-size: var(--font-caption);
+  color: var(--text-muted);
+}
+
+.kv-grid__v {
+  font-size: var(--font-sm);
+  color: var(--text-primary);
+  word-break: break-all;
+}
+
+/* ---------- 大号数字 ---------- */
+.num-kpi {
+  font-size: var(--font-kpi);
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * 图表容器必须是全局类：<slot> 里的内容拿不到父组件的 scopeId，
+ * 写在 ChartCard 的 scoped 样式里会命中不到，图表塌成 0 高（docs/60 FIX-trend-blank 的教训）。
+ */
+.chart-fill {
+  width: 100%;
+  height: 100%;
+  min-height: 180px;
+}
+
+/* ---------- 系统开启「减少动态效果」时不做位移 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .surface--hover:hover,
+  .stat-card:hover {
+    transform: none;
+  }
+}

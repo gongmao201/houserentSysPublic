@@ -1,12 +1,6 @@
 <template>
   <div class="lookHouseApply">
-    <!-- 统一页面头：标题 + 一句话说明（样式在 App.vue 全局 .page-head） -->
-    <div class="page-head">
-      <div>
-        <div class="page-title">看房申请</div>
-        <div class="page-sub">租客预约看房的申请列表，通过或驳回后会通知租客</div>
-      </div>
-    </div>
+    <PageHeader eyebrow="找房租房" title="看房申请" sub="租客预约看房的申请列表，通过或驳回后会通知租客" />
 
     <el-tabs type="card" @edit="handleTabsEdit" v-model="tableTabsValue">
       <el-tab-pane label="看房申请列表" name="lookHouseApplyList">
@@ -385,10 +379,11 @@ import { base } from "../../config";
 import { baseMessage } from "../../network/message";
 import { applyPage } from "../../utils/page";
 import ListState from "../../components/ListState";
+import PageHeader from "../../components/common/PageHeader";
 
 export default {
   name: "LookHouseApply",
-  components: { ListState },
+  components: { ListState, PageHeader },
   data() {
     return {
       baseUrl: base.picLocal,

@@ -99,7 +99,7 @@
                 </div>
               </div>
             </div>
-            <div v-if="hasDimensions" ref="radar" class="radar"></div>
+            <div v-if="hasDimensions" ref="radar" class="radar chart-fill"></div>
           </div>
         </ListState>
       </div>
@@ -143,7 +143,7 @@
 import { base } from '../config';
 import { v2 } from '../network/v2';
 import { HOUSE_DIMENSIONS, LANDLORD_DIMENSIONS } from '../constants/enums';
-import echarts, { tokenColor } from '../utils/echarts';
+import { renderChart, disposeCharts } from '../utils/chart';
 import ListState from './ListState';
 
 export default {
@@ -162,7 +162,8 @@ export default {
       ratingError: null,
       summary: null,
       reviews: [],
-      radarChart: null,
+      // [docs65-2.0.0] 图表实例统一放这里，由 utils/chart.js 管理（原来自己 init/dispose）
+      charts: {},
       collected: false,
       collectionId: '',
       favBusy: false
@@ -323,24 +324,20 @@ export default {
       const keys = Object.keys(dims);
       const indicator = keys.map(k => ({ name: this.dimensionLabel(k), max: 5 }));
       const values = keys.map(k => Number(dims[k]) || 0);
-      if (!this.radarChart) {
-        this.radarChart = echarts.init(this.$refs.radar);
-      }
-      this.radarChart.setOption({
+      // [docs65-2.0.0] 走统一出口：主题、0 宽高重试、抽屉重开后的 DOM 重建都由 renderChart 处理；
+      // 不再自己 init，也不再写 itemStyle 硬编码色
+      renderChart(this.$refs.radar, {
         tooltip: {},
         radar: { indicator: indicator, radius: '62%' },
         series: [{
           type: 'radar',
           data: [{ value: values, name: '评分维度' }],
-          itemStyle: { color: tokenColor('--brand-primary') }
+          areaStyle: { opacity: 0.16 }
         }]
-      }, true);
+      }, this.charts, 'radar');
     },
     disposeRadar() {
-      if (this.radarChart) {
-        this.radarChart.dispose();
-        this.radarChart = null;
-      }
+      disposeCharts(this.charts);
     }
   },
   beforeDestroy() {

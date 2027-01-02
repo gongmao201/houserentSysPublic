@@ -18,6 +18,8 @@
     "pages/userInfo/viewed/viewed",
     "pages/index/hotRank/hotRank",
     "pages/userInfo/agreement",
+    "pages/rating/list/list",
+    "pages/rating/rate/rate",
     "pages/preview3d/webview"
   ],
   "subPackages": [
@@ -76,7 +78,7 @@
     }
   },
   "window": {
-    "backgroundColor": "#F7F8FA",
+    "backgroundColor": "#F5F7FA",
     "backgroundTextStyle": "dark",
     "navigationBarBackgroundColor": "#FFFFFF",
     "navigationBarTitleText": "HouseRent 租房",
@@ -84,6 +86,10 @@
   },
   "tabBar": {
     "custom": true,
+    "color": "#667085",
+    "selectedColor": "#0B6EF8",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
     "list": [
       {
         "pagePath": "pages/index/index",

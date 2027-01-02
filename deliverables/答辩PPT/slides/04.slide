@@ -1,0 +1,35 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', padding: 0 }}>
+  <Box style={{ height: 8, background: '#1E4FA8' }} />
+  <Box style={{ padding: '22px 40px 0 40px', gap: 12 }}>
+    <Box style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 44 }}>
+      <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#0E3F8C' }}>需求分析：三类角色与九个业务域</Text>
+      <Text style={{ fontSize: 16, color: '#4A5568' }}>02 · 需求分析</Text>
+    </Box>
+    <Box style={{ height: 1, background: '#D6DCE5' }} />
+  </Box>
+  <Box style={{ padding: '14px 40px 0 40px', flexDirection: 'row', gap: 26, height: 540 }}>
+    <Box style={{ width: 590, flexDirection: 'column' }}>
+      <Image src="assets/usecase.png" style={{ width: 590, height: 462, objectFit: 'contain' }} />
+      <Text style={{ fontSize: 15, color: '#4A5568', marginTop: 8 }}>图 1　系统用例图：租客、房东、管理员三类参与者与主要用例</Text>
+    </Box>
+    <Box style={{ flex: 1, flexDirection: 'column', gap: 14 }}>
+      {[
+        { r: '租客 role=0', d: '微信小程序端：搜索筛选、预约看房、提交申请、签署合同、账单支付、报修、评价与申诉、站内消息' },
+        { r: '房东 role=1', d: 'Web 管理端：发布与上下架房源、审批看房与申请、发起合同、生成并核销账单、处理报修、押金结算、数据看板' },
+        { r: '管理员 role=2', d: '在房东能力之上：房源审核、用户与菜单管理、评分核验与申诉仲裁、内容审核、AI 配置与平台对账' },
+      ].map((x) => (
+        <Box style={{ background: '#F0F5FC', borderRadius: 10, padding: '14px 20px', border: '1px solid #D6DCE5' }}>
+          <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#1E4FA8' }}>{x.r}</Text>
+          <Text style={{ fontSize: 18, color: '#4A5568', lineHeight: 1.45, marginTop: 6 }}>{x.d}</Text>
+        </Box>
+      ))}
+      <Box style={{ background: '#FFFFFF', borderRadius: 10, padding: '14px 20px', border: '1px solid #1E4FA8' }}>
+        <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.5 }}>九个业务域统一使用 <span style={{ fontWeight: 'bold', color: '#0E3F8C' }}>/api/v2</span> 前缀：评价、租约、报修、账单、押金与支付、合同、AI、文件、即时通讯。</Text>
+      </Box>
+    </Box>
+  </Box>
+  <Box style={{ position: 'absolute', left: 40, right: 40, bottom: 16, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>房屋租赁管理系统 · 软件工程课程设计答辩</Text>
+    <Text style={{ fontSize: 14, color: '#1E4FA8' }}>04</Text>
+  </Box>
+</Slide>

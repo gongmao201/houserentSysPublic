@@ -1,11 +1,10 @@
 <template>
   <div class="v2-page">
-    <div class="page-head">
-      <div>
-        <div class="page-title">评分管理</div>
-        <div class="page-sub">平台核验分 + 用户均分合成展示分；评价不足 3 条时启用「新上」保护</div>
-      </div>
-    </div>
+    <PageHeader
+      eyebrow="工单与评价"
+      title="评分管理"
+      sub="平台核验分 + 用户均分合成展示分；评价不足 3 条时启用「新上」保护"
+    />
 
     <el-card class="query-card" shadow="never">
       <el-form :inline="true" size="small">
@@ -24,10 +23,10 @@
     </el-card>
 
     <el-row :gutter="12" v-if="summary" class="metric-row">
-      <el-col :span="6"><el-card shadow="never"><div class="metric-label">平台核验分</div><div class="metric-value tabular-nums">{{ show(summary.officialScore) }}</div></el-card></el-col>
-      <el-col :span="6"><el-card shadow="never"><div class="metric-label">用户均分</div><div class="metric-value tabular-nums">{{ show(summary.userScore) }}</div></el-card></el-col>
-      <el-col :span="6"><el-card shadow="never"><div class="metric-label">展示分</div><div class="metric-value tabular-nums">{{ show(summary.displayScore) }}</div></el-card></el-col>
-      <el-col :span="6"><el-card shadow="never"><div class="metric-label">有效评价数</div><div class="metric-value tabular-nums">{{ summary.reviewCount || 0 }}</div></el-card></el-col>
+      <el-col :span="6"><StatCard label="平台核验分" :value="show(summary.officialScore)" unit="/ 5" icon="el-icon-s-check" tone="brand" /></el-col>
+      <el-col :span="6"><StatCard label="用户均分" :value="show(summary.userScore)" unit="/ 5" icon="el-icon-user" tone="info" /></el-col>
+      <el-col :span="6"><StatCard label="展示分" :value="show(summary.displayScore)" unit="/ 5" icon="el-icon-star-on" tone="success" /></el-col>
+      <el-col :span="6"><StatCard label="有效评价数" :value="summary.reviewCount || 0" unit="条" icon="el-icon-chat-line-round" tone="neutral" /></el-col>
     </el-row>
 
     <el-row :gutter="16" class="main-row">
@@ -74,7 +73,7 @@
                   </div>
                 </div>
               </div>
-              <div v-if="hasDimensions" ref="radar" class="radar"></div>
+              <div v-if="hasDimensions" ref="radar" class="radar chart-fill"></div>
               <div v-else class="muted">暂无维度分</div>
               <div v-if="hasDimensions" class="dim-text">维度：{{ formatDimensions(summary.dimensions) }}</div>
             </div>
@@ -141,7 +140,7 @@
         compact
         @retry="loadSummary"
       >
-        <el-table :data="reviews" border size="small" style="width: 100%">
+        <el-table :data="reviews" size="small" style="width: 100%">
           <el-table-column prop="userName" label="用户" width="100"></el-table-column>
           <el-table-column prop="score" label="评分" width="80"></el-table-column>
           <el-table-column prop="content" label="内容" show-overflow-tooltip></el-table-column>
@@ -209,7 +208,9 @@
 import { v2 } from '../../network/v2';
 import { onErr } from './common';
 import ListState from '../../components/ListState';
-import echarts, { tokenColor } from '../../utils/echarts';
+import PageHeader from '../../components/common/PageHeader';
+import StatCard from '../../components/common/StatCard';
+import { renderChart, resizeCharts, disposeCharts } from '../../utils/chart';
 import {
   AUDIT_KEYS,
   AUDIT_LABELS,
@@ -220,7 +221,7 @@ import {
 
 export default {
   name: 'RatingManage',
-  components: { ListState },
+  components: { ListState, PageHeader, StatCard },
   data() {
     return {
       loading: false,
@@ -245,7 +246,8 @@ export default {
       auditDetail: null,
       auditKeys: AUDIT_KEYS,
       auditLabels: AUDIT_LABELS,
-      radarChart: null
+      // [docs65-2.0.0] 图表实例统一放这里，由 utils/chart.js 的 renderChart/resizeCharts/disposeCharts 管理
+      charts: {}
     };
   },
   computed: {
@@ -426,27 +428,23 @@ export default {
       const self = this;
       const indicator = keys.map(function (k) { return { name: self.dimensionLabel(k), max: 5 }; });
       const values = keys.map(function (k) { return Number(dims[k]) || 0; });
-      if (!this.radarChart) {
-        this.radarChart = echarts.init(this.$refs.radar);
-      }
-      this.radarChart.setOption({
+      // [docs65-2.0.0] 走统一出口：主题、0 宽高重试、DOM 重建 dispose 都由 renderChart 处理；
+      // 不再自己 init / 不再写 itemStyle 硬编码色（主题的 color 序列已按 --chart-cat1..6 注入）
+      renderChart(this.$refs.radar, {
         tooltip: {},
         radar: { indicator: indicator, radius: '62%' },
         series: [{
           type: 'radar',
           data: [{ value: values, name: '评分维度' }],
-          itemStyle: { color: tokenColor('--brand-primary') }
+          areaStyle: { opacity: 0.16 }
         }]
-      }, true);
+      }, this.charts, 'radar');
     },
     resizeRadar() {
-      if (this.radarChart) { this.radarChart.resize(); }
+      resizeCharts(this.charts);
     },
     disposeRadar() {
-      if (this.radarChart) {
-        this.radarChart.dispose();
-        this.radarChart = null;
-      }
+      disposeCharts(this.charts);
     },
     onError: function (err) { onErr(this, err, 'rating'); }
   }
@@ -455,35 +453,14 @@ export default {
 
 <style scoped>
 .v2-page { padding: 0; }
-.page-head {
-  margin-bottom: var(--space-3);
-}
-.page-title {
-  font-size: var(--font-h1);
-  font-weight: 700;
-  color: var(--text-primary);
-}
-.page-sub {
-  margin-top: var(--space-1);
-  font-size: var(--font-caption);
-  color: var(--text-muted);
-}
+/* [docs65-2.0.0] 本地 .page-head / .page-title / .page-sub 已删除：页头改用 PageHeader 组件。
+   .metric-label / .metric-value 也已删除：4 张指标卡改用 StatCard。 */
 .query-card {
   margin-bottom: var(--space-3);
   border-color: var(--border-light);
 }
 .metric-row {
   margin-bottom: var(--space-4);
-}
-.metric-label {
-  color: var(--text-muted);
-  font-size: var(--font-caption);
-}
-.metric-value {
-  font-size: var(--font-kpi);
-  font-weight: 700;
-  margin-top: var(--space-2);
-  color: var(--text-primary);
 }
 .main-row {
   margin-bottom: var(--space-4);
@@ -512,7 +489,7 @@ export default {
   min-width: 96px;
 }
 .score-value {
-  font-size: var(--font-kpi);
+  font-size: var(--font-display);
   font-weight: 700;
   color: var(--text-primary);
   line-height: 36px;

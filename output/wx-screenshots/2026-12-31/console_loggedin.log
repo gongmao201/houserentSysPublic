@@ -1,0 +1,79 @@
+
+    "success": true,
+    "success": true,
+    "imageWidth": 407,
+        "route": "pages/userInfo/myInfo",         "len": 0,         "count": {         "needLogin": false,         "error": false,         "loading": false
+CONSOLE_ERRORS: "result": ""
+
+    "success": true,
+    "success": true,
+    "imageWidth": 407,
+        "route": "pages/userInfo/message/message",         "len": 6,         "count": 0,         "needLogin": false,         "error": false,         "loading": false
+CONSOLE_ERRORS: "result": ""
+
+    "success": true,
+    "success": true,
+    "imageWidth": 407,
+        "route": "pages/userInfo/collection/collection",         "len": 3,         "count": 3,         "needLogin": false,         "error": false,         "loading": false
+CONSOLE_ERRORS: "result": ""
+
+    "success": true,
+    "success": true,
+    "imageWidth": 407,
+        "route": "pages/userInfo/renting/renting",         "len": 1,         "count": 0,         "needLogin": false,         "error": false,         "loading": false
+CONSOLE_ERRORS: "result": ""
+
+    "success": true,
+    "success": true,
+    "imageWidth": 407,
+        "route": "pages/userInfo/viewed/viewed",         "len": 0,         "count": 0,         "needLogin": false,         "error": false,         "loading": false
+CONSOLE_ERRORS: "result": ""
+
+    "success": true,
+    "success": true,
+    "imageWidth": 407,
+        "route": "pages/index/index",         "len": 5,         "count": 59,         "needLogin": false,         "error": false,         "loading": false
+CONSOLE_ERRORS: "result": ""
+
+    "success": true,
+    "success": true,
+    "imageWidth": 407,
+        "route": "pages/ai/recommend",         "len": 0,         "count": 0,         "needLogin": false,         "error": false,         "loading": false
+CONSOLE_ERRORS: "result": ""
+
+    "success": true,
+    "success": true,
+    "imageWidth": 407,
+        "route": "pages/contract/list/list",         "len": 1,         "count": 1,         "needLogin": false,         "error": false,         "loading": false
+CONSOLE_ERRORS: "result": ""
+
+    "success": true,
+    "success": true,
+    "imageWidth": 407,
+        "route": "pages/bill/list",         "len": 0,         "count": 0,         "needLogin": false,         "error": false,         "loading": false
+CONSOLE_ERRORS: "result": ""
+
+    "success": true,
+    "success": true,
+    "imageWidth": 407,
+        "route": "pages/repair/list",         "len": 2,         "count": 0,         "needLogin": false,         "error": false,         "loading": false
+CONSOLE_ERRORS: "result": ""
+
+    "success": true,
+    "success": true,
+    "imageWidth": 407,
+        "route": "pages/chat/list",         "len": 0,         "count": 0,         "needLogin": false,         "error": false,         "loading": false
+CONSOLE_ERRORS: "result": ""
+
+    "success": true,
+    "success": true,
+    "imageWidth": 407,
+        "route": "pages/apply/apply",         "len": 2,         "count": 0,         "needLogin": false,         "error": false,         "loading": false
+CONSOLE_ERRORS: "result": ""
+
+    "success": true,
+    "success": true,
+    "imageWidth": 407,
+        "route": "pages/rating/list/list",         "len": 3,         "count": 3,         "needLogin": false,         "error": false,         "loading": false
+CONSOLE_ERRORS: "result": ""
+

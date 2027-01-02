@@ -1,0 +1,43 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', fontFamily: 'Arial', eaFontFamily: 'Microsoft YaHei', padding: 0 }}>
+  <Box style={{ height: 8, background: '#1E4FA8' }} />
+  <Box style={{ padding: '22px 40px 0 40px', gap: 12 }}>
+    <Box style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 44 }}>
+      <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#0E3F8C' }}>测试结论、不足与下一步</Text>
+      <Text style={{ fontSize: 16, color: '#4A5568' }}>05 · 测试与质量</Text>
+    </Box>
+    <Box style={{ height: 1, background: '#D6DCE5' }} />
+  </Box>
+  <Box style={{ padding: '14px 40px 0 40px', height: 540 }}>
+    <Box style={{ flexDirection: 'row', gap: 16, height: 152 }}>
+      {[
+        { n: '24 / 24', t: '功能用例通过', d: '含评价闭环 6 条关键用例' },
+        { n: '8 / 8', t: '安全用例通过', d: '越权、失效令牌与重复提交均被拦截' },
+        { n: '6 / 6', t: '性能与并发达标', d: '并发只写一次，压缩与包体达到目标' },
+      ].map((k) => (
+        <Box style={{ flex: 1, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: '14px 22px' }}>
+          <Text style={{ fontSize: 50, fontWeight: 'bold', color: '#1E4FA8', lineHeight: 1 }}>{k.n}</Text>
+          <Text style={{ fontSize: 21, fontWeight: 'bold', color: '#1A2230', marginTop: 10 }}>{k.t}</Text>
+          <Text style={{ fontSize: 16, color: '#4A5568', marginTop: 4 }}>{k.d}</Text>
+        </Box>
+      ))}
+    </Box>
+    <Box style={{ flexDirection: 'row', gap: 18, marginTop: 18, height: 200 }}>
+      <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 12, padding: '16px 22px' }}>
+        <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#0E3F8C' }}>结论</Text>
+        <Text style={{ fontSize: 18, color: '#4A5568', lineHeight: 1.5, marginTop: 8 }}>三类角色主流程可完整走通，评价窗口、评分汇总与列表展示一致；并发审批与押金只有一次成功写入；安全拦截与包体、传输优化达到预期，系统满足需求规格说明书的验收标准，可以进入演示与答辩。</Text>
+      </Box>
+      <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 12, padding: '16px 22px' }}>
+        <Text style={{ fontSize: 24, fontWeight: 'bold', color: '#1E4FA8' }}>不足与下一步</Text>
+        <Text style={{ fontSize: 18, color: '#4A5568', lineHeight: 1.5, marginTop: 8 }}>Docker 与 Nginx 部署、真机运行、真实支付渠道与云端大模型尚未实测；令牌吊销依赖 Redis，未部署时降级为不生效。下一步补充追评与图片评价、接入订阅消息、完善容器化部署与监控。</Text>
+      </Box>
+    </Box>
+    <Box style={{ marginTop: 18, height: 104, background: '#F0F5FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: '14px 24px', flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+      <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#0E3F8C', width: 150, lineHeight: 1.4 }}>交付物</Text>
+      <Text style={{ flex: 1, fontSize: 18, color: '#1A2230', lineHeight: 1.5 }}>可行性分析报告、需求规格说明书、设计文档、测试报告、课程设计报告、答辩演示文稿，以及包含 README、源码与测试脚本的 GitHub 仓库。</Text>
+    </Box>
+  </Box>
+  <Box style={{ position: 'absolute', left: 40, right: 40, bottom: 16, flexDirection: 'row', justifyContent: 'space-between' }}>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>房屋租赁管理系统 · 软件工程课程设计答辩</Text>
+    <Text style={{ fontSize: 14, color: '#4A5568' }}>13</Text>
+  </Box>
+</Slide>

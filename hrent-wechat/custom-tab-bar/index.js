@@ -6,6 +6,24 @@ const TABS = [
   { pagePath: '/pages/userInfo/myInfo', text: '我的', icon: 'icon_my', iconOn: 'icon_my_select' }
 ]
 
+// 统一路径口径：去掉 query、补齐前导 /，避免页面传入 'pages/ai/recommend?from=x' 时选中态匹配不上
+function normalizePath(path) {
+  var p = String(path || '').split('?')[0].trim()
+  if (!p) return ''
+  return p.charAt(0) === '/' ? p : '/' + p
+}
+
+// 当前真实页面路由（页面若漏调 sync，tabBar 也能按实际页面高亮，不会停在首页选中态）
+function currentRoute() {
+  try {
+    var pages = typeof getCurrentPages === 'function' ? getCurrentPages() : []
+    var top = pages && pages.length ? pages[pages.length - 1] : null
+    return normalizePath(top && top.route)
+  } catch (e) {
+    return ''
+  }
+}
+
 Component({
   data: {
     list: [],
@@ -14,14 +32,14 @@ Component({
 
   lifetimes: {
     attached() {
-      this.sync(this.data.current || '/pages/index/index')
+      this.sync(currentRoute() || this.data.current || '/pages/index/index')
     }
   },
 
   pageLifetimes: {
     show() {
-      // 每次回到 tab 页时重算，保证切换账号后立即生效
-      this.sync(this.data.current)
+      // 每次回到 tab 页时按真实路由重算，保证切换账号/直接 switchTab 后高亮与配色都正确
+      this.sync(currentRoute() || this.data.current)
     }
   },
 
@@ -34,7 +52,8 @@ Component({
 
     // path：当前页路径；不传则沿用上一次
     sync(path) {
-      const current = path || this.data.current || '/pages/index/index'
+      const incoming = normalizePath(path)
+      const current = incoming || this.data.current || '/pages/index/index'
       const tenant = this.isTenant()
       const list = TABS
         .filter((t) => !(t.tenantOnly && !tenant))

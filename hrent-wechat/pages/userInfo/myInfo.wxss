@@ -66,8 +66,8 @@ page {
   padding: 4rpx 16rpx;
   border-radius: 999rpx;
   background: var(--bg-card);
-  color: var(--brand-primary);
-  font-size: 22rpx;
+  color: var(--brand-primary-ink);
+  font-size: var(--app-font-caption);
   line-height: 1.6;
 }
 
@@ -77,7 +77,7 @@ page {
   border-radius: 999rpx;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 22rpx;
+  font-size: var(--app-font-caption);
   line-height: 1.6;
 }
 
@@ -110,6 +110,7 @@ page {
   padding: var(--app-space-4);
   background: var(--bg-card);
   border-radius: var(--app-radius-card);
+  box-shadow: var(--app-shadow-card);
 }
 
 .section-title {
@@ -144,9 +145,9 @@ page {
   display: flex;
   align-items: center;
   gap: var(--app-space-3);
-  height: 160rpx;
+  min-height: 160rpx;
   margin-top: var(--app-space-3);
-  padding: 0 var(--app-space-4);
+  padding: var(--app-space-3) var(--app-space-4);
   box-sizing: border-box;
   background: var(--brand-primary-soft);
   border-radius: var(--app-radius-card);
@@ -178,6 +179,7 @@ page {
   margin-top: var(--app-space-3);
   background: var(--bg-card);
   border-radius: var(--app-radius-card);
+  box-shadow: var(--app-shadow-card);
   overflow: hidden;
 }
 
@@ -201,7 +203,7 @@ page {
 
 /* [UI-05] 退出登录 */
 .cell-danger {
-  color: var(--brand-danger);
+  color: var(--color-danger-text);
 }
 
 .cell-right {
@@ -212,7 +214,7 @@ page {
 
 .cell-value {
   font-size: var(--app-font-caption);
-  color: var(--color-danger);
+  color: var(--text-muted);
 }
 
 /* [P3-05] chooseAvatar 选头像 + 昵称输入 */
