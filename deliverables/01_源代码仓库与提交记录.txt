@@ -1,165 +1,197 @@
-﻿第一组 · 第二课题（房屋租赁管理系统）——源代码仓库与提交记录说明
-====================================================================
+﻿24软件1班 · 第二课题（房屋租赁管理系统）——源代码仓库与提交记录说明
+======================================================================
 
-【源代码提交方式】
+【一、源代码提交方式】
 按《软件工程课程设计任务书》要求：源代码以 GitHub 仓库链接形式提交，
 仓库含 README（项目简介、运行步骤、组员分工），提交记录覆盖全程开发过程。
 
-【项目地址】
-GitHub 仓库: https://github.com/gongmao201/houserentSysPublic
-镜像仓库  : https://gitcode.com/xiao_d/houserentSysPublic
-当前版本  : main 分支，最新提交 d0b70de
+【二、仓库地址与核验入口】
+GitHub 仓库首页    : https://github.com/gongmao201/houserentSysPublic
+提交历史（网页端） : https://github.com/gongmao201/houserentSysPublic/commits/main
+单条提交详情       : https://github.com/gongmao201/houserentSysPublic/commit/<SHA>
+里程碑标签         : https://github.com/gongmao201/houserentSysPublic/tags
+镜像仓库           : https://gitcode.com/xiao_d/houserentSysPublic
 
-【提交记录概况】
-提交总数: 137 次
-时间跨度: 2026-11-11 ~ 2027-01-02（覆盖可行性分析→需求→设计→三轮迭代→测试→论文全部阶段）
-参与账号: 来猜、hqy-b、xiaodog22 等（组员合作提交）
+【三、提交记录获取方法（三种方式相互印证）】
+1) 网页端：仓库主页 → Commits 标签查看全部提交（作者 / 日期 / 路径筛选），
+   点击 SHA 可查看该次提交的文件改动与 diff；被覆盖的提交亦可通过 commit/<SHA> 直达。
+2) 本地 Git 命令（本文件全量清单即采用此格式导出）：
+   git log --pretty=format:"%ad | %h | %an | %s" --date=short
+   git rev-list --count HEAD
+   git tag -l
+3) GitHub REST API（分页，每页最多 100 条）：
+   curl -k "https://api.github.com/repos/gongmao201/houserentSysPublic/commits?sha=main&per_page=100&page=1"
+   curl -k "https://api.github.com/repos/gongmao201/houserentSysPublic/commits?sha=main&per_page=100&page=2"
+   导出核验：API 返回 100 + 41 = 141 条，与本地 git rev-list --count HEAD = 141 一致；
+   远端 HEAD 与本地 HEAD 同为 08b2791。
+   快照口径：本文件导出截至提交 08b2791；后续提交（含本文件更新）请以网页端 / API 实时结果为准。
 
-【里程碑 Tag】
-round1-a
-round1-ab
-round1-done
-round1-p0p1
-round2-done
-round3-done
+【四、提交概况（快照 08b2791）】
+提交总数  : 141 次
+时间跨度  : 2026-11-11 ~ 2027-01-02（覆盖公开基线→三轮迭代→整改审计→课程交付全流程）
+按月分布  : 2027-01 7 次 / 2026-12 109 次 / 2026-11 25 次
+参与账号  : 来猜 117 / hqy-b 17 / xiaodog22 5 / houserent-public 2
+            （本地 Git 身份未逐一对应姓名，组员分工见 README §0.1）
+里程碑 Tag: 6 个（round1-a / round1-ab / round1-done / round1-p0p1 / round2-done / round3-done）
 
-【全量提交记录】
-格式: 短哈希 | 日期 | 作者 | 提交说明
---------------------------------------------------------------------
-d0b70de|2027-01-02|来猜|docs(课程交付): 答辩PPT重做为15页学术答辩风、论文格式对齐任务书第五部分、新增合规与重构审计报告
-16343ab|2027-01-02|来猜|docs(deliverables): 新增 01_源代码仓库与提交记录说明（任务书交付物）
-f9c17a5|2027-01-02|来猜|feat: 二次开发整改收尾与课程交付物定稿
-0e247f2|2026-12-25|来猜|docs(test): 新增结构化测试安排文档（范围/门禁/用例要点/里程碑/风险）
-9535b13|2026-12-25|来猜|fix: 落地审计修复（部署publicPath/JWT安全/分页适配/小程序鉴权与色值门禁）
-3133eec|2026-12-12|来猜|[docs63-小程序缺陷修复] 定位权限/未登录态/报修租约态/Promise 兜底
-17ce200|2026-12-11|来猜|[docs61-复评] docs/60 新增 12-11 整改复评版 + CHANGELOG B24
-d23e6fe|2026-12-11|来猜|[docs61-约束层] 门禁接进 pre-commit + 契约测试 + 回退演练通过
-0f31336|2026-12-11|来猜|[docs61-2.6] 竞品差距：双单位价+已核验徽章+区位两级+小区热度榜
-72b8cc1|2026-12-11|来猜|[docs61-2.5] 接口契约：存量层响应码统一数字并补traceId(ResponseResult/拦截器403·600·601/上传400/探针端点)、AI控制参数未配置回null且前端去掉哨兵吞值与&&短路(保存不再被打成0/1)、/user/findPage行DTO投影284B/行(原1.4KB)；probe-ai-controls升级为8项断言探针全过；单测修正后全绿；重拍截图台账同步，四门禁绿
-5a628a6|2026-12-11|来猜|[docs61-2.4] 品牌表达：登录页左栏换内置3D户型沙盘渲染图(裁剪去侧栏,加载失败自动降级)替换55%留白、功能点贴底；小程序首页顶栏加品牌mark(与管理端同形同色#0B6EF8,SVG无emoji)；重拍8张截图+台账同步，四门禁全绿
-4de6bca|2026-12-11|来猜|[docs61-2.3b] 信息架构第二轮：工作台四卡深链(state/status落地即筛好)、房源筛选下拉改chip+URL化(可分享/回退/单个撤销+结果总数)、MoneyText统一账单/租约/房源金额(¥千分位右对齐等宽)、房源行高90→55px首屏10行；新增probe-todo-deeplinks探针(10项全过)；重拍8张截图+台账同步，四门禁全绿
-3f36a5a|2026-12-11|来猜|[docs61-2.2] 后端安全7.6→8：授权改fail-closed(@PublicApi/@UserApi/@AdminApi+兼容名单，未显式放行一律403，probe实测)；令牌吊销DB兜底(V82列启用，revokeAllOfUser先落库、Redis只当缓存，删缓存键后旧token仍拒)；CSP script-src去unsafe-inline(preview3d单文件页豁免，浏览器实测无violation)；HSTS经可信代理X-Forwarded-Proto生效；401/403统一AUTH_AUDIT审计日志(存量拦截器+v2异常处理器)
-e21df70|2026-12-11|来猜|[docs61-2.3] 数据层+KPI服务端聚合：V80可验证标签字典、V81房源biz_area、V82令牌吊销DB兜底列；/api/v2/stats/dashboard 空置率按生效租约反查(83.3%与DB直查一致)，ShowData 弃用 pageSize:1000；重拍8张截图+台账对账全绿
-41ee709|2026-12-11|来猜|[docs61-2.1] 前端美学6→7：6处失效图标替换、4组对比度token加深、评分列与「新上」解耦、实心按钮收敛（icons/contrast 门禁转绿）
-5c049d7|2026-12-11|来猜|[docs61-pre] 固化前批未提交产出：README 品牌条与图文、token muted 加深、后端脱敏工具与控制器修补、Web 页改版中间态
-c3fc5f8|2026-12-09|来猜|feat(web,api): 我的收藏与房源热度榜，含封面审核与交互复核修复
-31fbcb1|2026-12-06|来猜|fix: 复核整改（P0/P1/P2）+ 修复白屏与底部透明
-91e2790|2026-12-06|来猜|[ROUND3] 文档：修正推送记录措辞
-1ad0b60|2026-12-06|来猜|[ROUND3] 文档：记录 GitHub 推送结果
-d82cc29|2026-12-06|来猜|merge(round3): B/C/A 阶段三集成收口（release/round3）
-e354095|2026-12-06|来猜|[ROUND3] 合并记录：顺序、冲突、验证、tag 与风险
-6cd86ca|2026-12-06|来猜|[ROUND3] 集成收口：B/C/A handoff（页面/路由/配置/flag/nginx/3D 静态）
-ae79076|2026-12-06|来猜|merge(round3): A 线 feat/chat-mvp 聊天与纠纷检测 MVP
-e0dbb39|2026-12-06|来猜|merge(round3): C 线 feat/preview3d-mvp 3D 静态预览
-e5172a9|2026-12-06|来猜|merge(round3): B 线 feat/layout-mvp 户型图 MVP
-cf3beed|2026-12-06|来猜|[CHAT-P4] chat-mvp 文档 + 3 分钟演示脚本 + 清库脚本 + 交接（含哈希口径差异）
-ac4de50|2026-12-06|来猜|[CHAT-P3] 小程序 chat 列表/聊天室（5s 轮询+幂等发送）+ Web ChatModeration.vue
-a495708|2026-12-06|来猜|[CHAT-P2] 会话/消息/审核/哈希链/管理端接口 + 33 用例（业务关系门+占位+禁言+verify）
-fd460db|2026-12-06|来猜|[CHAT-P1] V60/V61 会话与消息表 + chat 实体/Dao/Mapper（哈希链+幂等键+业务关系计数）
-e30781b|2026-12-06|来猜|docs(layout): record B-line MVP completion and handoff
-045314e|2026-12-06|来猜|feat(layout): add 2D layout persistence and canvas editor
-aba33a7|2026-12-06|来猜|[C3][DOC] demoNowebgl 验收开关与降级实测；交付文档与 handoff
-a60d5d3|2026-12-06|来猜|[C1][C2] 单房间 Three.js 静态预览 + Lambert 光照双滑块（Vite 单文件产物输出 hrent-web/public/preview3d）
-e5d0f13|2026-12-06|来猜|merge(round2): C 线 feat/ui-p2 前端 P2 与双端回归
-be4efbc|2026-12-06|来猜|merge(round2): B 线 feat/perf-p2-integration 性能收尾与联调
-fe5d2d7|2026-12-06|来猜|merge(round2): A 线 feat/sec-p2-pay 安全长尾与支付演示
-c9cc8de|2026-12-06|来猜|[DOCS] 演示 runbook、mediaCheck 联调手册与 .env.example 收尾
-1db030e|2026-12-06|来猜|[CMP-02] mediaCheck 回调幂等/单向状态机/失败重试与MOCK联调准备
-a35c388|2026-12-06|来猜|docs: sec-p2-pay-handoff 跨线契约与 B/C 配合项
-f84fb2d|2026-12-06|来猜|[SEC-09/10] 注册合并入口+IP限流5/h + getByEntity 归属校验
-3117b6c|2026-12-06|来猜|[PAY-DEMO] 模拟支付验收: PaymentMockTest 13用例 + payment-demo.md 答辩脚本
-051f075|2026-12-06|来猜|[SEC-13] 站内信收件人收紧: 业务关联403 + 系统通知仅管理员 + 20条/分频控
-f90f713|2026-12-06|来猜|[PERF-04] LeaseService.mine 改真分页并移除 200 条截断
-4fd0c69|2026-12-06|来猜|[SEC-12] 改密吊销旧token: revokeAllOfUser + iat<=revokeAt 三鉴权入口覆盖
-68f636d|2026-12-06|来猜|[UI-P2-E] dev 代理改写 Origin 修复跨端口 403；回归记录与 Web 截图 7 张；交付 ui-p2.md/handoff
-fbccdb7|2026-12-06|来猜|[SEC-08] XFF 伪造绕过限流: ClientIpResolver 可信代理门禁 + 两处 clientIp 统一
-8467409|2026-12-06|来猜|[UI-11] 仓库瘦身清单：17 素材+logs+weui_dist+miniprogram 共 578 文件可删（只列不删），dist 因被引用不可删
-d6ba9a7|2026-12-06|来猜|[PERF-03] getDataCount 36 条 COUNT 收敛为 4 条 GROUP BY
-6e9f8bd|2026-12-06|来猜|[UI-17][UI-18] JSON 实例 GET 同样去全屏遮罩；FundManage 模拟支付/退款/签署补防连点 loading
-c56f47a|2026-12-06|来猜|[UI-15] 解除 pages/logs 注册并清理 custom tabBar 冗余图标/配色配置（目录删除列入 UI-11 清单待确认）
-1faa216|2026-12-06|来猜|[UI-12][UI-13] 写死色值 token 化（含修复 --brand-danger 未定义）；房源卡无图兜底与标题副文字号全站统一
-a98e43d|2026-12-06|来猜|[SEC-11] 公开房源详情只返回已上架未软删数据
-22618ca|2026-12-06|来猜|docs(round1): 收尾报告与 nginx gzip 注释修正
-2224849|2026-12-06|来猜|docs(round1): 记录 P0/P1 收尾、main 合并与一键启动实测
-6243753|2026-12-06|来猜|fix(round1): 收尾 P0/P1 并增强 Windows 一键启动
-545a4fa|2026-12-06|来猜|docs(integration): round1 合并记录、冲突裁决与剩余风险
-8eeaa98|2026-12-06|来猜|fix(integration): 对齐 UI-08 跨线契约（租客拒绝 JSON / 看房 state=3）
-b3f6aee|2026-12-06|来猜|merge: C 线 feat/ui-ux 合入 integration/round1 (round1-done)
-090cc23|2026-12-06|来猜|merge: B 线 feat/perf-deploy 合入 integration/round1 (round1-ab)
-a5b9027|2026-12-06|来猜|merge: A 线 feat/sec-p0 合入 integration/round1 (round1-a)
-e3929dd|2026-12-06|来猜|[DOCS] B 线交付记录与跨线 handoff
-19aa3cf|2026-12-06|来猜|[PERF-02] 修复 describe 过滤条件列名引用错误导致查询 500
-f28df71|2026-12-06|来猜|docs: sec-p0-handoff 跨线契约与 B/C 配合项
-ce3103d|2026-12-06|来猜|[CMP-03/01/04] AI护栏 DFA + aiGenerated 标识 + Micrometer 四指标
-1b64b7d|2026-12-06|来猜|[CMP-02] 修复 PicAuditDao 包路径不匹配 @MapperScan 导致启动失败
-560fe9c|2026-12-06|来猜|[UI-16] 批次F(Web): 操作列title+loading/重置/手动上传骨架/GET去全屏遮罩/v2表单rules
-740c403|2026-12-06|来猜|[UI-13] 批次F(小程序侧): 无图兜底统一插画/残留色值token化/json背景色统一
-90bd9a8|2026-12-06|来猜|[UI-08] 拒绝原因: V23 reject_reason + rejectReason 契约全链路
-f0251c9|2026-12-06|来猜|[CONC-01] 一房两租: V22 version列 + HouseRentLock CAS + Redis锁 + 先抢后插
-a895e65|2026-12-06|来猜|[CMP-04] 新增 AI 日预算、降级率与 429 持续告警
-c29fc0d|2026-12-06|来猜|[SEC-14][SEC-15] 上传增加显式魔数校验，删除零引用的 FileUpLoadUtils
-e13d385|2026-12-06|来猜|[UI-07] 批次E: 筛选chips/文案改写/申请人姓名/AI封面/报修五组tab
-e2ea0b8|2026-12-06|来猜|[SEC-07] JWT 占位符: require-secret 默认 true, 空/占位符启动失败
-b84d36b|2026-12-06|来猜|[SEC-06] 微信明文密码: UUID+BCrypt 新用户 + 存量登录自动升级
-4950569|2026-12-06|来猜|[SEC-05] 租客横向泄漏: findPersonal* 按角色归属过滤 + limit
-eadd756|2026-12-06|来猜|[SEC-04] 看房申请 save 直通: canAccess 归属校验 + 申请人 state 剥离
-645ea01|2026-12-06|来猜|[CMP-02] 新增图片内容安全审核：上传登记、异步检测、回调与列表占位
-789d73f|2026-12-06|来猜|[UI-D] 批次D: 小程序审美体系(搜索页清理/tokens暖橙/首页Banner左右卡/安心租卡/卡片层级/状态图标/FAB/空态组件)
-bf891e5|2026-12-06|来猜|[SEC-03] 租金记录越权: save/delete 归属校验 + DAO 兜底条件
-4e4cb57|2026-12-06|来猜|[SEC-02] 收藏越权: 归属校验 + 逻辑删除 + 重复收藏幂等
-7a205cc|2026-12-06|来猜|[DEP-01][DEP-02] 新增容器化四件套与 .env.example 全量变量
-84d3c70|2026-12-06|来猜|[SEC-01] 消息删除越权: 空id防全表软删 + 归属校验 + 个人消息分页
-5b2ae4d|2026-12-06|来猜|[CONC-04] HikariCP 连接池参数对齐生产基线
-ffd27b2|2026-12-06|来猜|[PERF-02] 房源四类分页查询补 LIMIT，count 条件与列表对齐
-400ccfe|2026-12-06|来猜|[PERF-01] 房源列表图片/标签改批量回填，消除 N+1
-75dea67|2026-12-06|来猜|[UI-08] 批次C: 拒绝原因全链路(双端)+审批按钮loading
-9c2c81c|2026-12-06|来猜|[CMP-01] 批次B: 双端AI输出合规角标
-611bf52|2026-12-06|来猜|[UI-02] 批次A: 修复network断链/日期硬编码/getMonth 0基/连点守卫/sourceMap
-63c5cf6|2026-12-05|来猜|docs: 补 56 号文档（页面整理 + 数据补全 + 启动自检，含四种场景实测记录）
-52813ab|2026-12-05|来猜|chore: 忽略 Python 字节码缓存（scripts/*.py 产生的 __pycache__）
-7e569ac|2026-12-05|来猜|feat: Web 页面整理 + 演示数据补全 + 启动脚本数据库自检
-29df02c|2026-12-05|来猜|docs: 补充修复执行报告（44 条勾销表 + 两轮独立检查 + 修复前后对比）
-4ed4e01|2026-12-05|来猜|fix(第2轮再审计): 补修 3 处实测发现的缺陷
-efda3ab|2026-12-05|来猜|chore(P3): 清理与设计令牌治理
-9b97000|2026-12-05|来猜|feat(P1/P2): 结构性修复与质量改进
-1f44237|2026-12-05|来猜|fix(P0): 修复9条致命问题——提权、SQL注入、openid登录、Mock支付、审批与删表
-ad7806f|2026-12-04|来猜|feat: 落地 P0/P1 安全、计费合同、响应式与 AI 工作台
-15f10be|2026-12-04|xiaodog22|Merge pull request #35 from gongmao201/fix/504-prevention
-bfbeb48|2026-12-04|来猜|重建 house_rent.sql 为导入即用版（旧版结构缺 pwd_algo/评价报修账单表），补标签主数据，验收房源列表
-86ec085|2026-12-04|来猜|修复房源图片上传500（相对路径写入Tomcat临时目录）与页面缓存导致的旧key，新增HTML禁缓存与key注入体检
-79950c8|2026-12-04|来猜|记录腾讯地图 key 复用小程序同一把；忽略本地 Agent 记忆目录
-15bcdb5|2026-12-04|来猜|补齐小程序缺失的 iview-weapp dist 组件目录，修正 app.js 后端地址
-0ebbac3|2026-12-04|来猜|补齐默认图片素材：logo、头像、房源占位图换成真素材，附清点文档
-bc93001|2026-12-04|来猜|加固三环境 504：空库可登录、dev 代理快速失败、nginx 错误页可读、新增环境自检
-73753e2|2026-12-04|来猜|修复 start.cmd 空参数报错与 TokenUtilsTest 合并残留，补记首次启动排障
-d7e589c|2026-12-04|来猜|docs: 补充 504 修复的实测结果
-3031cb0|2026-12-04|来猜|fix(504): 落地 P-01~P-08 修复与防再发四件套
-118ed2b|2026-12-04|来猜|feat: 同步同事最新代码（标签管理、v2 租约页、前端补全）
-6dbf592|2026-12-02|来猜|fix(wechat): 移除 tabBar 中无效的 selectedColor 配置
-9c5978a|2026-12-02|来猜|feat(web): 房源发布支持省市区联动、地图选点与图片上传
-930da96|2026-12-02|来猜|fix(wechat): 补齐启动缺失页面并修复申请列表过滤
-1f9f4e6|2026-11-19|来猜|Fix broken JWT merge artifacts that prevent compilation
-bf98ab9|2026-11-19|来猜|Fix robustness and consistency issues found in code review
-54ee8e6|2026-11-18|xiaodog22|Merge pull request #33 from hqy-b/feat/redis-jwt-openapi
-0bc980e|2026-11-18|xiaodog22|Merge branch 'main' into feat/redis-jwt-openapi
-08de570|2026-11-15|xiaodog22|Merge pull request #34 from hqy-b/feat/w3-migration
-41fd7a5|2026-11-15|hqy-b|fix(w9): 清理UUID账单残留并复测101项通过，更新工作日志
-5174ee8|2026-11-15|hqy-b|docs(w9): 修正种子自检注释为53条租约
-efae8c4|2026-11-15|hqy-b|docs(w9): 全模块联调与101项越权断言通过，补200房造数说明
-b71c28d|2026-11-15|hqy-b|feat(w9): 补报修生效租约与自评房源越权校验，新增200房种子与30接口越权矩阵
-ab19cd1|2026-11-15|hqy-b|docs(w8): 补AI降级复测结果与3s超时证据
-3238c50|2026-11-15|hqy-b|docs(w8): AI三级降级与SSE理由增强规范及工作日志
-6bc3a37|2026-11-15|hqy-b|feat(w8): AI三级降级local3s/deepseek8s/rule兜底，规则优先抽取+SSE理由增强，46项单测
-b08a778|2026-11-14|hqy-b|docs(w7): 补账单月结与逾期站内信工作日志
-4b54ef0|2026-11-14|hqy-b|feat(w7): 账单月结定时任务+逾期站内信+明细追加，V10 幂等标记与38项单测
-a3c6ca0|2026-11-14|hqy-b|fix(w6): 图片压缩目标收紧到200000字节，工作日志同步实测数据
-c5225f1|2026-11-14|hqy-b|feat(w6): 报修全状态机+幂等24h+乐观锁，图片压缩200KB/400px缩略图，Nginx 10m
-ad5ae37|2026-11-14|hqy-b|feat(w5): 评分审核8项+租约状态机+JWT双验期，附工作日志与单测
-13f3d98|2026-11-14|hqy-b|docs: 新增 GitHub 上传与可见性核验工作日志
-ec90aae|2026-11-14|hqy-b|docs: 新增 2026-11-14 复测与监控工作日志
-e3f909c|2026-11-14|hqy-b|feat(ops): V9 字符集/时区固化 + Actuator/Prometheus 接入与 3 条告警 + 新表 DDL 核对
-1cdb0da|2026-11-14|hqy-b|feat(w3): V8 存量写入触发器与迁移验收 + 启动故障修复 + 2026-11-14 工作日志
-0ac1917|2026-11-12|hqy-b|feat: Redis 接入、JWT 升级 jjwt 0.11.5、OpenAPI 全量 spec、Flyway baseline 验证
-567dcbb|2026-11-11|houserent-public|Add one-click start scripts, deployment templates and ops docs
-d8ebdf4|2026-11-11|houserent-public|Publish sanitized public snapshot: v2 backend, web admin, miniprogram and docs
-273bc29|2026-11-11|xiaodog22|Initial commit
+【五、里程碑 Tag 索引】
+Tag            | 日期 | 短哈希 | 提交说明
+----------------------------------------------------------------------
+round1-a       | 2026-12-06 | a5b9027 | merge: A 线 feat/sec-p0 合入 integration/round1 (round1-a)
+round1-ab      | 2026-12-06 | 090cc23 | merge: B 线 feat/perf-deploy 合入 integration/round1 (round1-ab)
+round1-done    | 2026-12-06 | 545a4fa | docs(integration): round1 合并记录、冲突裁决与剩余风险
+round1-p0p1    | 2026-12-06 | 6243753 | fix(round1): 收尾 P0/P1 并增强 Windows 一键启动
+round2-done    | 2026-12-06 | e5d0f13 | merge(round2): C 线 feat/ui-p2 前端 P2 与双端回归
+round3-done    | 2026-12-06 | d82cc29 | merge(round3): B/C/A 阶段三集成收口（release/round3）
+
+【六、全量提交记录】
+格式: 日期 | 短哈希 | 作者 | 提交说明（按时间倒序，分月显示；与 git log 输出一致）
+
+── 2027-01（7 次） ──────────────────────────────────────────
+2027-01-02 | 08b2791 | 来猜 | docs(答辩PPT): 优化为 26 页 7-10 分钟答辩节奏，一页一图一重点、章节页配官网风景照、致谢按模板版式
+2027-01-02 | 7e34e06 | 来猜 | docs(答辩PPT): 按《高校答辩》模板重做 20 页红白答辩稿，校名改为广东工贸职业技术学院、封面用官网校园照片
+2027-01-02 | a25e193 | 来猜 | docs(交付): 02 压至 1,979 字、03/04 删减至 5,000 内，设计文档补两张低保真原型图
+2027-01-02 | 79a2aef | 来猜 | docs(deliverables): 刷新提交记录导出（含答辩PPT重做与论文格式修订提交）
+2027-01-02 | d0b70de | 来猜 | docs(课程交付): 答辩PPT重做为15页学术答辩风、论文格式对齐任务书第五部分、新增合规与重构审计报告
+2027-01-02 | 16343ab | 来猜 | docs(deliverables): 新增 01_源代码仓库与提交记录说明（任务书交付物）
+2027-01-02 | f9c17a5 | 来猜 | feat: 二次开发整改收尾与课程交付物定稿
+
+── 2026-12（109 次） ──────────────────────────────────────────
+2026-12-25 | 0e247f2 | 来猜 | docs(test): 新增结构化测试安排文档（范围/门禁/用例要点/里程碑/风险）
+2026-12-25 | 9535b13 | 来猜 | fix: 落地审计修复（部署publicPath/JWT安全/分页适配/小程序鉴权与色值门禁）
+2026-12-12 | 3133eec | 来猜 | [docs63-小程序缺陷修复] 定位权限/未登录态/报修租约态/Promise 兜底
+2026-12-11 | 17ce200 | 来猜 | [docs61-复评] docs/60 新增 12-11 整改复评版 + CHANGELOG B24
+2026-12-11 | d23e6fe | 来猜 | [docs61-约束层] 门禁接进 pre-commit + 契约测试 + 回退演练通过
+2026-12-11 | 0f31336 | 来猜 | [docs61-2.6] 竞品差距：双单位价+已核验徽章+区位两级+小区热度榜
+2026-12-11 | 72b8cc1 | 来猜 | [docs61-2.5] 接口契约：存量层响应码统一数字并补traceId(ResponseResult/拦截器403·600·601/上传400/探针端点)、AI控制参数未配置回null且前端去掉哨兵吞值与&&短路(保存不再被打成0/1)、/user/findPage行DTO投影284B/行(原1.4KB)；probe-ai-controls升级为8项断言探针全过；单测修正后全绿；重拍截图台账同步，四门禁绿
+2026-12-11 | 5a628a6 | 来猜 | [docs61-2.4] 品牌表达：登录页左栏换内置3D户型沙盘渲染图(裁剪去侧栏,加载失败自动降级)替换55%留白、功能点贴底；小程序首页顶栏加品牌mark(与管理端同形同色#0B6EF8,SVG无emoji)；重拍8张截图+台账同步，四门禁全绿
+2026-12-11 | 4de6bca | 来猜 | [docs61-2.3b] 信息架构第二轮：工作台四卡深链(state/status落地即筛好)、房源筛选下拉改chip+URL化(可分享/回退/单个撤销+结果总数)、MoneyText统一账单/租约/房源金额(¥千分位右对齐等宽)、房源行高90→55px首屏10行；新增probe-todo-deeplinks探针(10项全过)；重拍8张截图+台账同步，四门禁全绿
+2026-12-11 | 3f36a5a | 来猜 | [docs61-2.2] 后端安全7.6→8：授权改fail-closed(@PublicApi/@UserApi/@AdminApi+兼容名单，未显式放行一律403，probe实测)；令牌吊销DB兜底(V82列启用，revokeAllOfUser先落库、Redis只当缓存，删缓存键后旧token仍拒)；CSP script-src去unsafe-inline(preview3d单文件页豁免，浏览器实测无violation)；HSTS经可信代理X-Forwarded-Proto生效；401/403统一AUTH_AUDIT审计日志(存量拦截器+v2异常处理器)
+2026-12-11 | e21df70 | 来猜 | [docs61-2.3] 数据层+KPI服务端聚合：V80可验证标签字典、V81房源biz_area、V82令牌吊销DB兜底列；/api/v2/stats/dashboard 空置率按生效租约反查(83.3%与DB直查一致)，ShowData 弃用 pageSize:1000；重拍8张截图+台账对账全绿
+2026-12-11 | 41ee709 | 来猜 | [docs61-2.1] 前端美学6→7：6处失效图标替换、4组对比度token加深、评分列与「新上」解耦、实心按钮收敛（icons/contrast 门禁转绿）
+2026-12-11 | 5c049d7 | 来猜 | [docs61-pre] 固化前批未提交产出：README 品牌条与图文、token muted 加深、后端脱敏工具与控制器修补、Web 页改版中间态
+2026-12-09 | c3fc5f8 | 来猜 | feat(web,api): 我的收藏与房源热度榜，含封面审核与交互复核修复
+2026-12-06 | 31fbcb1 | 来猜 | fix: 复核整改（P0/P1/P2）+ 修复白屏与底部透明
+2026-12-06 | 91e2790 | 来猜 | [ROUND3] 文档：修正推送记录措辞
+2026-12-06 | 1ad0b60 | 来猜 | [ROUND3] 文档：记录 GitHub 推送结果
+2026-12-06 | d82cc29 | 来猜 | merge(round3): B/C/A 阶段三集成收口（release/round3）
+2026-12-06 | e354095 | 来猜 | [ROUND3] 合并记录：顺序、冲突、验证、tag 与风险
+2026-12-06 | 6cd86ca | 来猜 | [ROUND3] 集成收口：B/C/A handoff（页面/路由/配置/flag/nginx/3D 静态）
+2026-12-06 | ae79076 | 来猜 | merge(round3): A 线 feat/chat-mvp 聊天与纠纷检测 MVP
+2026-12-06 | e0dbb39 | 来猜 | merge(round3): C 线 feat/preview3d-mvp 3D 静态预览
+2026-12-06 | e5172a9 | 来猜 | merge(round3): B 线 feat/layout-mvp 户型图 MVP
+2026-12-06 | cf3beed | 来猜 | [CHAT-P4] chat-mvp 文档 + 3 分钟演示脚本 + 清库脚本 + 交接（含哈希口径差异）
+2026-12-06 | ac4de50 | 来猜 | [CHAT-P3] 小程序 chat 列表/聊天室（5s 轮询+幂等发送）+ Web ChatModeration.vue
+2026-12-06 | a495708 | 来猜 | [CHAT-P2] 会话/消息/审核/哈希链/管理端接口 + 33 用例（业务关系门+占位+禁言+verify）
+2026-12-06 | fd460db | 来猜 | [CHAT-P1] V60/V61 会话与消息表 + chat 实体/Dao/Mapper（哈希链+幂等键+业务关系计数）
+2026-12-06 | e30781b | 来猜 | docs(layout): record B-line MVP completion and handoff
+2026-12-06 | 045314e | 来猜 | feat(layout): add 2D layout persistence and canvas editor
+2026-12-06 | aba33a7 | 来猜 | [C3][DOC] demoNowebgl 验收开关与降级实测；交付文档与 handoff
+2026-12-06 | a60d5d3 | 来猜 | [C1][C2] 单房间 Three.js 静态预览 + Lambert 光照双滑块（Vite 单文件产物输出 hrent-web/public/preview3d）
+2026-12-06 | e5d0f13 | 来猜 | merge(round2): C 线 feat/ui-p2 前端 P2 与双端回归
+2026-12-06 | be4efbc | 来猜 | merge(round2): B 线 feat/perf-p2-integration 性能收尾与联调
+2026-12-06 | fe5d2d7 | 来猜 | merge(round2): A 线 feat/sec-p2-pay 安全长尾与支付演示
+2026-12-06 | c9cc8de | 来猜 | [DOCS] 演示 runbook、mediaCheck 联调手册与 .env.example 收尾
+2026-12-06 | 1db030e | 来猜 | [CMP-02] mediaCheck 回调幂等/单向状态机/失败重试与MOCK联调准备
+2026-12-06 | a35c388 | 来猜 | docs: sec-p2-pay-handoff 跨线契约与 B/C 配合项
+2026-12-06 | f84fb2d | 来猜 | [SEC-09/10] 注册合并入口+IP限流5/h + getByEntity 归属校验
+2026-12-06 | 3117b6c | 来猜 | [PAY-DEMO] 模拟支付验收: PaymentMockTest 13用例 + payment-demo.md 答辩脚本
+2026-12-06 | 051f075 | 来猜 | [SEC-13] 站内信收件人收紧: 业务关联403 + 系统通知仅管理员 + 20条/分频控
+2026-12-06 | f90f713 | 来猜 | [PERF-04] LeaseService.mine 改真分页并移除 200 条截断
+2026-12-06 | 4fd0c69 | 来猜 | [SEC-12] 改密吊销旧token: revokeAllOfUser + iat<=revokeAt 三鉴权入口覆盖
+2026-12-06 | 68f636d | 来猜 | [UI-P2-E] dev 代理改写 Origin 修复跨端口 403；回归记录与 Web 截图 7 张；交付 ui-p2.md/handoff
+2026-12-06 | fbccdb7 | 来猜 | [SEC-08] XFF 伪造绕过限流: ClientIpResolver 可信代理门禁 + 两处 clientIp 统一
+2026-12-06 | 8467409 | 来猜 | [UI-11] 仓库瘦身清单：17 素材+logs+weui_dist+miniprogram 共 578 文件可删（只列不删），dist 因被引用不可删
+2026-12-06 | d6ba9a7 | 来猜 | [PERF-03] getDataCount 36 条 COUNT 收敛为 4 条 GROUP BY
+2026-12-06 | 6e9f8bd | 来猜 | [UI-17][UI-18] JSON 实例 GET 同样去全屏遮罩；FundManage 模拟支付/退款/签署补防连点 loading
+2026-12-06 | c56f47a | 来猜 | [UI-15] 解除 pages/logs 注册并清理 custom tabBar 冗余图标/配色配置（目录删除列入 UI-11 清单待确认）
+2026-12-06 | 1faa216 | 来猜 | [UI-12][UI-13] 写死色值 token 化（含修复 --brand-danger 未定义）；房源卡无图兜底与标题副文字号全站统一
+2026-12-06 | a98e43d | 来猜 | [SEC-11] 公开房源详情只返回已上架未软删数据
+2026-12-06 | 22618ca | 来猜 | docs(round1): 收尾报告与 nginx gzip 注释修正
+2026-12-06 | 2224849 | 来猜 | docs(round1): 记录 P0/P1 收尾、main 合并与一键启动实测
+2026-12-06 | 6243753 | 来猜 | fix(round1): 收尾 P0/P1 并增强 Windows 一键启动
+2026-12-06 | 545a4fa | 来猜 | docs(integration): round1 合并记录、冲突裁决与剩余风险
+2026-12-06 | 8eeaa98 | 来猜 | fix(integration): 对齐 UI-08 跨线契约（租客拒绝 JSON / 看房 state=3）
+2026-12-06 | b3f6aee | 来猜 | merge: C 线 feat/ui-ux 合入 integration/round1 (round1-done)
+2026-12-06 | 090cc23 | 来猜 | merge: B 线 feat/perf-deploy 合入 integration/round1 (round1-ab)
+2026-12-06 | a5b9027 | 来猜 | merge: A 线 feat/sec-p0 合入 integration/round1 (round1-a)
+2026-12-06 | e3929dd | 来猜 | [DOCS] B 线交付记录与跨线 handoff
+2026-12-06 | 19aa3cf | 来猜 | [PERF-02] 修复 describe 过滤条件列名引用错误导致查询 500
+2026-12-06 | f28df71 | 来猜 | docs: sec-p0-handoff 跨线契约与 B/C 配合项
+2026-12-06 | ce3103d | 来猜 | [CMP-03/01/04] AI护栏 DFA + aiGenerated 标识 + Micrometer 四指标
+2026-12-06 | 1b64b7d | 来猜 | [CMP-02] 修复 PicAuditDao 包路径不匹配 @MapperScan 导致启动失败
+2026-12-06 | 560fe9c | 来猜 | [UI-16] 批次F(Web): 操作列title+loading/重置/手动上传骨架/GET去全屏遮罩/v2表单rules
+2026-12-06 | 740c403 | 来猜 | [UI-13] 批次F(小程序侧): 无图兜底统一插画/残留色值token化/json背景色统一
+2026-12-06 | 90bd9a8 | 来猜 | [UI-08] 拒绝原因: V23 reject_reason + rejectReason 契约全链路
+2026-12-06 | f0251c9 | 来猜 | [CONC-01] 一房两租: V22 version列 + HouseRentLock CAS + Redis锁 + 先抢后插
+2026-12-06 | a895e65 | 来猜 | [CMP-04] 新增 AI 日预算、降级率与 429 持续告警
+2026-12-06 | c29fc0d | 来猜 | [SEC-14][SEC-15] 上传增加显式魔数校验，删除零引用的 FileUpLoadUtils
+2026-12-06 | e13d385 | 来猜 | [UI-07] 批次E: 筛选chips/文案改写/申请人姓名/AI封面/报修五组tab
+2026-12-06 | e2ea0b8 | 来猜 | [SEC-07] JWT 占位符: require-secret 默认 true, 空/占位符启动失败
+2026-12-06 | b84d36b | 来猜 | [SEC-06] 微信明文密码: UUID+BCrypt 新用户 + 存量登录自动升级
+2026-12-06 | 4950569 | 来猜 | [SEC-05] 租客横向泄漏: findPersonal* 按角色归属过滤 + limit
+2026-12-06 | eadd756 | 来猜 | [SEC-04] 看房申请 save 直通: canAccess 归属校验 + 申请人 state 剥离
+2026-12-06 | 645ea01 | 来猜 | [CMP-02] 新增图片内容安全审核：上传登记、异步检测、回调与列表占位
+2026-12-06 | 789d73f | 来猜 | [UI-D] 批次D: 小程序审美体系(搜索页清理/tokens暖橙/首页Banner左右卡/安心租卡/卡片层级/状态图标/FAB/空态组件)
+2026-12-06 | bf891e5 | 来猜 | [SEC-03] 租金记录越权: save/delete 归属校验 + DAO 兜底条件
+2026-12-06 | 4e4cb57 | 来猜 | [SEC-02] 收藏越权: 归属校验 + 逻辑删除 + 重复收藏幂等
+2026-12-06 | 7a205cc | 来猜 | [DEP-01][DEP-02] 新增容器化四件套与 .env.example 全量变量
+2026-12-06 | 84d3c70 | 来猜 | [SEC-01] 消息删除越权: 空id防全表软删 + 归属校验 + 个人消息分页
+2026-12-06 | 5b2ae4d | 来猜 | [CONC-04] HikariCP 连接池参数对齐生产基线
+2026-12-06 | ffd27b2 | 来猜 | [PERF-02] 房源四类分页查询补 LIMIT，count 条件与列表对齐
+2026-12-06 | 400ccfe | 来猜 | [PERF-01] 房源列表图片/标签改批量回填，消除 N+1
+2026-12-06 | 75dea67 | 来猜 | [UI-08] 批次C: 拒绝原因全链路(双端)+审批按钮loading
+2026-12-06 | 9c2c81c | 来猜 | [CMP-01] 批次B: 双端AI输出合规角标
+2026-12-06 | 611bf52 | 来猜 | [UI-02] 批次A: 修复network断链/日期硬编码/getMonth 0基/连点守卫/sourceMap
+2026-12-05 | 63c5cf6 | 来猜 | docs: 补 56 号文档（页面整理 + 数据补全 + 启动自检，含四种场景实测记录）
+2026-12-05 | 52813ab | 来猜 | chore: 忽略 Python 字节码缓存（scripts/*.py 产生的 __pycache__）
+2026-12-05 | 7e569ac | 来猜 | feat: Web 页面整理 + 演示数据补全 + 启动脚本数据库自检
+2026-12-05 | 29df02c | 来猜 | docs: 补充修复执行报告（44 条勾销表 + 两轮独立检查 + 修复前后对比）
+2026-12-05 | 4ed4e01 | 来猜 | fix(第2轮再审计): 补修 3 处实测发现的缺陷
+2026-12-05 | efda3ab | 来猜 | chore(P3): 清理与设计令牌治理
+2026-12-05 | 9b97000 | 来猜 | feat(P1/P2): 结构性修复与质量改进
+2026-12-05 | 1f44237 | 来猜 | fix(P0): 修复9条致命问题——提权、SQL注入、openid登录、Mock支付、审批与删表
+2026-12-04 | ad7806f | 来猜 | feat: 落地 P0/P1 安全、计费合同、响应式与 AI 工作台
+2026-12-04 | 15f10be | xiaodog22 | Merge pull request #35 from gongmao201/fix/504-prevention
+2026-12-04 | bfbeb48 | 来猜 | 重建 house_rent.sql 为导入即用版（旧版结构缺 pwd_algo/评价报修账单表），补标签主数据，验收房源列表
+2026-12-04 | 86ec085 | 来猜 | 修复房源图片上传500（相对路径写入Tomcat临时目录）与页面缓存导致的旧key，新增HTML禁缓存与key注入体检
+2026-12-04 | 79950c8 | 来猜 | 记录腾讯地图 key 复用小程序同一把；忽略本地 Agent 记忆目录
+2026-12-04 | 15bcdb5 | 来猜 | 补齐小程序缺失的 iview-weapp dist 组件目录，修正 app.js 后端地址
+2026-12-04 | 0ebbac3 | 来猜 | 补齐默认图片素材：logo、头像、房源占位图换成真素材，附清点文档
+2026-12-04 | bc93001 | 来猜 | 加固三环境 504：空库可登录、dev 代理快速失败、nginx 错误页可读、新增环境自检
+2026-12-04 | 73753e2 | 来猜 | 修复 start.cmd 空参数报错与 TokenUtilsTest 合并残留，补记首次启动排障
+2026-12-04 | d7e589c | 来猜 | docs: 补充 504 修复的实测结果
+2026-12-04 | 3031cb0 | 来猜 | fix(504): 落地 P-01~P-08 修复与防再发四件套
+2026-12-04 | 118ed2b | 来猜 | feat: 同步同事最新代码（标签管理、v2 租约页、前端补全）
+2026-12-02 | 6dbf592 | 来猜 | fix(wechat): 移除 tabBar 中无效的 selectedColor 配置
+2026-12-02 | 9c5978a | 来猜 | feat(web): 房源发布支持省市区联动、地图选点与图片上传
+2026-12-02 | 930da96 | 来猜 | fix(wechat): 补齐启动缺失页面并修复申请列表过滤
+
+── 2026-11（25 次） ──────────────────────────────────────────
+2026-11-19 | 1f9f4e6 | 来猜 | Fix broken JWT merge artifacts that prevent compilation
+2026-11-19 | bf98ab9 | 来猜 | Fix robustness and consistency issues found in code review
+2026-11-18 | 54ee8e6 | xiaodog22 | Merge pull request #33 from hqy-b/feat/redis-jwt-openapi
+2026-11-18 | 0bc980e | xiaodog22 | Merge branch 'main' into feat/redis-jwt-openapi
+2026-11-15 | 08de570 | xiaodog22 | Merge pull request #34 from hqy-b/feat/w3-migration
+2026-11-15 | 41fd7a5 | hqy-b | fix(w9): 清理UUID账单残留并复测101项通过，更新工作日志
+2026-11-15 | 5174ee8 | hqy-b | docs(w9): 修正种子自检注释为53条租约
+2026-11-15 | efae8c4 | hqy-b | docs(w9): 全模块联调与101项越权断言通过，补200房造数说明
+2026-11-15 | b71c28d | hqy-b | feat(w9): 补报修生效租约与自评房源越权校验，新增200房种子与30接口越权矩阵
+2026-11-15 | ab19cd1 | hqy-b | docs(w8): 补AI降级复测结果与3s超时证据
+2026-11-15 | 3238c50 | hqy-b | docs(w8): AI三级降级与SSE理由增强规范及工作日志
+2026-11-15 | 6bc3a37 | hqy-b | feat(w8): AI三级降级local3s/deepseek8s/rule兜底，规则优先抽取+SSE理由增强，46项单测
+2026-11-14 | b08a778 | hqy-b | docs(w7): 补账单月结与逾期站内信工作日志
+2026-11-14 | 4b54ef0 | hqy-b | feat(w7): 账单月结定时任务+逾期站内信+明细追加，V10 幂等标记与38项单测
+2026-11-14 | a3c6ca0 | hqy-b | fix(w6): 图片压缩目标收紧到200000字节，工作日志同步实测数据
+2026-11-14 | c5225f1 | hqy-b | feat(w6): 报修全状态机+幂等24h+乐观锁，图片压缩200KB/400px缩略图，Nginx 10m
+2026-11-14 | ad5ae37 | hqy-b | feat(w5): 评分审核8项+租约状态机+JWT双验期，附工作日志与单测
+2026-11-14 | 13f3d98 | hqy-b | docs: 新增 GitHub 上传与可见性核验工作日志
+2026-11-14 | ec90aae | hqy-b | docs: 新增 2026-11-14 复测与监控工作日志
+2026-11-14 | e3f909c | hqy-b | feat(ops): V9 字符集/时区固化 + Actuator/Prometheus 接入与 3 条告警 + 新表 DDL 核对
+2026-11-14 | 1cdb0da | hqy-b | feat(w3): V8 存量写入触发器与迁移验收 + 启动故障修复 + 2026-11-14 工作日志
+2026-11-12 | 0ac1917 | hqy-b | feat: Redis 接入、JWT 升级 jjwt 0.11.5、OpenAPI 全量 spec、Flyway baseline 验证
+2026-11-11 | 567dcbb | houserent-public | Add one-click start scripts, deployment templates and ops docs
+2026-11-11 | d8ebdf4 | houserent-public | Publish sanitized public snapshot: v2 backend, web admin, miniprogram and docs
+2026-11-11 | 273bc29 | xiaodog22 | Initial commit
+
+（以上为截至 08b2791 的全部 141 次提交记录，SHA 均可在 GitHub 网页端与 API 中检索核验。）
